@@ -94,11 +94,6 @@ footer a{color:inherit}
   </div>
   <h2 class="section">Bidding and play</h2>
   <ul class="games">
-    <li><a class="game" href="bridge-count13.html">
-      <span class="icon" aria-hidden="true">13</span>
-      <span><h2>Count to 13</h2><p>Three suit lengths appear. How many cards are in the fourth suit? The faster you answer, the more points.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
     <li><a class="game" href="bridge-points.html">
       <span class="icon" aria-hidden="true">♠︎</span>
       <span><h2>Count the Points</h2><p>A new hand is dealt each time. Count high card points plus length points, or, after partner opens 1♥︎ or 1♠︎, support points when you have a fit.</p></span>
@@ -129,14 +124,14 @@ footer a{color:inherit}
       <span><h2>Preempts</h2><p>A weak hand with a long suit: count losers, check the vulnerability and seat, and preempt (or pass).</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-    <li><a class="game" href="bridge-revflan.html">
-      <span class="icon" aria-hidden="true">♠♥</span>
-      <span><h2>Reverse Flannery</h2><p>After 1♣ or 1♦, show 5+ spades and 4+ hearts: responses, the 3♣ ask, and opener’s rebids.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
     <li><a class="game" href="bridge-leads.html">
       <span class="icon" aria-hidden="true">♥︎7</span>
       <span><h2>Opening Leads</h2><p>Against notrump or a suit, which card do you lead from this holding?</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
+    <li><a class="game" href="bridge-partner.html">
+      <span class="icon" aria-hidden="true">40−</span>
+      <span><h2>Count Partner’s Points</h2><p>Dummy is down. Count dummy and your hand, use declarer’s bidding, and work out partner’s HCP range.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
   </ul>
@@ -160,14 +155,13 @@ footer a{color:inherit}
   var URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
   var GAMES = {
     "bridge-points.html": ["count-the-points", "time-support:10"],
-    "bridge-count13.html": ["count-13", "pts-all:10"],
-    "bridge-revflan.html": ["reverse-flannery", "time-random:10"],
-    "bridge-opening.html": ["opening-bids", "time-rebid:10"],
+    "bridge-opening.html": ["opening-bids", "time-rebid:20"],
     "suit-combos.html": ["suit-combos", "all:44"],
     "bridge-1nt.html": ["nt-responses", "time-all:10"],
     "bridge-responses.html": ["suit-responses", "time-all:10"],
     "bridge-preempts.html": ["preempts", "time-all:10"],
-    "bridge-leads.html": ["opening-leads", "time-tl:10"]
+    "bridge-leads.html": ["opening-leads", "time-tl:10"],
+    "bridge-partner.html": ["partner-points", "time-all:10"]
   };
   // the leader: the best score; if several tie, the one who got it most recently
   function leaderOf(top, race){

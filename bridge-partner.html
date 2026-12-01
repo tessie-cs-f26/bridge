@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Count Partner’s Points</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf7; --ink:#1d2a5c; --muted:#6b7394; --line:#d9dcea; --field:#ffffff;
+  --unit:#e9b414; --rod:#3a6fd0; --good:#1f8456; --bad:#c9403a;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+    --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+  --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+  color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; min-height:100%;
+  background:var(--paper); color:var(--ink);
+  font-family:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric:tabular-nums;
+  line-height:1.45;
+}
+.app{max-width:40rem; margin:0 auto; padding:1.25rem 1.25rem 2rem}
+header{display:flex; align-items:center; gap:.85rem}
+header svg{flex:none; width:3.6rem; height:auto}
+h1{margin:0; font-size:2rem; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.sub{margin:.35rem 0 0; color:var(--muted); font-size:.95rem; max-width:34rem}
+
+.settings{display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; margin:1.25rem 0 1rem}
+.seg{display:flex; align-items:center; gap:.5rem}
+.seg-name{font-size:.85rem; color:var(--muted)}
+.seg-btns{display:inline-flex; border:1.5px solid var(--line); border-radius:999px; padding:2px; background:var(--field)}
+.seg-btns button{
+  font:inherit; font-size:.88rem; color:var(--ink); background:transparent; border:0;
+  padding:.35rem .8rem; border-radius:999px; cursor:pointer;
+}
+.seg-btns button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.seg-btns button:disabled{cursor:not-allowed; opacity:.55}
+button:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+
+.stats{display:flex; justify-content:space-between; align-items:flex-end; margin-top:.5rem}
+.stat{display:flex; flex-direction:column}
+.stat.right{align-items:flex-end}
+.big{font-size:2.4rem; font-weight:700; line-height:1}
+.of{color:var(--muted); font-weight:500}
+.lbl{font-size:.8rem; color:var(--muted)}
+.timebar{height:6px; background:var(--line); border-radius:3px; margin:.6rem 0 0; overflow:hidden}
+#timefill{height:100%; width:100%; background:var(--rod); transform-origin:left center}
+#timefill.low{background:var(--bad)}
+
+.stage{min-height:21rem; display:flex; flex-direction:column; justify-content:center; padding:1.25rem 0}
+[hidden]{display:none !important}
+
+.ready{text-align:center}
+.ready p{font-size:1.3rem; margin:0 0 1rem}
+.kbd{display:inline-block; border:1.5px solid var(--line); border-bottom-width:3px; border-radius:6px; padding:0 .4em; font-size:.9em; background:var(--field)}
+.primary{
+  font:inherit; font-weight:700; font-size:1.1rem; color:var(--paper); background:var(--rod);
+  border:0; border-radius:999px; padding:.7rem 1.6rem; cursor:pointer;
+}
+
+.board{display:flex; flex-direction:column; gap:.3rem}
+.row{display:grid; grid-template-columns:1fr 1fr; column-gap:.4em; align-items:baseline}
+.row .q{text-align:right; white-space:nowrap}
+.row .a{text-align:left; white-space:nowrap}
+.row.done{font-size:1.2rem; color:var(--muted)}
+.row.done.good .a{color:var(--good); font-weight:700}
+.row.done.bad .a s{color:var(--bad)}
+.row.done.bad .fix{color:var(--ink); font-weight:700; margin-left:.4em}
+.row.cur{font-size:clamp(2.4rem, 10vw, 3.4rem); font-weight:700; margin:.35rem 0; align-items:center}
+.hand{display:inline-flex; flex-direction:column; align-items:flex-start; gap:.15em; font-size:.62em; font-weight:600; text-align:left; background:var(--field); border:1.5px solid var(--line); border-radius:12px; padding:.45em .8em; letter-spacing:.04em}
+.hand .suit{white-space:nowrap}
+.hand .sym{display:inline-block; width:1.2em}
+.red{color:#d23b34}
+.org{color:#e07a10}
+.grn{color:#1f8a4c}
+.blk{color:var(--ink)}
+.split{font-size:.85em; font-weight:500; color:var(--muted)}
+.auction{display:flex; justify-content:center; font-size:.42em; font-weight:500; margin-top:.35em; border:1.5px solid var(--line); border-radius:10px; background:var(--field); padding:.3em .4em}
+.auction > div{display:flex; flex-direction:column; align-items:center; padding:0 .8em; min-width:4.5em}
+.auction > div > span{font-size:.75em; color:var(--muted)}
+.auction b{font-size:1.3em}
+.row.cur{display:flex !important; flex-direction:column; align-items:center; gap:.4rem}
+.row.cur .q{display:flex; flex-direction:column; align-items:center}
+.row.cur .a{text-align:center}
+.row.done{display:block; text-align:center; font-size:1rem; line-height:1.5}
+.row.done .q, .row.done .a{white-space:normal; margin:0 .2em}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .red{color:#ff7a73} :root:not([data-theme="light"]) .org{color:#ffa94d} :root:not([data-theme="light"]) .grn{color:#4cc48b} }
+.row.done .q span{font-weight:700}
+.row.next{display:none}
+.box{display:inline-block; min-width:2.1ch; border-bottom:.07em solid var(--rod); position:relative}
+.box::after{
+  content:""; display:inline-block; width:.06em; height:.8em; background:var(--ink);
+  margin-left:.04em; vertical-align:-.05em; animation:blink 1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+.row.next{font-size:1.35rem; color:var(--muted)}
+.row.next + .row.next{opacity:.5}
+.row.fresh.good{animation:popg .35s ease-out}
+.row.fresh.bad{animation:shake .35s ease-out}
+@keyframes popg{from{transform:translateY(.5rem); opacity:.2}to{transform:none; opacity:1}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.over{text-align:center}
+.over h2{margin:0; font-size:1.1rem; color:var(--muted); font-weight:500}
+.final{font-size:3.2rem; font-weight:700; margin:.2rem 0 0; line-height:1.1}
+.final small{display:block; font-size:1rem; font-weight:400; color:var(--muted)}
+#bestLine{margin:.6rem 0 0; font-size:1rem}
+#bestLine.new{color:var(--good); font-weight:700}
+.misses{margin:1.25rem auto 0; max-width:24rem; text-align:left}
+.misses h3{font-size:1rem; margin:0 0 .4rem; font-weight:500}
+.misses{max-width:30rem}
+.misses ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.5rem}
+.misses li{border:1.5px solid var(--line); border-radius:10px; padding:.45rem .75rem; background:var(--field)}
+.misses .mq{font-weight:500}
+.misses .mq b{color:var(--good)}
+.misses .mw{font-size:.86rem; color:var(--muted); margin-top:.1rem}
+details.rules{margin:.9rem 0 0; font-size:.92rem}
+details.rules summary{cursor:pointer; color:var(--rod); font-weight:500}
+details.rules ul{margin:.4rem 0 0; padding-left:1.3rem}
+details.rules li{margin:.2rem 0}
+.u{font-size:.45em; font-weight:500; color:var(--muted); margin-left:.4em}
+.misses li .n{color:var(--bad); font-size:.85em; margin-left:.3em}
+.clean{margin:1rem 0 0; color:var(--good)}
+.over .actions{margin-top:1.4rem}
+.over .hint{margin:.6rem 0 0; color:var(--muted); font-size:.88rem}
+
+.pad{display:none; grid-template-columns:repeat(3,1fr); gap:.5rem; max-width:20rem; margin:0 auto}
+.pad button{
+  font:inherit; font-size:1.5rem; font-weight:500; padding:.6rem 0; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer;
+  touch-action:manipulation;
+}
+.pad button:active{background:var(--line)}
+@media (pointer:coarse){ .pad.on{display:grid} }
+
+.fr{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; margin:0 .08em}
+.fr > span:first-child{border-bottom:.07em solid currentColor; padding:0 .12em .04em}
+.fr > span:last-child{padding:.04em .12em 0}
+.row.done .fr{font-size:.85em}
+.pad .enter{grid-column:1 / -1; background:var(--rod); color:var(--paper); border-color:var(--rod); font-size:1.15rem; font-weight:700}
+footer{margin-top:1.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:.8rem}
+footer p{margin:.25rem 0}
+
+.lb{margin:1.5rem auto 0; max-width:22rem; text-align:left}
+.lb h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.lb ol{margin:0; padding:0; list-style:none; counter-reset:r; border:1.5px solid var(--line); border-radius:12px; background:var(--field); overflow:hidden}
+.lb li{counter-increment:r; display:flex; gap:.6rem; align-items:baseline; padding:.35rem .8rem; border-top:1px solid var(--line)}
+.lb li:first-child{border-top:0}
+.lb li::before{content:counter(r); width:1.4rem; color:var(--muted); font-size:.85rem}
+.lb .lb-n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lb .lb-s{font-weight:700}
+.lb .lb-s small{font-weight:400; color:var(--muted)}
+.lb li.me{background:color-mix(in srgb, var(--rod) 18%, transparent); font-weight:700}
+.lb-note{color:var(--muted); font-size:.9rem; text-align:center; margin:0}
+.lb-clear{display:block; margin:.5rem auto 0; font:inherit; font-size:.8rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer}
+.save{margin:.9rem auto 0; max-width:22rem; text-align:left}
+.save label{display:block; font-size:.9rem; color:var(--muted); margin-bottom:.3rem}
+.save-row{display:flex; gap:.5rem}
+.save input{flex:1; min-width:0; font:inherit; font-size:1rem; padding:.55rem .9rem; border:1.5px solid var(--line); border-radius:999px; background:var(--field); color:var(--ink)}
+.save input:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
+.primary.small{font-size:.95rem; padding:.55rem 1.1rem}
+
+.home-link{display:inline-block; margin-left:.6rem; font:inherit; font-weight:700; font-size:1.1rem; color:var(--rod); background:transparent; border:2px solid var(--rod); border-radius:999px; padding:.6rem 1.4rem; text-decoration:none}
+.home-link:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.top-home{display:inline-block; font-size:.85rem; color:var(--muted); text-decoration:none; margin-bottom:.6rem}
+.top-home:hover{color:var(--rod)}
+
+.cb{margin-top:1.4rem}
+.cb .cb-note{font-size:.8rem; color:var(--muted); margin:.4rem 0 .7rem; text-align:center}
+.cb .cb-msg{font-size:.9rem; text-align:center; margin:.4rem 0 .6rem}
+.cb .cb-msg.err{color:var(--bad)}
+.cb .cb-msg.okm{color:var(--good); font-weight:700}
+
+@media (prefers-reduced-motion: reduce){
+  .box::after{animation:none}
+  .row.fresh.good,.row.fresh.bad{animation:none}
+}
+.cb-toggle{text-align:center; margin:.5rem 0 0}
+.cb-tbtn{font:inherit; font-size:.85rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer; padding:.2rem .4rem}
+.cb-tbtn:hover{color:inherit}
+.cb-start{margin:1rem auto 0; max-width:22rem}
+.cb-start h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.cb-start ol{margin:0; padding:0 0 0 1.8rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); text-align:left}
+.cb-start li{padding:.3rem .6rem .3rem .2rem; border-top:1px solid var(--line); display:flex; gap:.5rem; align-items:baseline}
+.cb-start li:first-child{border-top:0}
+.cb-start .n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cb-start .s{font-weight:700}
+.cb-start li.me{font-weight:700; color:var(--rod)}
+.recap{margin:1rem auto 0; max-width:34rem; text-align:left}
+.recap h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.recap-list{margin:0; padding:0 0 0 1.6rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field)}
+.recap-list li{padding:.35rem .6rem .35rem .2rem; border-top:1px solid var(--line); font-size:.92rem; line-height:1.4}
+.recap-list li:first-child{border-top:0}
+.rc-q{color:var(--muted)}
+.rc-ok{color:var(--good); font-weight:700}
+.rc-bad{color:var(--bad); font-weight:700}
+.rc-fix{color:var(--good); font-weight:700}
+.cb-who{font-size:.85rem; color:var(--muted); text-align:center; margin:.2rem 0 .4rem}
+.cb-who b{color:var(--ink)}
+.plus1{position:absolute; font-size:1.6rem; font-weight:700; line-height:1; color:var(--good, #1f8456); pointer-events:none; white-space:nowrap; animation:plusUp .9s ease-out forwards}
+@keyframes plusUp{0%{opacity:0; transform:translateY(.4rem) scale(.8)} 20%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-1.6rem) scale(1)}}
+@media (prefers-reduced-motion: reduce){ .plus1{animation:none} }
+.deal{display:flex; flex-direction:column; align-items:center; gap:.45rem; font-size:1rem; width:100%}
+.row.cur .q{width:100%}
+.hands{display:grid; grid-template-columns:1fr 7rem 1fr; grid-template-rows:auto auto auto; gap:.5rem .6rem; width:100%; max-width:34rem; align-items:center}
+.who.dum{grid-row:1 / span 2; align-self:start}
+.who.dum.w{grid-column:1; justify-self:start}
+.who.dum.e{grid-column:3; justify-self:end}
+.felt{grid-column:2; grid-row:1 / span 2; align-self:center; width:7rem; height:5.5rem; justify-self:center; border-radius:14px; background:#2f7d4f; box-shadow:inset 0 0 0 3px #22603b, 0 2px 6px rgba(0,0,0,.18); position:relative; color:#e6f4ea; font-size:.75rem; font-weight:700}
+.felt span{position:absolute}
+.felt .n{top:.3rem; left:50%; transform:translateX(-50%)}
+.felt .s{bottom:.3rem; left:50%; transform:translateX(-50%)}
+.felt .w{left:.45rem; top:50%; transform:translateY(-50%)}
+.felt .e{right:.45rem; top:50%; transform:translateY(-50%)}
+.felt .d{color:#ffe08a}
+.who.me{grid-column:1 / -1; grid-row:3; justify-self:center}
+@media (max-width:30rem){ .hands{grid-template-columns:1fr 4.5rem 1fr} .felt{width:4.5rem; height:4rem} }
+.who{display:flex; flex-direction:column; align-items:center; gap:.2rem}
+.who > span{font-size:.8rem; font-weight:500; color:var(--muted)}
+.deal .hand{font-size:1.25rem}
+.atab{border-collapse:separate; border-spacing:0; font-size:1rem; border:1.5px solid var(--line); border-radius:10px; background:var(--field)}
+.atab th{font-size:.75rem; font-weight:500; color:var(--muted); padding:.25rem .8rem 0}
+.atab td{text-align:center; padding:.05rem .8rem; font-weight:600; min-width:3.2rem}
+.atab td.p{font-weight:400; color:var(--muted)}
+.shown{font-size:.95rem; font-weight:500; text-align:center; margin:0}
+.ask{font-size:1.05rem; font-weight:500; margin:.2rem 0 0}
+.ask b{color:var(--rod)}
+.gotmax{font-size:.95rem; color:var(--muted); margin:0}
+.gotmax b{color:var(--ink)}
+.atab td.hb{position:relative; cursor:help; text-decoration:underline dotted; text-underline-offset:.2em; -webkit-touch-callout:none; -webkit-user-select:none; user-select:none}
+.atab td.hb .tip{display:none; position:absolute; bottom:calc(100% + .3rem); left:50%; transform:translateX(-50%); white-space:nowrap; font-size:.85rem; font-weight:600; color:var(--paper); background:var(--ink); border-radius:8px; padding:.25rem .55rem; z-index:2}
+.atab td.hb.show .tip{display:block}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="top-home" href="./" data-home>← All bridge games</a>
+  <header>
+    <svg viewBox="0 0 64 40" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/>
+      <text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif"><tspan fill="#ffffff">♠</tspan><tspan fill="#ffb3ae">♥︎</tspan><tspan fill="#ffc98a">♦︎</tspan><tspan fill="#9be3b8">♣</tspan></text>
+    </svg>
+    <div>
+      <h1>Count Partner’s Points</h1>
+      <p class="sub">You’re defending a notrump contract and dummy is down. Count dummy’s HCP and yours, use what declarer showed in the auction, and work out partner’s HCP range.</p>
+    </div>
+  </header>
+
+  <details class="rules">
+    <summary>How to work it out</summary>
+    <ul>
+      <li>There are <strong>40 HCP</strong> in the deck: ace 4, king 3, queen 2, jack 1.</li>
+      <li>You are <strong>South</strong>, and your partner is North. East or West is declarer in notrump, and declarer’s partner is dummy. You can see dummy and your own hand.</li>
+      <li>Subtract dummy’s HCP and yours from 40. What’s left is shared by declarer and your partner (North).</li>
+      <li>The opponents play a 15–17 1NT and a 20–21 2NT.</li>
+      <li>Partner’s range is what’s left minus declarer’s maximum, up to what’s left minus declarer’s minimum. If 20 HCP are left and declarer has 15–17, partner has 3–5.</li>
+      <li>Type partner’s <strong>maximum</strong> HCP and press <span class="kbd">Enter</span>, then the <strong>minimum</strong>. Each one is worth 1 point.</li>
+      <li>Stuck? Point at declarer’s range-showing notrump bid (the dotted one) to see the range it shows. On a phone, tap it.</li>
+      <li>Each round is 5 deals, a race to 10 points: the most points wins, and ties go to the faster time.</li>
+    </ul>
+  </details>
+
+  <div class="stats">
+    <div class="stat"><span class="big" id="time">60</span><span class="lbl" id="tlbl">seconds left</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">points</span></div>
+  </div>
+  <div class="timebar"><div id="timefill"></div></div>
+
+  <main class="stage">
+    <section class="ready" id="readyView">
+      <p>Press <span class="kbd">Space</span> or <span class="kbd">Enter</span> to start</p>
+      <button type="button" class="primary" id="startBtn">Start</button>
+      <div class="cb-start" id="cbStart" hidden></div>
+      <div class="lb" id="lbReady"></div>
+    </section>
+
+    <section id="playView" hidden>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="over" id="overView" hidden>
+      <h2 id="overTitle">Time’s up</h2>
+      <p class="final"><span id="fRight">0</span><small><span id="fTried"></span></small></p>
+      <p id="bestLine"></p>
+      <div class="lb cb" id="classBoard" hidden></div>
+      <div class="recap" id="recap"></div>
+      <div class="lb" id="lbOver"></div>
+      <div class="misses" id="missWrap" hidden>
+        <h3>Deals to review</h3>
+        <ul id="missList"></ul>
+      </div>
+      <p class="clean" id="cleanLine" hidden>No misses this round.</p>
+      <div class="actions"><button type="button" class="primary" id="againBtn">Play again</button><a class="home-link" href="./" data-home>All bridge games</a></div>
+      <p class="hint">or press <span class="kbd">Space</span>. Press <span class="kbd">X</span> to reset.</p>
+    </section>
+  </main>
+
+  <div class="pad" id="pad" aria-label="Number pad">
+    <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+    <button type="button" data-d="" disabled aria-hidden="true"></button><button type="button" data-d="0">0</button><button type="button" data-d="back" aria-label="Delete">⌫</button>
+    <button type="button" class="enter" data-d="enter">Enter</button>
+  </div>
+
+  <footer>
+    <p>Type partner’s maximum HCP and press <span class="kbd">Enter</span>, then the minimum. <span class="kbd">Backspace</span> on an empty minimum goes back to the maximum. <span class="kbd">X</span> resets.</p>
+  </footer>
+</div>
+
+<script src="scores-config.js"></script>
+<script>
+// a "+1" that floats up beside the score when an answer is right
+function plusOne(text, el){
+  el = el || document.getElementById("right");
+  if (!el) return;
+  var par = el.parentNode;
+  if (getComputedStyle(par).position === "static") par.style.position = "relative";
+  var f = document.createElement("span");
+  f.className = "plus1"; f.textContent = text || "+1";
+  par.appendChild(f);
+  // put it to the left of the score, unless the score sits at the left edge of the screen
+  var left = el.getBoundingClientRect().left > f.offsetWidth + 12 ? el.offsetLeft - f.offsetWidth - 6 : el.offsetLeft + el.offsetWidth + 6;
+  f.style.left = left + "px"; f.style.top = (el.offsetTop - 4) + "px";
+  setTimeout(function(){ f.remove(); }, 900);
+}
+(function(){
+  // Problem generator: you are South and partner is North; East or West declares notrump and the other is dummy.
+  // Pick declarer's shown range, then deal dummy (at most 4 cards in each major, at most 8 major cards)
+  // and your hand until dummy fits an auction for that range. Partner's range is 40 − dummy − you − declarer.
+  var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
+  var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
+  var SYM = {"♠":0, "♥":1, "♦":2, "♣":3};
+  var RANGES = [
+    {lo:12, hi:14, name:"a 1NT rebid", short:"1NT rebid"},
+    {lo:15, hi:17, name:"a 1NT opening", short:"1NT opening"},
+    {lo:18, hi:19, name:"a 2NT rebid", short:"2NT rebid"},
+    {lo:20, hi:21, name:"a 2NT opening", short:"2NT opening"},
+    {lo:16, hi:17, name:"a 1NT opening (15–17) and then accepting dummy’s 2NT invitation, the top of the range", short:"1NT, accepted invitation", tip:"15–17 HCP", hintFirst:true},
+    {lo:15, hi:16, name:"a 1NT opening (15–17) and then passing dummy’s 2NT invitation, the bottom of the range", short:"1NT, declined invitation", tip:"15–17 HCP", hintFirst:true}
+  ];
+  function shuffled(){
+    var cards = [];
+    for (var su = 0; su < 4; su++) for (var r = 0; r < 13; r++) cards.push([su, r]);
+    for (var i = cards.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = cards[i]; cards[i] = cards[j]; cards[j] = t; }
+    return cards;
+  }
+  function toHand(cs){
+    var h = [[], [], [], []];
+    cs.forEach(function(c){ h[c[0]].push(c[1]); });
+    h.forEach(function(x){ x.sort(function(a, b){ return a - b; }); });
+    return h;
+  }
+  function hcpOf(h){ var n = 0; h.forEach(function(x){ x.forEach(function(r){ if (r < 4) n += 4 - r; }); }); return n; }
+  // the auctions dummy could have made opposite declarer's range (declarer bids first, then dummy)
+  // the auctions dummy could have made opposite declarer (declarer bids first, then dummy)
+  function auctionsFor(ri, h, d, dec){
+    var L = h.map(function(x){ return x.length; }), maj4 = L[0] === 4 || L[1] === 4, out = [];
+    if (ri === 4 || ri === 5){
+      if (d >= 8 && d <= 9 && !maj4) out.push(["1NT", "2NT", ri === 4 ? "3NT" : "Pass"]); // invitational, no 4-card major
+    } else if (ri === 1){
+      if (d <= 7) out.push(["1NT", "Pass"]);
+      else if (d >= 10 && d <= 13 && !maj4) out.push(["1NT", "3NT"]);   // no Stayman without a 4-card major; 17 + 13 = 30
+    } else if (ri === 3){
+      if (d <= 3) out.push(["2NT", "Pass"]);
+      else if (d >= 4 && d <= 9 && !maj4) out.push(["2NT", "3NT"]);     // 21 + 9 = 30
+    } else if (maj4){
+      var DL = dec.map(function(x){ return x.length; });
+      var mi = DL[2] > DL[3] || (DL[2] === 4 && DL[3] === 4) ? "1♦" : "1♣";  // declarer's minor: the longer one; 1♣ with 3-3, 1♦ with 4-4
+      var hearts = L[1] === 4, M = hearts ? "1♥" : "1♠";                   // with four of each, respond 1♥ (up the line)
+      if (hearts ? DL[1] >= 4 : DL[0] >= 4) return out;                  // declarer would raise with 4-card support (over 1♥, a 4-card spade suit may be bypassed for the notrump rebid)
+      if (mi === "1♣" && L[2] >= 5) return out;                            // with 5+ diamonds, responder might bid 1♦ first
+      if (ri === 0){
+        if (d >= 6 && d <= 10) out.push([mi, M, "1NT", "Pass"]);
+        else if (d >= 13 && d <= 16) out.push([mi, M, "1NT", "3NT"]);   // 14 + 16 = 30
+      } else if (d >= 6 && d <= 11) out.push([mi, M, "2NT", "3NT"]);    // 19 + 11 = 30
+    }
+    return out;
+  }
+  function balanced(h, noMajor5){
+    var L = h.map(function(x){ return x.length; });
+    if (noMajor5 && (L[0] > 4 || L[1] > 4)) return false;
+    var shp = L.slice().sort(function(a, b){ return b - a; }).join("");
+    return shp === "4333" || shp === "4432" || shp === "5332";
+  }
+  function bidHTML(b){
+    return String(b).replace(/[♠♥♦♣]/g, function(c){ var su = SYM[c]; return "<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>"; });
+  }
+  function handHTML(h){
+    return "<div class=\"hand\">" + h.map(function(x, su){
+      return "<div class=\"suit " + SUITS[su][2] + "\"><span class=\"sym\">" + SUITS[su][0] + "</span>" + (x.length ? x.map(function(r){ return RANKS[r]; }).join(" ") : "—") + "</div>";
+    }).join("") + "</div>";
+  }
+  function lineOf(h){
+    return h.map(function(x, su){ return "<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>" + (x.length ? x.map(function(r){ return RANKS[r]; }).join("\u2009") : "–"); }).join(" ");
+  }
+  // the full auction table: columns West, North, East, South; declarer (West or East) deals; North and South pass throughout
+  function auctionHTML(bids, declW, tip, hintFirst){
+    var calls = [];
+    bids.forEach(function(b){ calls.push(b, "Pass"); });                // declarer, defender, dummy, defender, ...
+    var hintAt = (declW ? 0 : 2) + (bids.length > 2 && !hintFirst ? 4 : 0); // declarer's range-showing bid: the 1NT/2NT opening, or the notrump rebid
+    while (calls.length < 4 || calls.slice(-3).some(function(c){ return c !== "Pass"; })) calls.push("Pass");
+    var cells = (declW ? [] : ["", ""]).concat(calls), rows = "";
+    for (var i = 0; i < cells.length; i += 4){
+      rows += "<tr>" + cells.slice(i, i + 4).map(function(c, j){
+        if (i + j === hintAt) return "<td class=\"hb\"><span class=\"tip\">" + tip + "</span>" + bidHTML(c) + "</td>";
+        return "<td" + (c === "Pass" ? " class=\"p\"" : "") + ">" + (c ? bidHTML(c) : "") + "</td>";
+      }).join("") + "</tr>";
+    }
+    return "<table class=\"atab\"><thead><tr><th>West</th><th>North</th><th>East</th><th>South (you)</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+  function makeProblem(ri){
+    var g = RANGES[ri];
+    for (;;){
+      // 1. declarer: balanced, no 5-card major, HCP in the range the auction shows
+      var cards = shuffled(), dec = toHand(cards.slice(0, 13)), dch = hcpOf(dec);
+      if (dch < g.lo || dch > g.hi || !balanced(dec, true)) continue;
+      // 2. dummy: from the other 39 cards, balanced, at most 4 in a major and 8 major cards, fitting an auction with declarer
+      var rest = cards.slice(13), dummy = null, opts = null, dh = 0;
+      for (var tries = 0; tries < 300 && !dummy; tries++){
+        for (var i = rest.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = rest[i]; rest[i] = rest[j]; rest[j] = t; }
+        var h = toHand(rest.slice(0, 13)), L = h.map(function(x){ return x.length; });
+        if (L[0] + L[1] > 8 || !balanced(h, true)) continue;
+        var d = hcpOf(h);
+        if (d + g.hi > 30) continue;
+        var o = auctionsFor(ri, h, d, dec);
+        if (o.length){ dummy = h; opts = o; dh = d; }
+      }
+      if (!dummy) continue;
+      // 3. your hand: a random 13 of the remaining 26; partner gets the rest
+      var you = toHand(rest.slice(13, 26)), yh = hcpOf(you), ph = 40 - dch - dh - yh;
+      var left = 40 - dh - yh, lo = Math.max(0, left - g.hi), hi = left - g.lo;   // partner can’t have fewer than 0
+      var bids = opts[Math.floor(Math.random() * opts.length)];
+      var declW = Math.random() < 0.5, decl = declW ? "West" : "East", dSeat = declW ? "East" : "West";
+      var auc = bids.join(" – ");
+      var why = "There are 40 HCP in the deck. Dummy has " + dh + " and you have " + yh + ", so declarer and partner share 40 − " + dh + " − " + yh + " = " + left + ". " +
+        "Declarer (" + decl + ") showed " + g.lo + "–" + g.hi + " with " + g.name + " (" + auc + "), so partner (North) has at most " + left + " − " + g.lo + " = " + hi + " and at least " + (left - g.hi >= 0 ? left + " − " + g.hi + " = " + lo : "0 (" + left + " − " + g.hi + " is below zero, and partner can’t have fewer than 0 HCP)") + ".";
+      var big = "<div class=\"deal\">" +
+        "<div class=\"hands\"><div class=\"who dum " + (declW ? "e" : "w") + "\"><span>Dummy (" + dSeat + ")</span>" + handHTML(dummy) + "</div>" +
+        "<div class=\"felt\" aria-hidden=\"true\"><span class=\"n\">N</span><span class=\"w" + (declW ? "" : " d") + "\">W</span><span class=\"e" + (declW ? " d" : "") + "\">E</span><span class=\"s\">S</span></div>" +
+        "<div class=\"who me\"><span>You (South)</span>" + handHTML(you) + "</div></div>" +
+        auctionHTML(bids, declW, g.tip || g.lo + "–" + g.hi + " HCP", g.hintFirst) +
+        "<p class=\"shown\">Declarer: " + decl + "</p></div>";
+      return {q: bidHTML(auc) + " · dummy " + dh + ", you " + yh + " · partner:", big: big, ans: "max " + hi + ", min " + lo, lo: lo, hi: hi,
+        key: lineOf(dummy) + lineOf(you) + auc, why: why};
+    }
+  }
+  function allowChar(c, t){ return /[0-9]/.test(c) && t.length < 2; }
+  function inputReady(t){ return /^[0-9]{1,2}$/.test(t); }
+  // two steps per deal: partner's maximum first, then the minimum
+  var stage = 0, gMax = null;
+  // declarer's range appears when the pointer is on declarer's range-showing bid (or it's tapped)
+  var hintShown = false, hintTimer = 0;
+  var MODE_NAMES = {all:"All auctions"};
+
+  var mode = "all", dur = 0, state = "ready";
+  var deck = [], queue = [], done = [], typed = "", correct = 0, attempted = 0;
+  var misses = new Map(), endAt = 0, raf = 0, overAt = 0;
+  var roundLog = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    time:$("time"), right:$("right"), tried:$("tried"), fill:$("timefill"),
+    ready:$("readyView"), play:$("playView"), over:$("overView"), board:$("board"),
+    fRight:$("fRight"), fTried:$("fTried"), best:$("bestLine"),
+    tlbl:$("tlbl"), lbReady:$("lbReady"), lbOver:$("lbOver"), classBoard:$("classBoard"),
+    missWrap:$("missWrap"), missList:$("missList"), clean:$("cleanLine"), pad:$("pad")
+  };
+
+  function shuffle(arr){
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+  function draw(){
+    // each round of 5 deals has one of each declarer range plus one 1NT – 2NT invitation (accepted or declined), in random order
+    if (!deck.length) deck = shuffle([0, 1, 2, 3, Math.random() < 0.5 ? 4 : 5]);
+    var last = queue.length ? queue[queue.length - 1].q : "", p;
+    do { p = makeProblem(deck[deck.length - 1]); } while (p.q === last);
+    deck.pop();
+    return p;
+  }
+
+  var QN = 10, startedAt = 0;
+  function lbKey(){ return "partnerpoints:race:" + mode + ":sep"; }
+  function lbLabel(){ return MODE_NAMES[mode] + ", race to 10"; }
+  function score(){ return dur ? 2 * correct - attempted : correct; }
+  // Race scoring: the most right answers wins; ties go to the faster time.
+  function raceSecs(){ return Math.max(1, Math.round(((overAt || performance.now()) - startedAt) / 1000)); }
+  function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+  function fmtScore(n){ return n < 0 ? "−" + (-n) : String(n); }
+  function tally(){ return correct + " right · " + (attempted - correct) + " wrong"; }
+  function lbEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function lbGet(){ try { var a = JSON.parse(localStorage.getItem(lbKey()) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function lbSet(a){ try { localStorage.setItem(lbKey(), JSON.stringify(a)); return true; } catch(e){ return false; } }
+  function lbCmp(x, y){ return ((y.c || 0) - (x.c || 0)) || (x.s - y.s) || (x.t - y.t); }
+  function lbQualifies(s, a){
+    var l = lbGet();
+    return l.length < 10 || lbCmp({s: s, c: correct, t: Date.now()}, l[l.length - 1]) < 0;
+  }
+  function lbDate(t){ try { return new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric"}); } catch(e){ return ""; } }
+  // ----- Class leaderboard on the start screen -----
+  var startReq = 0;
+  function startBoard(){
+    var box = document.getElementById("cbStart");
+    if (!box) return;
+    var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+    var setting = "time-" + mode + ":" + QN;
+    if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
+    var my = ++startReq, race = /^time-/.test(setting), me = "";
+    try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
+    var q = "action=top&sheet=bridge&game=" + encodeURIComponent(GAME_ID) + "&setting=" + encodeURIComponent(setting);
+    fetch(url + "?" + q).then(function(r){ return r.json(); }).then(function(d){
+      if (my !== startReq) return;
+      if (!d || !d.ok){ box.hidden = true; return; }
+      box.hidden = false;
+      if (!d.top.length){ box.innerHTML = "<h3>Class top 10</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
+      box.innerHTML = "<h3>Class top 10</h3><ol>" + d.top.map(function(r){
+        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
+        var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
+        return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
+      }).join("") + "</ol>";
+    }).catch(function(){ box.hidden = true; });
+  }
+  function renderLB(box, hi){
+    if (box === els.lbReady) startBoard();
+    var l = lbGet();
+    var h = "<h3>Your best scores · " + lbEsc(lbLabel()) + "</h3>";
+    if (!l.length) h += "<p class=\"lb-note\">No scores yet. Play a round to set one.</p>";
+    else {
+      h += "<ol>" + l.map(function(r, i){
+        return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbDate(r.t) + "</span><span class=\"lb-s\">" + (r.c || 0) + "/" + QN + " <small>in " + fmtTime(r.s) + "</small></span></li>";
+      }).join("") + "</ol>" + "<button type=\"button\" class=\"lb-clear\">Clear my scores</button>";
+    }
+    box.innerHTML = h;
+    var c = box.querySelector(".lb-clear");
+    if (c) c.addEventListener("click", function(){
+      if (c.getAttribute("data-armed")){ lbSet([]); renderLB(els.lbReady, -1); renderLB(els.lbOver, -1); }
+      else { c.setAttribute("data-armed", "1"); c.textContent = "Click again to clear"; }
+    });
+  }
+  // ----- Class leaderboard (shared online, via a Google Sheet) -----
+  // The web address comes from scores-config.js in the same folder. Without it, only personal bests are shown.
+  var GAME_ID = "partner-points";
+  var SCORE_URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+  function cbName(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
+  function cbSaveName(n){ try { localStorage.setItem("trivia:name", n); } catch(e){} }
+  function cbCall(params){
+    var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(SCORE_URL + "?" + q).then(function(r){ return r.json(); });
+  }
+  // After posting: show who it was posted as, with a way to change the saved name for the next round
+  function nameChanger(msg, name){
+    var wrap = document.createElement("div"); wrap.className = "cb-who";
+    wrap.innerHTML = "Posted as <b></b> · <button type=\"button\" class=\"cb-tbtn\">Change name</button>";
+    wrap.querySelector("b").textContent = name;
+    msg.parentNode.insertBefore(wrap, msg.nextSibling);
+    wrap.querySelector("button").addEventListener("click", function(){
+      wrap.innerHTML = "<div class=\"save-row\"><input type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\">Save</button></div>";
+      var inp = wrap.querySelector("input"), b = wrap.querySelector("button");
+      inp.value = name; inp.focus(); inp.select();
+      function save(){
+        var n = inp.value.trim().slice(0, 15);
+        try { if (n) localStorage.setItem("trivia:name", n); else localStorage.removeItem("trivia:name"); } catch(e){}
+        wrap.innerHTML = n ? "Next round will post as <b></b>." : "Name cleared. You’ll be asked for a name next time.";
+        if (n) wrap.querySelector("b").textContent = n;
+      }
+      b.addEventListener("click", save);
+      inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); save(); } });
+    });
+  }
+  function classBoard(){
+    var box = els.classBoard;
+    if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    var setting = "time-" + mode + ":" + QN, round = {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
+    box.innerHTML = "<h3>Class top 10 · " + lbEsc(lbLabel()) + "</h3>" +
+      (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
+        "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
+      "<div class=\"cb-msg\" id=\"cbMsg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading the class list…</p></div>";
+    var list = box.querySelector(".cb-list"), msg = box.querySelector("#cbMsg");
+    // Teacher scores are hidden by default; a button below the list shows them.
+    var cbData = null, cbMine = null, cbAll = false;
+    function cbRender(){
+      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top) : null, cbMine);
+      if (cbData && cbData.teachers > 0){
+        var p = document.createElement("p"); p.className = "cb-toggle";
+        p.innerHTML = "<button type=\"button\" class=\"cb-tbtn\">" + (cbAll ? "Hide teacher scores" : "Show teacher scores") + "</button>";
+        list.appendChild(p);
+        p.firstChild.addEventListener("click", function(){ cbAll = !cbAll; cbRender(); });
+      }
+    }
+    function show(top, myId){
+      if (!top){ list.innerHTML = "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>"; return; }
+      if (!top.length){ list.innerHTML = "<p class=\"lb-note\">No class scores yet. Post yours to be first!</p>"; return; }
+      list.innerHTML = "<ol>" + top.map(function(r){
+        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small></span></li>";
+      }).join("") + "</ol>";
+    }
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
+      .then(function(d){ if (posted) return; cbData = d && d.ok ? d : null; cbRender(); })
+      .catch(function(){ show(null); });
+    var input = box.querySelector("#cbName"), btn = box.querySelector("#cbPost");
+    if (!input) return;
+    input.value = cbName();
+    function post(){
+      if (posted) return;
+      var name = input.value.trim();
+      if (!name){ input.focus(); return; }
+      btn.disabled = true; msg.className = "cb-msg"; msg.textContent = "Posting…";
+      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
+        .then(function(d){
+          if (d && d.ok){
+            posted = true; cbSaveName(name);
+            box.querySelector(".save-row").remove(); box.querySelector(".cb-note").remove();
+            msg.className = "cb-msg okm"; msg.textContent = d.rank > 0 ? "Posted! You’re #" + d.rank + " in the class." : "Posted!"; nameChanger(msg, name);
+            cbData = d; cbMine = d.id; cbRender();
+          } else {
+            btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "That didn’t work. Try again.";
+          }
+        })
+        .catch(function(){ btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+    }
+    btn.addEventListener("click", post);
+    input.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); post(); } });
+    if (input.value.trim()) post(); // auto-submit with the saved name
+  }
+  function afterRound(){
+    classBoard();
+    var title = document.getElementById("overTitle");
+    title.textContent = "Done!";
+    var secs = raceSecs();
+    els.best.className = "";
+    els.best.textContent = correct + " of " + QN + " points in " + fmtTime(secs) + ".";
+    var entry = {s: secs, c: correct, a: attempted, t: Date.now()};
+    if (lbQualifies(secs, attempted)){
+      var l = lbGet(); l.push(entry); l.sort(lbCmp); l = l.slice(0, 10);
+      lbSet(l);
+      var rank = l.indexOf(entry);
+      els.best.textContent += rank === 0 ? " New personal best!" : " That’s #" + (rank + 1) + " on your list.";
+      els.best.className = "new";
+      renderLB(els.lbOver, rank);
+      return;
+    }
+    renderLB(els.lbOver, -1);
+  }
+
+  window.addEventListener("hashchange", function(){ if (state !== "playing") renderLB(els.lbReady, -1); });
+
+  function show(which){
+    els.ready.hidden = which !== "ready";
+    els.play.hidden = which !== "play";
+    els.over.hidden = which !== "over";
+    els.pad.classList.toggle("on", which === "play");
+    document.querySelectorAll(".seg-btns button").forEach(function(b){ b.disabled = which === "play"; });
+  }
+
+  function setTimeDisplay(ms){
+    if (!dur){
+      els.time.textContent = Math.min(attempted / 2 + 1, QN / 2) + "/" + QN / 2; els.tlbl.textContent = "deal";
+      els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
+      return;
+    }
+    els.tlbl.textContent = "seconds left";
+    els.time.textContent = Math.ceil(ms / 1000);
+    var frac = Math.max(0, ms / (dur * 1000));
+    els.fill.style.transform = "scaleX(" + frac + ")";
+    els.fill.classList.toggle("low", ms <= 10000 && state === "playing");
+  }
+  function updateScore(){ els.right.textContent = fmtScore(score()); els.tried.textContent = attempted ? "points · " + tally() : "points"; if (!dur) setTimeDisplay(0); }
+
+  function reset(){
+    cancelAnimationFrame(raf);
+    state = "ready"; deck = []; queue = []; done = []; typed = ""; overAt = 0; stage = 0; gMax = null; hintShown = false; clearTimeout(hintTimer);
+    correct = 0; attempted = 0; misses = new Map(); roundLog = [];
+    updateScore(); setTimeDisplay(dur * 1000); show("ready"); renderLB(els.lbReady, -1);
+  }
+
+  function start(){
+    reset();
+    for (var i = 0; i < 3; i++) queue.push(draw());
+    state = "playing";
+    startedAt = performance.now(); endAt = startedAt + dur * 1000;
+    show("play"); render(false);
+    if (dur) raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now){
+    var left = endAt - now;
+    if (left <= 0) { setTimeDisplay(0); finish(); return; }
+    setTimeDisplay(left);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+  function render(fresh){
+    var html = "";
+    var shown = done.slice(-2);
+    shown.forEach(function(d, i){
+      var isFresh = fresh && i === shown.length - 1;
+      var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh" : "");
+      var a = d.ok ? esc(d.given) : "<s>" + esc(d.given) + "</s><span class=\"fix\">" + d.ans + "</span>";
+      html += "<div class=\"" + cls + "\"><span class=\"q\">" + d.q + "</span><span class=\"a\">" + a + "</span></div>";
+    });
+    for (var k = shown.length; k < 2; k++) html += "<div class=\"row done\" aria-hidden=\"true\"><span class=\"q\">&nbsp;</span><span class=\"a\"></span></div>";
+    var cur = queue[0];
+    if (state !== "finishing"){
+      var big = hintShown ? cur.big.replace("<td class=\"hb\">", "<td class=\"hb show\">") : cur.big;
+      var ask = stage === 0 ? "<p class=\"ask\">What is partner’s (North’s) <b>maximum</b> HCP?</p>"
+        : "<p class=\"gotmax\">Maximum: <b>" + gMax + "</b></p><p class=\"ask\">What is partner’s (North’s) <b>minimum</b> HCP?</p>";
+      html += "<div class=\"row cur\"><span class=\"q\">" + big + ask + "</span><span class=\"a\"><span class=\"box\">" + esc(typed) + "</span><span class=\"u\">HCP</span></span></div>";
+    }
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[1].q + "</span><span class=\"a\"></span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[2].q + "</span><span class=\"a\"></span></div>";
+    els.board.innerHTML = html;
+  }
+
+  function submit(){
+    if (state !== "playing" || !typed || !inputReady(typed)) return;
+    var cur = queue[0];
+    if (stage === 0){ gMax = parseInt(typed, 10); stage = 1; typed = ""; render(false); return; }
+    var gMin = parseInt(typed, 10);
+    // 1 point for the maximum, 1 for the minimum
+    var gain = (gMax === cur.hi ? 1 : 0) + (gMin === cur.lo ? 1 : 0), ok = gain === 2, given = "max " + gMax + ", min " + gMin;
+    stage = 0; gMax = null; hintShown = false; clearTimeout(hintTimer);
+    attempted += 2; correct += gain;
+    if (gain) plusOne("+" + gain);
+    if (!ok){
+      var m = misses.get(cur.key) || {q: cur.q, ans: cur.ans, why: cur.why, n: 0};
+      m.n++; misses.set(cur.key, m);
+    }
+    done.push({q: cur.q, ans: cur.ans, given: given + (gain === 1 ? " (1 of 2)" : ""), ok: ok});
+    roundLog.push(done[done.length - 1]);
+    if (done.length > 4) done.shift();
+    queue.shift(); queue.push(draw());
+    typed = "";
+    updateScore(); render(true);
+    if (!dur && attempted >= QN){
+      overAt = performance.now(); state = "finishing";
+      render(false);
+      setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
+    }
+  }
+
+  function digit(d){
+    if (state !== "playing") return;
+    if (!allowChar(d, typed)) return;
+    typed += d;
+    render(false);
+  }
+  function back(){
+    if (state !== "playing") return;
+    if (!typed){ if (stage === 1){ stage = 0; typed = String(gMax); gMax = null; render(false); } return; }
+    typed = typed.slice(0, -1); render(false);
+  }
+
+  function renderRecap(){
+    var box = document.getElementById("recap"); if (!box) return;
+    var fmt = function(x){ return x; };
+    box.innerHTML = "<h3>Your round</h3><ol class=\"recap-list\">" + roundLog.map(function(d){
+      return "<li><span class=\"rc-q\">" + d.q + "</span> " + (d.ok ? "<span class=\"rc-ok\">✓ " + fmt(d.given) + "</span>"
+        : "<span class=\"rc-bad\">✗ <s>" + fmt(d.given) + "</s></span> <span class=\"rc-fix\">" + fmt(d.ans) + "</span>") + "</li>";
+    }).join("") + "</ol>";
+  }
+  function finish(){
+    state = "over"; overAt = overAt || performance.now();
+    renderRecap();
+    cancelAnimationFrame(raf);
+    els.fRight.textContent = correct + "/" + QN;
+    els.fTried.textContent = tally();
+    afterRound();
+    var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });
+    els.missList.innerHTML = list.map(function(m){
+      return "<li><div class=\"mq\">" + m.q + " <b>" + m.ans + "</b>" + (m.n > 1 ? "<span class=\"n\">×" + m.n + "</span>" : "") + "</div><div class=\"mw\">" + m.why + "</div></li>";
+    }).join("");
+    els.missWrap.hidden = list.length === 0;
+    els.clean.hidden = !(list.length === 0 && attempted > 0);
+    show("over");
+  }
+
+  // Settings
+  document.querySelectorAll(".seg-btns").forEach(function(group){
+    group.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
+      var setting = group.getAttribute("data-setting");
+      var v = btn.getAttribute("data-v");
+      if (setting === "mode") mode = v; else dur = parseInt(v, 10);
+      group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      btn.blur();
+      reset();
+    });
+  });
+
+  els.board.addEventListener("pointerover", function(e){
+    var td = e.target.closest && e.target.closest(".row.cur td.hb");
+    if (!td || hintShown || state !== "playing") return;
+    clearTimeout(hintTimer);
+    hintShown = true; render(false);
+  });
+  els.board.addEventListener("pointerout", function(e){
+    var td = e.target.closest && e.target.closest("td.hb");
+    if (td && !(e.relatedTarget && td.contains(e.relatedTarget))) clearTimeout(hintTimer);
+  });
+  els.board.addEventListener("contextmenu", function(e){ if (e.target.closest && e.target.closest("td.hb")) e.preventDefault(); });
+
+  $("startBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+  $("againBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+
+  els.pad.addEventListener("pointerdown", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    e.preventDefault();
+    var d = btn.getAttribute("data-d");
+    if (d === "back") back(); else if (d === "enter") submit(); else digit(d);
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (state === "playing") {
+      if (/^[0-9]$/.test(k) || k === "/" || k === "-") { e.preventDefault(); digit(k); }
+      else if (k === "Backspace") { e.preventDefault(); back(); }
+      else if (k === "Enter") { e.preventDefault(); submit(); }
+      else if (k === "x" || k === "X" || k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === " ") { e.preventDefault(); }
+      return;
+    }
+    if (k === " " || k === "Enter") {
+      e.preventDefault();
+      if (state === "over" && performance.now() - overAt < 800) return;
+      start();
+    } else if (k === "x" || k === "X" || k === "Escape") {
+      e.preventDefault(); reset();
+    }
+  });
+
+  reset();
+})();
+</script>
+<script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>
+</body>
+</html>
