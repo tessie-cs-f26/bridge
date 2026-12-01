@@ -52,7 +52,6 @@ h1 span{color:var(--gold)}
 .tag{margin:.7rem auto 0; max-width:28rem; color:#c9c7d8}
 .app{max-width:40rem; margin:0 auto; padding:1.75rem 1.25rem 3rem}
 .section{margin:0 0 .7rem; font-size:1rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--muted)}
-.games + .section{margin-top:1.8rem}
 .games{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.9rem}
 .game{
   display:flex; gap:1rem; align-items:center; text-decoration:none; color:inherit;
@@ -93,16 +92,13 @@ footer a{color:inherit}
     <div class="namerow"><input id="who" type="text" maxlength="15" autocomplete="off" placeholder="First name + last initial"><button type="button" id="whoSave">Save</button></div>
     <p class="namenote" id="whoNote">Saved on this device, so every game fills it in for you.</p>
   </div>
-  <h2 class="section">Beginner</h2>
+  <h2 class="section">Bidding and play</h2>
   <ul class="games">
     <li><a class="game" href="bridge-count13.html">
       <span class="icon" aria-hidden="true">13</span>
-      <span><h2>Count to 13</h2><p>Three suit lengths appear. How many cards are in the fourth suit? Answer fast for more points.</p></span>
+      <span><h2>Count to 13</h2><p>Three suit lengths appear. How many cards are in the fourth suit? The faster you answer, the more points.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-  </ul>
-  <h2 class="section">Bidding</h2>
-  <ul class="games">
     <li><a class="game" href="bridge-points.html">
       <span class="icon" aria-hidden="true">♠︎</span>
       <span><h2>Count the Points</h2><p>A new hand is dealt each time. Count high card points plus length points, or, after partner opens 1♥︎ or 1♠︎, support points when you have a fit.</p></span>
@@ -111,6 +107,11 @@ footer a{color:inherit}
     <li><a class="game" href="bridge-opening.html">
       <span class="icon" aria-hidden="true">1♥︎</span>
       <span><h2>Opening Bids</h2><p>You’re the dealer. Pick the right 2/1 opening bid for each hand, or pass.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
+    <li><a class="game" href="suit-combos.html">
+      <span class="icon" aria-hidden="true">A♠︎</span>
+      <span><h2>Suit Combinations</h2><p>44 combinations every player should know: finesses, safety plays, leads, and signals.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
     <li><a class="game" href="bridge-1nt.html">
@@ -128,33 +129,14 @@ footer a{color:inherit}
       <span><h2>Preempts</h2><p>A weak hand with a long suit: count losers, check the vulnerability and seat, and preempt (or pass).</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-  </ul>
-  <h2 class="section">Declarer play</h2>
-  <ul class="games">
-    <li><a class="game" href="suit-combos.html">
-      <span class="icon" aria-hidden="true">A♠︎</span>
-      <span><h2>Suit Combinations</h2><p>44 combinations every player should know: finesses, safety plays, leads, and signals.</p></span>
+    <li><a class="game" href="bridge-revflan.html">
+      <span class="icon" aria-hidden="true">♠♥</span>
+      <span><h2>Reverse Flannery</h2><p>After 1♣ or 1♦, show 5+ spades and 4+ hearts: responses, the 3♣ ask, and opener’s rebids.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-  </ul>
-  <h2 class="section">Defense</h2>
-  <ul class="games">
     <li><a class="game" href="bridge-leads.html">
       <span class="icon" aria-hidden="true">♥︎7</span>
       <span><h2>Opening Leads</h2><p>Against notrump or a suit, which card do you lead from this holding?</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
-    <li><a class="game" href="bridge-partner.html">
-      <span class="icon" aria-hidden="true">40−</span>
-      <span><h2>Count Partner’s Points</h2><p>Dummy is down. Count dummy and your hand, use declarer’s bidding, and work out partner’s HCP range.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
-  </ul>
-  <h2 class="section">Specific conventions</h2>
-  <ul class="games">
-    <li><a class="game" href="bridge-revflan.html">
-      <span class="icon" aria-hidden="true">♠︎♥︎</span>
-      <span><h2>Reverse Flannery</h2><p>After 1♣︎ or 1♦︎, responder shows 5+ spades and 4+ hearts. Drill the responses, the 3♣︎ continuation, and what opener’s rebids mean.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
   </ul>
@@ -178,15 +160,14 @@ footer a{color:inherit}
   var URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
   var GAMES = {
     "bridge-points.html": ["count-the-points", "time-support:10"],
-    "bridge-opening.html": ["opening-bids", "time-rebid:20"],
+    "bridge-count13.html": ["count-13", "pts-all:10"],
+    "bridge-revflan.html": ["reverse-flannery", "time-random:10"],
+    "bridge-opening.html": ["opening-bids", "time-rebid:10"],
     "suit-combos.html": ["suit-combos", "all:44"],
     "bridge-1nt.html": ["nt-responses", "time-all:10"],
     "bridge-responses.html": ["suit-responses", "time-all:10"],
     "bridge-preempts.html": ["preempts", "time-all:10"],
-    "bridge-leads.html": ["opening-leads", "time-tl:10"],
-    "bridge-partner.html": ["partner-points", "time-all:10"],
-    "bridge-count13.html": ["count-13", "pts-all:10"],
-    "bridge-revflan.html": ["reverse-flannery", "time-random:10"]
+    "bridge-leads.html": ["opening-leads", "time-tl:10"]
   };
   // the leader: the best score; if several tie, the one who got it most recently
   function leaderOf(top, race){
