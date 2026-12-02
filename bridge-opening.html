@@ -657,8 +657,8 @@ function plusOne(text, el){
       if (my !== startReq) return;
       if (!d || !d.ok){ box.hidden = true; return; }
       box.hidden = false;
-      if (!d.top.length){ box.innerHTML = "<h3>Class top 10</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
-      box.innerHTML = "<h3>Class top 10</h3><ol>" + d.top.map(function(r){
+      if (!d.top.length){ box.innerHTML = "<h3>Class top 5</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
+      box.innerHTML = "<h3>Class top 5</h3><ol>" + d.top.slice(0, 5).map(function(r){
         var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
         var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
         return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
@@ -717,7 +717,7 @@ function plusOne(text, el){
     if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
     var setting = "time-" + mode + ":" + QN, round = {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
-    box.innerHTML = "<h3>Class top 10 · " + lbEsc(lbLabel()) + "</h3>" +
+    box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
       (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
         "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
       "<div class=\"cb-msg\" id=\"cbMsg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading the class list…</p></div>";
@@ -725,7 +725,7 @@ function plusOne(text, el){
     // Teacher scores are hidden by default; a button below the list shows them.
     var cbData = null, cbMine = null, cbAll = false;
     function cbRender(){
-      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top) : null, cbMine);
+      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top).slice(0, 5) : null, cbMine); // show the top 5
       if (cbData && cbData.teachers > 0){
         var p = document.createElement("p"); p.className = "cb-toggle";
         p.innerHTML = "<button type=\"button\" class=\"cb-tbtn\">" + (cbAll ? "Hide teacher scores" : "Show teacher scores") + "</button>";

@@ -236,7 +236,7 @@ function plusOne(text, el){
   function listHTML(top, myId){
     if (!top || !top.length) return "<p class=\"note\">No class scores yet.</p>";
     var me = savedName().toLowerCase().replace(/\s+/g, " ").trim();
-    return "<ol>" + top.map(function(r){
+    return "<ol>" + top.slice(0, 5).map(function(r){
       var mine = myId ? r.id === myId : (me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me);
       return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + esc(r.name) + "</span><span class=\"s\">" + esc(r.score) + " pts</span></li>";
     }).join("") + "</ol>";
@@ -245,14 +245,14 @@ function plusOne(text, el){
     var box = $("cbStart"); if (!URL){ box.hidden = true; return; }
     call({action: "top", sheet: "bridge", game: GAME_ID, setting: SETTING}).then(function(d){
       if (!d || !d.ok){ box.hidden = true; return; }
-      box.hidden = false; box.innerHTML = "<h3>Class top 10</h3>" + listHTML(d.top);
+      box.hidden = false; box.innerHTML = "<h3>Class top 5</h3>" + listHTML(d.top);
     }).catch(function(){ box.hidden = true; });
   }
   function classBoard(){
     var box = $("classBoard"); if (!URL){ box.hidden = true; return; }
     box.hidden = false;
     var canPost = score > 0;
-    box.innerHTML = "<h3>Class top 10</h3>" + (canPost ? "<div class=\"save-row\" id=\"cbRow\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" : "") +
+    box.innerHTML = "<h3>Class top 5</h3>" + (canPost ? "<div class=\"save-row\" id=\"cbRow\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" : "") +
       "<div class=\"cbmsg\" id=\"cbMsg\"></div><div id=\"cbList\"><p class=\"note\">Loading the class list…</p></div>";
     var list = $("cbList"), msg = $("cbMsg"), posted = false;
     call({action: "top", sheet: "bridge", game: GAME_ID, setting: SETTING}).then(function(d){ if (!posted) list.innerHTML = d && d.ok ? listHTML(d.top) : "<p class=\"note\">Couldn’t reach the class leaderboard.</p>"; }).catch(function(){});
