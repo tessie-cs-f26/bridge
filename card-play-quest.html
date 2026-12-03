@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>body{margin:0}</style>
+<title>Card Play Quest</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a game for a 12-year-old learning bridge card play
+   IDEA a bridge club table: green baize, real playing cards, a scorecard of stars
+   PICTURE the deal itself, drawn on felt with card-shaped hands, large in every challenge
+   COLOUR baize green ground, cream card faces, red and black suits, gold for stars and progress
+   TYPE Fredoka for titles and buttons + Nunito for reading
+   LAYOUT map of chapter tables; in play, the table on top, question and choices under it, one column on a phone */
+:root{color-scheme:light dark;--felt:light-dark(#11633f,#0b3d27);--felt2:light-dark(#0d5434,#082e1d);--bg:light-dark(#f4efe2,#10241a);--paper:light-dark(#fffdf6,#18321f);--ink:light-dark(#1f2a24,#eef2ea);--muted:light-dark(#5c6a61,#a9b8ad);--line:light-dark(#ddd4bd,#2c4a37);--red:light-dark(#c8202f,#ff6b74);--black:light-dark(#1a1a1a,#eef2ea);--gold:light-dark(#e3a812,#f3c63d);--good:light-dark(#1d7f46,#5bd38c);--goodbg:light-dark(#e2f4e8,#173d27);--bad:light-dark(#b8323a,#ff8a8f);--badbg:light-dark(#fbe6e5,#45222a);--card:#fffdf6;--cardink:#1a1a1a;--cardred:#c8202f}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{font-variant-emoji:text;margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Nunito",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:920px;margin:0 auto}
+h1,h2,h3,.btn,.choice,.big{font-family:"Fredoka","Nunito",system-ui,sans-serif}
+.top{background:var(--felt);color:#f6f1df;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + clamp(20px,3vw,36px))}
+.top .wrap{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(34px,6vw,52px);line-height:1.05;letter-spacing:-.01em;font-weight:700}
+.top p{margin:6px 0 0;max-width:34em;color:#d9e6d6}
+.tally{display:flex;gap:10px}
+.pill{background:rgba(0,0,0,.22);border-radius:14px;padding:8px 14px;text-align:center}
+.pill b{display:block;font-family:"Fredoka",sans-serif;font-size:26px;line-height:1.1;color:var(--gold)}
+.pill span{font-size:13px;color:#d9e6d6}
+.map{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:14px}
+.tile{display:flex;gap:14px;align-items:center;text-align:left;width:100%;font:inherit;color:inherit;background:var(--paper);border:2px solid var(--line);border-radius:18px;padding:14px;cursor:pointer;box-shadow:0 3px 0 var(--line)}
+.tile:hover:not(:disabled){border-color:var(--gold);box-shadow:0 3px 0 var(--gold)}
+.tile:disabled{cursor:default;opacity:.55}
+.tile .no{flex:none;width:52px;height:68px;border-radius:8px;background:var(--card);color:var(--cardink);border:1.5px solid #cfc6ad;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Fredoka",sans-serif;font-weight:700;font-size:22px;line-height:1}
+.tile .no i{font-style:normal;font-size:18px}
+.tile .no.r{color:var(--cardred)}
+.tile h3{margin:0;font-size:18px;line-height:1.2}
+.tile p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.stars{color:var(--gold);letter-spacing:2px;font-size:18px;line-height:1}
+.stars .off{color:var(--line)}
+.sec{font-family:"Fredoka",sans-serif;font-size:20px;margin:26px 0 12px}
+.note{font-size:14px;color:var(--muted);margin:22px 0 0}
+.btn{font-size:18px;font-weight:600;border:0;border-radius:999px;padding:12px 26px;cursor:pointer;background:var(--gold);color:#2a1f00;box-shadow:0 3px 0 #a87b06}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #a87b06}
+.btn.ghost{background:transparent;color:inherit;box-shadow:none;border:2px solid currentColor;padding:10px 22px}
+.link{font:inherit;font-size:15px;background:none;border:0;color:var(--muted);text-decoration:underline;cursor:pointer;padding:4px}
+.lesson{background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:clamp(18px,3vw,30px)}
+.lesson h2{margin:0;font-size:clamp(28px,4.5vw,38px);line-height:1.1}
+.lesson .kick{color:var(--muted);font-size:15px;margin:0 0 6px}
+.ideas{list-style:none;padding:0;margin:18px 0 22px;display:grid;gap:10px}
+.ideas li{display:flex;gap:12px;align-items:flex-start;background:var(--bg);border-radius:14px;padding:12px 14px}
+.ideas li b.s{flex:none;font-size:22px;line-height:1.2}
+.r{color:var(--red)}
+.r,.k,.sy,.tile .no i{font-family:"Noto Sans Symbols 2","Segoe UI Symbol","Apple Symbols",sans-serif;font-weight:400}
+.k{color:var(--black)}
+.hud{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.dots{display:flex;gap:6px;flex:1}
+.dots i{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.dots i.ok{background:var(--good)}
+.dots i.no{background:var(--bad)}
+.dots i.now{background:var(--gold)}
+.table{background:radial-gradient(ellipse at 50% 40%,var(--felt) 0%,var(--felt2) 100%);border-radius:24px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr) minmax(0,1fr);grid-template-areas:". n ." "w c e" ". s .";gap:10px;align-items:center;box-shadow:inset 0 0 0 6px rgba(0,0,0,.12)}
+.seat{display:flex;flex-direction:column;align-items:center;gap:4px}
+.seat.n{grid-area:n}.seat.s{grid-area:s}.seat.w{grid-area:w}.seat.e{grid-area:e}
+.who{font-size:13px;font-weight:800;color:#e9f1e4;background:rgba(0,0,0,.25);border-radius:999px;padding:2px 10px;white-space:nowrap}
+.who.you{background:var(--gold);color:#2a1f00}
+.hand{background:var(--card);color:var(--cardink);border-radius:10px;padding:6px 10px;box-shadow:0 3px 0 rgba(0,0,0,.25);font-family:"Fredoka",sans-serif;font-weight:600;font-size:18px;line-height:1.35}
+.hand div{white-space:nowrap}
+.hand .h,.hand .d{color:var(--cardred)}
+.center{grid-area:c;text-align:center;color:#f6f1df;font-size:15px;line-height:1.35}
+.center .k{color:#fff}
+.center .r{color:#ffb3b8}
+.center b{display:block;font-family:"Fredoka",sans-serif;font-size:24px;color:#fff}
+.pc{display:inline-block;background:var(--card);color:var(--cardink);border-radius:6px;padding:2px 7px;margin-top:6px;font-family:"Fredoka",sans-serif;font-weight:600;box-shadow:0 2px 0 rgba(0,0,0,.25)}
+.q{font-size:clamp(18px,2.6vw,21px);font-weight:700;margin:16px 0 12px;line-height:1.35}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px}
+.choice{font-size:17px;font-weight:500;text-align:left;line-height:1.3;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;min-height:56px}
+.choice:hover:not(:disabled){border-color:var(--gold)}
+.choice:disabled{cursor:default}
+.choice.right{border-color:var(--good);background:var(--goodbg)}
+.choice.wrong{border-color:var(--bad);background:var(--badbg)}
+.fb{margin-top:14px;border-radius:16px;padding:14px 16px;background:var(--paper);border:2px solid var(--line)}
+.fb h3{margin:0 0 4px;font-size:21px}
+.fb.ok h3{color:var(--good)}
+.fb.no h3{color:var(--bad)}
+.fb p{margin:0 0 12px}
+.result{text-align:center;background:var(--paper);border:2px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,36px)}
+.result .big{font-size:clamp(44px,9vw,72px);line-height:1;color:var(--gold);letter-spacing:6px}
+.result h2{margin:10px 0 4px;font-size:clamp(26px,4vw,34px)}
+.result p{margin:0 0 18px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center}
+@media(max-width:560px){.table{grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-areas:"n n" "c c" "w e" "s s";padding:12px}.hand{font-size:17px}}
+@media(prefers-reduced-motion:no-preference){.fb{animation:pop .25s ease-out}}
+@keyframes pop{from{transform:translateY(6px);opacity:.3}to{transform:none;opacity:1}}
+</style>
+
+<header class="band top">
+  <div class="wrap">
+    <div>
+      <a href="./" style="color:inherit;opacity:.85;font-weight:700;text-decoration:none;font-size:.95rem">← All bridge games</a>
+      <h1>Card Play Quest</h1>
+      <p>Learn to play bridge hands like an expert, one table at a time. Read the key ideas, solve five challenges, and win up to three stars.</p>
+    </div>
+    <div class="tally"><div class="pill"><b id="tStars">0</b><span>of 24 stars</span></div><div class="pill"><b id="tXp">0</b><span>points</span></div></div>
+  </div>
+</header>
+<main class="band"><div class="wrap" id="view"></div></main>
+
+<script>
+{
+const S={"♠":"s","♥":"h","♦":"d","♣":"c"};
+const sym=t=>String(t).replace(/([♠♣])/g,'<span class="k">$1\uFE0E</span>').replace(/([♥♦])/g,'<span class="r">$1\uFE0E</span>');
+const handHTML=c=>{const out=[];const re=/([♠♥♦♣])([^♠♥♦♣]*)/g;let m;while((m=re.exec(c))){out.push(`<div class="${S[m[1]]}"><span class="sy">${m[1]}\uFE0E</span> ${m[2].trim()||"void"}</div>`)}return `<div class="hand">${out.join("")}</div>`};
+
+// Each chapter: key ideas in our own words, then five original practice deals.
+// A challenge: seats {n,s,w,e: [label, cards, you?]}, center [big, small, lead card], q, a (right answer first), why.
+const CH=[
+{t:"On Not Playing High Cards",s:"♠",ideas:[
+ ["♠","Lead <b>toward</b> your high cards, not away from them. Let the opponent in front of your honor play first."],
+ ["♥","Missing two honors? Guess that they’re <b>split</b>, one in each hand, and finesse twice."],
+ ["♦","Try to lose your little cards to their honors, not your big ones."],
+ ["♣","With a singleton or void opposite a long, strong suit, try a <b>ruffing finesse</b>: lead an honor, ruff if it’s covered, and throw a loser if it isn’t."]],
+ qs:[
+ {seats:{n:["Dummy","♠K 4 3"],s:["You","♠7 6 2",1]},c:["Spades","You want one trick"],q:"How do you try for a spade trick?",a:["Lead low from your hand toward dummy’s ♠K","Lead the ♠K from dummy","Lead low from dummy toward your hand","Cash winners in other suits first and hope"],why:"If West has the ace, West must play before dummy. If West plays the ace, your king is a winner later; if West plays low, the king wins now. Leading the king loses it to the ace wherever the ace is."},
+ {seats:{n:["Dummy","♥A Q 5"],s:["You","♥7 4 3",1]},c:["Hearts","You want two tricks"],q:"How do you play hearts for two tricks?",a:["Lead low toward dummy and play the ♥Q if West plays low","Cash the ♥A, then lead the ♥Q","Lead the ♥Q from dummy","Lead low from dummy toward your hand"],why:"This is a finesse. When West has the king (about half the time), the queen wins and the ace takes a second trick. The other plays only work if the king is a singleton."},
+ {seats:{n:["Dummy","♦A J 10"],s:["You","♦6 5 2",1]},c:["Diamonds","Missing the K and Q"],q:"You need two diamond tricks. What’s the plan?",a:["Lead toward dummy and play the 10; later lead toward dummy again and play the J","Cash the ♦A, then lead the ♦J","Lead the ♦J from dummy","Cash the ♦A and hope an honor drops"],why:"This is a double finesse. It wins two tricks unless East has both the king and queen, about 3 times out of 4. Assume the missing honors are split."},
+ {seats:{n:["Dummy","♣K Q 6"],s:["You","♣5 4 3",1]},c:["Clubs","Missing the A"],q:"How do you get the most club tricks?",a:["Lead toward the K Q twice","Lead the ♣K, then the ♣Q","Lead the ♣Q from dummy first","Wait for the defenders to lead clubs, then play the ♣K"],why:"If West holds the ace, leading toward dummy twice gives you two tricks: West can’t capture your honors. Leading the king from dummy gives only one trick whoever has the ace."},
+ {seats:{n:["Dummy","♠8 ♥K Q J 10 4 ♦8 5 ♣A"],s:["You","♠K Q 9 7 6 ♥ ♦A 7 3 ♣4",1]},c:["4♠","Trumps are drawn"],q:"You have two diamond losers and no hearts. How do dummy’s hearts help?",a:["Lead the ♥K: ruff if East plays the ♥A, otherwise throw a diamond","Lead the ♥K and ruff it, hoping the ♥A falls","Lead the ♥4 and ruff it, then lead the ♥K","Cash the ♦A and give up two diamonds"],why:"This is a ruffing finesse. If East has the ace and plays it, you ruff, and the Q J 10 take care of both diamonds. If East plays low, throw a diamond. Even if West wins the ♥A and switches to diamonds, your ♦A stops them, and the ♣A gets you back to dummy so the ♥Q J 10 can take care of your last diamond."}
+ ]},
+{t:"Trick Promotion",s:"♥",ideas:[
+ ["♠","On defense, <b>cover an honor with an honor</b> when it can turn a lower card into a winner for you or partner."],
+ ["♥","Don’t cover when there’s nothing to promote."],
+ ["♦","When dummy has touching honors (Q J), wait and cover the <b>last</b> one."],
+ ["♣","If your honor is guarded by more cards than the high card behind you, it can’t be caught: don’t cover."],
+ ["♠","On opening lead, don’t lead away from a lonely king or an A Q. A sequence like Q J 10 is safest."]],
+ qs:[
+ {seats:{n:["Dummy","♣Q 7 3"],e:["You","♣K 10 4",1]},c:["Defense","Declarer leads the ♣Q from dummy"],q:"Do you cover the queen?",a:["Yes, cover with the ♣K","No, play the ♣4","Play the ♣10"],why:"Covering makes declarer spend his ace and dummy’s queen on one trick. That can promote your 10, or partner’s J or 9, into a winner later."},
+ {seats:{n:["Dummy","♠Q J 9 4"],e:["You","♠K 6 3",1]},c:["Defense","Declarer leads the ♠Q from dummy"],q:"Cover now?",a:["Play low now, and cover when the ♠J is led","Cover the ♠Q now","Never cover in this suit"],why:"With touching honors in dummy, covering the queen gains nothing because the jack is right there to take over. Wait for the last honor: then covering forces out declarer’s ace with nothing left behind it."},
+ {seats:{n:["Dummy","♥A 6 3"],w:["You","♥K 7 4 2",1]},c:["Defense","Declarer leads the ♥Q from hand"],q:"Dummy plays after you. Do you cover the queen?",a:["No, play low: your king can’t be caught","Yes, cover with the ♥K","Play the ♥7 to show partner"],why:"Dummy’s ace has only two small cards with it, and you have three. However declarer plays, your king will win a trick if you wait. Covering only helps declarer’s lower hearts take tricks."},
+ {seats:{w:["You","♠8 5 2 ♥Q J 10 9 ♦K 6 3 ♣A 7 4",1]},c:["4♠","Your opening lead"],q:"What do you lead?",a:["♥Q","♦3","♣A","♠2"],why:"The Q J 10 sequence can’t give anything away and starts building heart tricks. Leading from the K 6 3 or away from the ace could hand declarer a trick."},
+ {seats:{n:["Dummy","♣Q J 6 5"],e:["You","♣K 7",1]},c:["Defense","Declarer leads the ♣Q from dummy"],q:"With only two clubs, cover now or wait?",a:["Cover now","Play low and cover the jack later","Play low both times"],why:"With a doubleton honor you can’t afford to wait: next time your king will be alone and declarer can drop it. Covering at once is your best chance to promote partner’s 10 or 9."}
+ ]},
+{t:"To Ruff or Not to Ruff?",s:"♦",ideas:[
+ ["♠","If you don’t need dummy’s trumps for ruffing, <b>draw trumps right away</b> so the defense can’t ruff your winners."],
+ ["♥","If you need to ruff losers in dummy, do it <b>before</b> drawing all the trumps."],
+ ["♦","Leave the opponents’ top trump alone: it wins a trick anyway. Pull only their little trumps."],
+ ["♣","In a crossruff, cash your side winners first. When you can afford to lose a trick, throw a loser instead of ruffing."]],
+ qs:[
+ {seats:{n:["Dummy","♠6 3 2 ♥8 7 4 ♦A 6 4 2 ♣9 7 3"],s:["You","♠A K Q J 4 ♥A K 5 ♦7 3 ♣K Q 2",1]},c:["4♠","West leads the ♦K"],q:"You win the ♦A. What next?",a:["Draw trumps right away","Lead clubs to knock out the ♣A first","Ruff a diamond in your hand","Cash the ♥A K first"],why:"You have ten winners once the ♣A is gone, and nothing to ruff in dummy. Draw trumps first so nobody can ruff your hearts or clubs."},
+ {seats:{n:["Dummy","♠6 5 2 ♥8 3 ♦K 6 4 3 ♣A 8 7 4"],s:["You","♠A K Q J 3 ♥A 7 4 2 ♦A 5 ♣6 3",1]},c:["4♠","West leads the ♦Q"],q:"You have three small hearts after the ace. What’s your plan?",a:["Play the ♥A and another heart, then ruff hearts in dummy before drawing trumps","Draw all the trumps first","Lead clubs first","Throw hearts on dummy’s diamonds"],why:"Your extra tricks come from ruffing two hearts with dummy’s small trumps. If you draw three rounds of trumps first, dummy has none left to ruff with."},
+ {seats:{n:["Dummy","♠7 6 3"],s:["You","♠A K J 10 4",1]},c:["4♠","After two rounds of trumps"],q:"East showed out on round two, so West still holds the ♠Q, the highest trump left. Lead another trump?",a:["No: the ♠Q will win a trick anyway, so save your trumps","Yes: always draw every trump","Yes, lead the ♠J to force out the queen"],why:"West’s queen is a sure trick no matter what. Leading another trump just wastes one of yours and one of dummy’s. Only pull trumps that could ruff your winners."},
+ {seats:{n:["Dummy","♠K 9 8 7 ♥3 ♦A K ♣8 7 6 5 4"],s:["You","♠A Q J 10 ♥A 7 6 5 2 ♦6 5 ♣ ",1]},c:["4♠","You plan a crossruff"],q:"You’ll ruff hearts in dummy and clubs in your hand. What first?",a:["Cash the ♥A and the ♦A K first","Start ruffing right away","Draw two rounds of trumps","Lead clubs from dummy first"],why:"While you ruff back and forth, the defenders throw away diamonds. Cash your side winners (the ♥A and the ♦A K) first, or they’ll ruff them later."},
+ {seats:{n:["Dummy","♥J 7 3 ♣K Q J"],s:["You","♥A K Q 6 ♠ ♣6 4",1]},c:["4♥","They lead a third spade"],q:"You have no spades left, four trumps, and a club you must lose anyway. Ruff or not?",a:["Throw the losing ♣4 instead of ruffing","Ruff with the ♥6","Ruff with the ♥A"],why:"Losing this trick costs nothing, because the club was a loser anyway. Ruffing would leave you with three trumps, and a defender with four would take control."}
+ ]},
+{t:"The Trump Lead, and After",s:"♣",ideas:[
+ ["♠","If the bidding says dummy will ruff, <b>lead a trump</b>."],
+ ["♥","From A 7 4 or K 6 2 in trumps, lead the small one, so partner can return a trump."],
+ ["♦","Don’t lead a singleton trump: it can wreck partner’s trump trick."],
+ ["♣","With four trumps, attack your long suit and make declarer ruff. Don’t overruff just because you can."]],
+ qs:[
+ {seats:{w:["You","♠A Q J 9 ♥8 6 3 ♦K 7 4 ♣Q 10 5",1]},c:["2♥","South 1♠, North 1NT, South 2♥, all pass"],q:"What do you lead?",a:["A heart (a trump)","♠A","♦4","♣5"],why:"Declarer has long spades, and your spades are strong, so his spade losers can only go away by ruffing in dummy. Trump leads take dummy’s trumps away."},
+ {seats:{w:["You","♠J 8 4 ♥A 7 4 ♦Q 9 6 2 ♣K 10 3",1]},c:["4♥","You decide to lead a trump"],q:"Which trump do you lead?",a:["♥4","♥A","♥7"],why:"Lead the small one. If partner wins a trick later, he still has a trump to play back, and your ace can win a later round."},
+ {seats:{w:["You","♠5 ♥K Q J 4 ♦9 8 6 3 ♣J 7 2",1]},c:["4♠","Your opening lead"],q:"What do you lead?",a:["♥K","♠5","♦9","♣2"],why:"A singleton trump might take away a trick from partner’s Q x x or J x x x. The K Q J of hearts is a safe, strong lead."},
+ {seats:{w:["You","♠K Q J 8 3 ♥9 7 5 2 ♦6 4 ♣A 7",1]},c:["4♥","South 1♥, North 3♥, South 4♥"],q:"You hold four trumps. What do you lead?",a:["♠K, to make declarer ruff","♥2","♣A","♦6"],why:"With four trumps, your best plan is to force declarer to ruff spades and shorten his trumps. Then your four trumps may take control."},
+ {seats:{n:["Dummy","♠8 ♣"],e:["You","♠A 4 ♣",1]},c:["Defense","Dummy ruffs a club with the ♠8"],q:"You’re out of clubs too. Overruff with the ♠A?",a:["No: discard, your ace wins a trick anyway","Yes, overruff with the ace","Ruff with the ♠4"],why:"Your ace is a sure trick whenever trumps are played. Overruffing uses it now and gains nothing, unless you need to be on lead."}
+ ]},
+{t:"Trump Control",s:"♠",ideas:[
+ ["♠","Keep enough trumps to stay in charge. If you run out, the defense takes over."],
+ ["♥","With A K in trumps, sometimes play a small trump from <b>both</b> hands first, so a bad split can’t hurt you."],
+ ["♦","With weak trumps, set up your side suit <b>before</b> drawing trumps."],
+ ["♣","If trumps are dummy’s only way in to a long suit, don’t waste them ruffing."]],
+ qs:[
+ {seats:{n:["Dummy","♠6 4 3"],s:["You","♠A K 7 5",1]},c:["4♠","You’ve ruffed one heart already"],q:"They’ll keep leading hearts. If trumps are 4-1, a defender could out-trump you. What helps?",a:["Duck a round of trumps: play low from both hands","Cash the ♠A K at once","Ruff more hearts in your hand","Play your side suits first"],why:"After a ducked trump, if they lead another heart, dummy can ruff it and your hand keeps its length. You still hold the A K to take control later."},
+ {seats:{n:["Dummy","♥7 6 4 ♦K Q J 10 5"],s:["You","♥Q J 10 9 8 ♦8 3",1]},c:["4♥","Missing the ♥A K and ♦A"],q:"What do you do first?",a:["Knock out the ♦A before touching trumps","Draw trumps first","Lead hearts toward dummy","Wait for the defense"],why:"Your trumps are weak, so the defense will get in twice in trumps. Set up the diamonds first, while you still have trumps to stop their suit."},
+ {seats:{n:["Dummy","♠9 6 3 ♣K Q J 10 6"],s:["You","♠A K Q J 2 ♣5 4",1]},c:["4♠","Dummy has no outside entry"],q:"Dummy’s only ways in are trumps. Ruff your losers in dummy?",a:["No, save dummy’s trumps as entries for the clubs","Yes, ruff as much as you can","Ruff one, then hope"],why:"Each trump in dummy can bring in several club tricks once the ace is gone. That’s worth much more than one ruff."},
+ {seats:{n:["Dummy","♠8 7"],s:["You","♠A K 10",1]},c:["4♠","After three rounds of trumps"],q:"One small trump is still out, the ♠6. It could ruff one of your winners. Draw it?",a:["Yes, draw it","No, leave it"],why:"A small trump that can’t win a trick by itself is dangerous: it can ruff one of your winners. Pull it. (A top trump is different: it wins anyway.)"},
+ {seats:{n:["Dummy","♠K 8 4 ♦A K Q J 7"],s:["You","♠A Q J 10 5 ♦4 3",1]},c:["4♠","Dummy has no other entries"],q:"How do you make sure you can enjoy dummy’s diamonds?",a:["Draw trumps so the last round is won in dummy, then run diamonds","Draw trumps ending in your hand","Play diamonds before trumps","Ruff a diamond in your hand"],why:"Plan your entries: finish drawing trumps with dummy’s ♠K, then cash the diamonds while dummy has the lead."}
+ ]},
+{t:"Attack on Suit Contracts",s:"♥",ideas:[
+ ["♠","A <b>singleton lead</b> works best when your hand is weak, because partner is more likely to have entries."],
+ ["♥","If both opponents bid a suit, partner is probably short: lead it so he can ruff."],
+ ["♦","<b>Ruff winners, not losers.</b> Trumping a winning card gains a trick."],
+ ["♣","If dummy has a long suit and only trump entries, make dummy ruff early."]],
+ qs:[
+ {seats:{w:["You","♠7 4 2 ♥5 ♦J 9 8 6 4 ♣8 6 5 3",1]},c:["4♠","Your opening lead"],q:"With almost no high cards, what do you lead?",a:["♥5","♦J","♣3","♠2"],why:"With a weak hand, partner probably has the high cards. He can win and give you a heart ruff."},
+ {seats:{e:["You","♠8 5 ♥7 6 4 ♦A 9 7 5 3 ♣K 4 2",1]},c:["4♠","Partner leads the ♦10, probably a doubleton"],q:"Partner likely holds the ♠A. What do you play?",a:["Low: keep your ♦A for later","Win the ♦A and return a diamond","Win the ♦A and switch"],why:"If you take the ace now, partner has one diamond left and can’t reach you again. Duck: when partner wins the ♠A he leads his second diamond to your ace, and you give him a ruff."},
+ {seats:{w:["You","♠9 6 ♥ ♦8 6 4 2 ♣Q 7 5",1]},c:["Defense","Dummy leads the ♥A"],q:"You have no hearts. Ruff or discard?",a:["Ruff: the ♥A was a winner","Discard a diamond","Discard a club"],why:"Trumping a winner wins a trick declarer was counting on. Ruffing a card that was going to lose anyway gains nothing."},
+ {seats:{w:["You","♠4 3 ♥8 2 ♦A 9 7 5 3 ♣K 6 2",1]},c:["4♠","North and South both bid diamonds"],q:"What do you lead?",a:["♦A, then another diamond","♣2","♥8","♠4"],why:"If both opponents have length, partner is probably short. Cash your ace and lead another, so partner can ruff."},
+ {seats:{n:["Dummy","♠9 4 ♣K Q J 10 6"],e:["You","♣A 5 3",1]},c:["4♥","Dummy’s only entry is a trump"],q:"What’s your plan in defense?",a:["Lead a suit dummy must ruff, using up its trump","Win the first club","Lead trumps","Wait"],why:"Make dummy ruff now, before the clubs are set up. Then dummy has no way back to enjoy the long clubs."}
+ ]},
+{t:"Notrump Contracts",s:"♦",ideas:[
+ ["♠","In notrump, <b>hold up</b> your stopper to cut the defenders’ link."],
+ ["♥","With five cards of their suit between your hands, hold up twice. With six, hold up once."],
+ ["♦","Keep the <b>dangerous</b> defender (the one with winners) off lead, even if it means skipping a finesse."],
+ ["♣","Lose the lead to the dangerous one first, while you still have a stopper."]],
+ qs:[
+ {seats:{n:["Dummy","♠8 3"],s:["You","♠A 6 4",1]},c:["3NT","West leads the ♠K"],q:"When do you win your ♠A?",a:["On the third round","Right away","On the second round"],why:"You have five spades between your hands. Hold up twice: by the third round, East probably has no spades left to lead back to West."},
+ {seats:{n:["Dummy","♠7 5 2"],s:["You","♠A 8 4",1]},c:["3NT","West leads the ♠K"],q:"When do you win your ♠A?",a:["On the second round","Right away","On the third round"],why:"With six cards, hold up once. Unless spades are 4-3, East runs out after round two."},
+ {seats:{n:["Dummy","♦K Q J 10 ♣A Q 6"],s:["You","♦6 5 ♣4 3 2",1]},c:["3NT","West has spade winners"],q:"You must lose the lead twice: to the ♦A, and maybe to the ♣K. Which first?",a:["Knock out the ♦A first","Take the club finesse first","Cash clubs from the top"],why:"Drive out the ace first, while your spade stopper still works. The club finesse, if it loses, loses to East, who is out of spades."},
+ {seats:{n:["Dummy","♦9 5"],s:["You","♦A K J 10 6",1]},c:["3NT","West has spade winners"],q:"A finesse would lose to West. How do you play diamonds?",a:["Cash the ♦A and ♦K and hope the ♦Q drops","Run the ♦9 for a finesse","Lead low to the ♦J"],why:"Normally you’d finesse, but if it loses, West takes the spades. Playing from the top keeps West off lead."},
+ {seats:{n:["Dummy","♥7 4"],s:["You","♥A K 5",1]},c:["3NT","West leads the ♥Q; you must lose the lead twice"],q:"With two stoppers, do you still hold up?",a:["Yes, duck the first round","No, win at once","Win and lead hearts back"],why:"You’ll lose the lead twice, so you want East to run out of hearts. Duck once: then if East gets in later, he may have no heart to lead back to West."}
+ ]},
+{t:"Attack on Notrump Contracts",s:"♣",ideas:[
+ ["♠","Lead from your <b>longest</b> suit to set up small cards."],
+ ["♥","From a sequence (Q J 10) lead the top. From K J 10 lead the J."],
+ ["♦","Otherwise lead the <b>fourth highest</b>. Use the <b>Rule of 11</b>: 11 minus the card led = higher cards outside the leader’s hand."],
+ ["♣","Third hand plays high when dummy has nothing. Return partner’s suit."]],
+ qs:[
+ {seats:{w:["You","♠K J 10 8 4 ♥Q 6 2 ♦9 7 5 ♣8 3",1]},c:["3NT","Your opening lead"],q:"Which card?",a:["♠J","♠4","♠K","♥2"],why:"Spades are your long suit, and the K J 10 is an inside sequence. Lead the J: if partner has the Q or A, the suit runs."},
+ {seats:{w:["You","♠7 4 ♥Q J 10 7 3 ♦K 8 2 ♣9 6 4",1]},c:["3NT","Your opening lead"],q:"Which card?",a:["♥Q","♥7","♦2","♥3"],why:"Top of a sequence: the Q can’t cost a trick and pushes out declarer’s high hearts."},
+ {seats:{w:["You","♠8 6 3 ♥J 4 ♦A 9 6 5 2 ♣Q 10 7",1]},c:["3NT","Your opening lead"],q:"Which card?",a:["♦5","♦A","♦2","♠8"],why:"Lead the fourth highest from your long suit: A 9 6 5 2, count down: A, 9, 6, 5. Keep the ace to win later."},
+ {seats:{n:["Dummy","♣K 10 3"],e:["You","♣Q 9 4",1]},c:["Defense","Partner leads the ♣7, fourth highest"],q:"How many clubs higher than the 7 does declarer hold?",a:["0","1","2","3"],why:"Rule of 11: 11 − 7 = 4 higher cards outside partner’s hand. Dummy has 2 (K, 10) and you have 2 (Q, 9). So declarer has none."},
+ {seats:{n:["Dummy","♥8 6 2"],e:["You","♥K 10 3",1]},c:["Defense","Partner leads the ♥4; dummy plays low"],q:"Which card do you play?",a:["♥K","♥10","♥3"],why:"Third hand high: dummy has no honors to worry about, so play your king to win the trick or push out declarer’s ace."}
+ ]}
+];
+const NEXT=["Suit Management","The Attack Develops","Reading Defenders’ Cards","Reading Declarer’s Cards","Playing Safe","Leads, Signals and Discards","Endplays","Countering Endplays","Deceiving Defenders","Deceiving Declarer","Squeezes","Defending with Bad Cards"];
+
+let P;try{P=JSON.parse(localStorage.getItem("cpq")||"{}")}catch(e){P={}}
+P.stars=P.stars||{};P.xp=P.xp||0;
+const save=()=>{try{localStorage.setItem("cpq",JSON.stringify(P))}catch(e){}};
+const view=document.getElementById("view");
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const starHTML=n=>`<span class="stars">${[0,1,2].map(i=>i<n?"★":'<span class="off">★</span>').join("")}</span>`;
+const tally=()=>{document.getElementById("tStars").textContent=Object.values(P.stars).reduce((a,b)=>a+b,0);document.getElementById("tXp").textContent=P.xp};
+let cur=null;
+
+function home(){
+  cur=null;tally();
+  const tiles=CH.map((c,i)=>{const open=i===0||(P.stars[i-1]||0)>0,st=P.stars[i]||0;
+    return `<button class="tile" data-i="${i}" ${open?"":"disabled"}><span class="no ${c.s==="♥"||c.s==="♦"?"r":""}">${i+1}<i>${c.s}\uFE0E</i></span><span><h3>${c.t}</h3><p>${open?(st?"Played · play again for more stars":"5 challenges"):"Win a star on table "+i+" to open"}</p>${starHTML(st)}</span></button>`}).join("");
+  const soon=NEXT.map((t,i)=>`<button class="tile" disabled><span class="no">${i+9}<i>?</i></span><span><h3>${t}</h3><p>Coming in Part 2</p></span></button>`).join("");
+  view.innerHTML=`<h2 class="sec">Part 1 · The basics</h2><div class="map">${tiles}</div><h2 class="sec">Part 2 · Advanced play</h2><div class="map">${soon}</div><p class="note">The lessons follow the chapters of <i>Card Play Technique</i> by Victor Mollo and Nico Gardener. The practice deals here are new ones made for this game. Progress is saved in this browser. <button class="link" id="reset">Start over</button></p>`;
+  view.querySelectorAll(".tile[data-i]").forEach(b=>b.onclick=()=>lesson(+b.dataset.i));
+  const r=document.getElementById("reset");r.onclick=()=>{if(r.dataset.sure){P={stars:{},xp:0};save();home()}else{r.dataset.sure=1;r.textContent="Click again to erase all progress"}};
+  window.scrollTo(0,0);
+}
+function lesson(i){
+  const c=CH[i];
+  view.innerHTML=`<div class="lesson"><p class="kick">Table ${i+1} of 20</p><h2>${c.t}</h2><ul class="ideas">${c.ideas.map(x=>`<li><b class="s ${x[0]==="♥"||x[0]==="♦"?"r":"k"}">${x[0]}\uFE0E</b><span>${sym(x[1])}</span></li>`).join("")}</ul><div class="row" style="justify-content:flex-start"><button class="btn" id="go">Start the 5 challenges</button><button class="link" id="back">Back to the map</button></div></div>`;
+  document.getElementById("go").onclick=()=>{cur={i,q:0,res:[]};challenge()};
+  document.getElementById("back").onclick=home;window.scrollTo(0,0);
+}
+function seatHTML(k,v){if(!v)return"";return `<div class="seat ${k}"><span class="who ${v[2]?"you":""}">${v[0]}</span>${handHTML(v[1])}</div>`}
+function challenge(){
+  const c=CH[cur.i],x=c.qs[cur.q],right=x.a[0],opts=shuffle(x.a);
+  const dots=c.qs.map((_,j)=>`<i class="${j<cur.q?(cur.res[j]?"ok":"no"):j===cur.q?"now":""}"></i>`).join("");
+  view.innerHTML=`<div class="hud"><button class="link" id="back">Map</button><div class="dots">${dots}</div><b>${cur.q+1}/5</b></div>
+  <div class="table">${["n","w","e","s"].map(k=>seatHTML(k,x.seats[k])).join("")}<div class="center"><b>${sym(x.c[0])}</b>${sym(x.c[1])}</div></div>
+  <p class="q">${sym(x.q)}</p><div class="choices">${opts.map((o,j)=>`<button class="choice" data-j="${j}">${sym(o)}</button>`).join("")}</div><div id="fb"></div>`;
+  document.getElementById("back").onclick=home;
+  view.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{
+    const pick=opts[+b.dataset.j],ok=pick===right;cur.res.push(ok);if(ok){P.xp+=10;save();tally()}
+    view.querySelectorAll(".choice").forEach(d=>{d.disabled=true;const o=opts[+d.dataset.j];if(o===right)d.classList.add("right");else if(d===b)d.classList.add("wrong")});
+    const last=cur.q===c.qs.length-1;
+    document.getElementById("fb").innerHTML=`<div class="fb ${ok?"ok":"no"}"><h3>${ok?"Nice play! +10":"Not quite"}</h3><p>${ok?"":"Best: <b>"+sym(right)+"</b>. "}${sym(x.why)}</p><button class="btn" id="nx">${last?"See your stars":"Next challenge"}</button></div>`;
+    const nx=document.getElementById("nx");nx.focus({preventScroll:true});nx.scrollIntoView({block:"nearest",behavior:"smooth"});
+    nx.onclick=()=>{if(last)finish();else{cur.q++;challenge();window.scrollTo(0,0)}};
+  });
+}
+function finish(){
+  const n=cur.res.filter(Boolean).length,st=n===5?3:n===4?2:n===3?1:0,i=cur.i,best=P.stars[i]||0;
+  if(st>best)P.stars[i]=st;save();tally();
+  const msg=st===3?"Perfect table!":st===2?"Great play!":st===1?"Table cleared!":"Almost there";
+  const sub=st?(i<CH.length-1&&!best?"The next table is open.":"Play again any time to beat your score."):"Win 3 of 5 to earn a star and open the next table. Reread the key ideas and try again.";
+  view.innerHTML=`<div class="result"><div class="big">${[0,1,2].map(j=>j<st?"★":"☆").join("")}</div><h2>${msg}</h2><p>${n} of 5 right · ${CH[i].t}. ${sub}</p><div class="row">${st&&i<CH.length-1?'<button class="btn" id="nt">Next table</button>':""}<button class="btn ghost" id="ag">${st?"Play again":"Try again"}</button><button class="link" id="mp">Back to the map</button></div></div>`;
+  const nt=document.getElementById("nt");if(nt)nt.onclick=()=>lesson(i+1);
+  document.getElementById("ag").onclick=()=>lesson(i);document.getElementById("mp").onclick=home;window.scrollTo(0,0);
+}
+home();
+}
+</script>
