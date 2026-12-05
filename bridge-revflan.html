@@ -763,7 +763,7 @@ var FlanGen = (function(){
       selLevel = "";
       var lv = "", st = "";
       for (var L = 1; L <= 7; L++) lv += "<button type=\"button\" class=\"bb\" data-lv=\"" + L + "\">" + L + "</button>";
-      [["NT","NT"],["♠","s"],["♥","h"],["♦","d"],["♣","c"]].forEach(function(x){ st += "<button type=\"button\" class=\"bb " + x[1] + "\" data-st=\"" + x[0] + "\">" + x[0] + "</button>"; });
+      [["♣","c"],["♦","d"],["♥","h"],["♠","s"],["NT","NT"]].forEach(function(x){ st += "<button type=\"button\" class=\"bb " + x[1] + "\" data-st=\"" + x[0] + "\">" + x[0] + "</button>"; });
       els.choices.innerHTML = "<div class=\"bidbox\"><div class=\"bbrow\">" + lv + "</div><div class=\"bbrow\">" + st + "<button type=\"button\" class=\"bb pass\" data-pass=\"1\">Pass</button></div><div class=\"bbmsg\" id=\"bbmsg\"></div></div>";
       greyOut();
       return;

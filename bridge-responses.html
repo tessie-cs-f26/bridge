@@ -1042,7 +1042,7 @@ function plusOne(text, el){
     var h = "<div class=\"bidbox\"><div class=\"bb-row\">";
     for (var l = 1; l <= 7; l++) h += "<button type=\"button\" class=\"bb lv" + (selLevel === String(l) ? " on" : "") + "\" data-lv=\"" + l + "\">" + l + "</button>";
     h += "</div><div class=\"bb-row\">";
-    [["NT",""],["♠","blk"],["♥","red"],["♦","org"],["♣","grn"]].forEach(function(st){
+    [["♣","grn"],["♦","org"],["♥","red"],["♠","blk"],["NT",""]].forEach(function(st){
       h += "<button type=\"button\" class=\"bb st " + st[1] + (selStrain === st[0] ? " on" : "") + "\" data-st=\"" + st[0] + "\">" + st[0] + (st[0].length === 1 ? "\uFE0E" : "") + "</button>";
     });
     return h + "<button type=\"button\" class=\"bb pass\" data-pass=\"1\">Pass</button></div></div>";
