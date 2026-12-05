@@ -564,7 +564,7 @@ var FlanGen = (function(){
     if (!SCORE_URL || /:0$/.test(setting)){ box.hidden = true; return; }
     var my = ++startReq, race = /^time-/.test(setting), me = "";
     try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
-    cbCall({action: "top", game: GAME_ID, setting: setting}).then(function(d){
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting}).then(function(d){
       if (my !== startReq) return;
       if (!d || !d.ok){ box.hidden = true; return; }
       box.hidden = false;
@@ -652,7 +652,7 @@ var FlanGen = (function(){
         return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small></span></li>";
       }).join("") + "</ol>";
     }
-    cbCall({action: "top", game: GAME_ID, setting: setting})
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
       .then(function(d){ if (posted) return; cbData = d && d.ok ? d : null; cbRender(); })
       .catch(function(){ show(null); });
     var input = box.querySelector("#cbName"), btn = box.querySelector("#cbPost");
@@ -663,7 +663,7 @@ var FlanGen = (function(){
       var name = input.value.trim();
       if (!name){ input.focus(); return; }
       btn.disabled = true; msg.className = "cb-msg"; msg.textContent = "Posting…";
-      cbCall({action: "add", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
+      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
         .then(function(d){
           if (d && d.ok){
             posted = true; cbSaveName(name);
