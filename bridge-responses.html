@@ -272,10 +272,17 @@ footer p{margin:.25rem 0}
       <li><strong>Invitational jump shift over a major:</strong> with fewer than 3-card support, 10–12 points and a 6-card suit ranking below partner’s, jump in it (1♠︎–3♣︎, 1♥︎–3♦︎).</li>
       <li><strong>Rosie’s responses (Marty Rosenberg’s rules).</strong> With 0–5 points and no ace, passing is never wrong, but Rosie responds anyway: with an ace; with a 5-card major you can bid at the 1-level (bid it); with 6 hearts over 1♠︎ (bid 1NT); with a void after a first-seat 1♥︎ or 1♠︎; with 4-card support for partner’s major; with 3-card support for partner’s major when not vulnerable (1NT, or 1♠︎ over 1♥︎ with 4 spades); over 1♦︎ vulnerable with a singleton or void diamond; over 1♣︎ with a singleton or void club; over 1♣︎ vulnerable with a doubleton club.</li>
       <li>Each round is a race of 10 hands: the most right answers wins, and ties go to the faster time.</li>
+      <li><strong>Survival:</strong> keep going until your first wrong response. Your score is your streak of right answers in a row. Survival unlocks once you get 10 out of 10 in Race to 10.</li>
     </ul>
   </details>
 
   <div class="settings">
+    <div class="seg"><span class="seg-name" id="fmtLbl">Format</span>
+      <div class="seg-btns" role="group" aria-labelledby="fmtLbl" data-setting="fmt">
+        <button type="button" data-v="race" aria-pressed="true">Race to 10</button>
+        <button type="button" data-v="survival" aria-pressed="false" data-locked="1" disabled title="Get 10 out of 10 in Race to 10 to unlock Survival">🔒 Survival</button>
+      </div>
+    </div>
   </div>
 
   <div class="stats">
@@ -757,7 +764,12 @@ function plusOne(text, el){
   var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
   var MODE_NAMES = {all:"Responses to 1 of a suit"};
 
-  var mode = "all", dur = 0, state = "ready";
+  var mode = "all", fmt = "race", dur = 0, state = "ready";
+  function streak(){ return Math.floor(correct); }
+  function surv(){ return fmt === "survival"; }
+  // Survival unlocks after a perfect 10/10 race (saved on this device)
+  function survUnlocked(){ try { return localStorage.getItem("suitresponses:survivalUnlocked") === "1"; } catch(e){ return false; } }
+  function applySurvLock(){ var b = document.querySelector('.seg-btns[data-setting="fmt"] [data-v="survival"]'); if (!b) return; var on = survUnlocked(); b.setAttribute("data-locked", on ? "0" : "1"); b.textContent = on ? "Survival" : "🔒 Survival"; b.title = on ? "" : "Get 10 out of 10 in Race to 10 to unlock Survival"; if (state !== "playing") b.disabled = !on; }
   var deck = [], queue = [], done = [], typed = "", correct = 0, attempted = 0;
   var misses = new Map(), endAt = 0, raf = 0, overAt = 0;
   var roundLog = [];
@@ -784,8 +796,8 @@ function plusOne(text, el){
   }
 
   var QN = 10, startedAt = 0;
-  function lbKey(){ return "suitresponses:race"; }
-  function lbLabel(){ return MODE_NAMES[mode] + ", race to 10"; }
+  function lbKey(){ return "suitresponses:" + (surv() ? "survival" : "race") + ""; }
+  function lbLabel(){ return MODE_NAMES[mode] + (surv() ? ", survival" : ", race to 10"); }
   function score(){ return dur ? 2 * correct - attempted : correct; }
   // Race scoring: the most right answers wins; ties go to the faster time.
   function raceSecs(){ return Math.max(1, Math.round(((overAt || performance.now()) - startedAt) / 1000)); }
@@ -797,6 +809,7 @@ function plusOne(text, el){
   function lbSet(a){ try { localStorage.setItem(lbKey(), JSON.stringify(a)); return true; } catch(e){ return false; } }
   function lbCmp(x, y){ return ((y.c || 0) - (x.c || 0)) || (x.s - y.s) || (x.t - y.t); }
   function lbQualifies(s, a){
+    if (surv() && streak() < 1) return false;
     var l = lbGet();
     return l.length < 10 || lbCmp({s: s, c: correct, t: Date.now()}, l[l.length - 1]) < 0;
   }
@@ -807,7 +820,7 @@ function plusOne(text, el){
     var box = document.getElementById("cbStart");
     if (!box) return;
     var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
-    var setting = "time-" + mode + ":" + QN;
+    var setting = (surv() ? "pts-surv" + mode : "time-" + mode) + ":" + QN;
     if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
     var my = ++startReq, race = /^time-/.test(setting), me = "";
     try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
@@ -818,7 +831,7 @@ function plusOne(text, el){
       box.hidden = false;
       if (!d.top.length){ box.innerHTML = "<h3>Class top 5</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
       box.innerHTML = "<h3>Class top 5</h3><ol>" + d.top.slice(0, 5).map(function(r){
-        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
+        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : surv() ? r.score + " in a row" : r.score + " pts";
         var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
         return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
       }).join("") + "</ol>";
@@ -831,7 +844,7 @@ function plusOne(text, el){
     if (!l.length) h += "<p class=\"lb-note\">No scores yet. Play a round to set one.</p>";
     else {
       h += "<ol>" + l.map(function(r, i){
-        return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbDate(r.t) + "</span><span class=\"lb-s\">" + (r.c || 0) + "/" + QN + " <small>in " + fmtTime(r.s) + "</small></span></li>";
+        return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbDate(r.t) + "</span><span class=\"lb-s\">" + (surv() ? (r.c || 0) + " <small>in a row</small>" : (r.c || 0) + "/" + QN + " <small>in " + fmtTime(r.s) + "</small>") + "</span></li>";
       }).join("") + "</ol>" + "<button type=\"button\" class=\"lb-clear\">Clear my scores</button>";
     }
     box.innerHTML = h;
@@ -875,7 +888,7 @@ function plusOne(text, el){
     var box = els.classBoard;
     if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
-    var setting = "time-" + mode + ":" + QN, round = {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
+    var setting = (surv() ? "pts-surv" + mode : "time-" + mode) + ":" + QN, round = surv() ? {score: streak(), right: streak(), wrong: attempted - streak()} : {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
     box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
       (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
         "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
@@ -896,7 +909,7 @@ function plusOne(text, el){
       if (!top){ list.innerHTML = "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>"; return; }
       if (!top.length){ list.innerHTML = "<p class=\"lb-note\">No class scores yet. Post yours to be first!</p>"; return; }
       list.innerHTML = "<ol>" + top.map(function(r){
-        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small></span></li>";
+        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (surv() ? r.score + " <small>in a row</small>" : (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small>") + "</span></li>";
       }).join("") + "</ol>";
     }
     cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
@@ -931,9 +944,12 @@ function plusOne(text, el){
     classBoard();
     var title = document.getElementById("overTitle");
     title.textContent = "Done!";
-    var secs = raceSecs();
+    var secs = surv() ? 0 : raceSecs();
     els.best.className = "";
-    els.best.textContent = correct + " of " + QN + " right in " + fmtTime(secs) + ".";
+    els.best.textContent = surv() ? "Streak: " + streak() + " in a row." : correct + " of " + QN + " right in " + fmtTime(secs) + ".";
+    if (surv()) title.textContent = streak() >= 10 ? "What a run!" : "Streak over";
+    // a perfect race unlocks Survival
+    if (!surv() && correct >= QN && !survUnlocked()){ try { localStorage.setItem("suitresponses:survivalUnlocked", "1"); } catch(e){} applySurvLock(); els.best.textContent += " 🔓 Survival mode unlocked!"; }
     var entry = {s: secs, c: correct, a: attempted, t: Date.now()};
     if (lbQualifies(secs, attempted)){
       var l = lbGet(); l.push(entry); l.sort(lbCmp); l = l.slice(0, 10);
@@ -954,10 +970,15 @@ function plusOne(text, el){
     els.play.hidden = which !== "play";
     els.over.hidden = which !== "over";
     els.pad.classList.toggle("on", which === "play");
-    document.querySelectorAll(".seg-btns button").forEach(function(b){ b.disabled = which === "play"; });
+    document.querySelectorAll(".seg-btns button").forEach(function(b){ b.disabled = which === "play" || b.getAttribute("data-locked") === "1"; });
   }
 
   function setTimeDisplay(ms){
+    if (!dur && surv()){
+      els.time.textContent = streak(); els.tlbl.textContent = "in a row";
+      els.fill.style.transform = "scaleX(0)"; els.fill.classList.remove("low");
+      return;
+    }
     if (!dur){
       els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
@@ -1029,7 +1050,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && attempted >= QN){
+    if (!dur && (surv() ? !ok : attempted >= QN)){
       // the race clock stops now; show the last answer for 2 seconds before the results
       overAt = performance.now(); state = "finishing";
       render(false);
@@ -1105,7 +1126,7 @@ function plusOne(text, el){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = surv() ? streak() : correct + "/" + QN;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });
@@ -1123,7 +1144,7 @@ function plusOne(text, el){
       var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
       var setting = group.getAttribute("data-setting");
       var v = btn.getAttribute("data-v");
-      if (setting === "mode") mode = v; else dur = parseInt(v, 10);
+      if (setting === "mode") mode = v; else if (setting === "fmt") fmt = v; else dur = parseInt(v, 10);
       group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
       btn.blur();
       reset();
@@ -1161,6 +1182,7 @@ function plusOne(text, el){
     }
   });
 
+  applySurvLock();
   reset();
 })();
 </script>
