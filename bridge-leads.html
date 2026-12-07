@@ -477,7 +477,7 @@ function plusOne(text, el){
     var box = document.getElementById("cbStart");
     if (!box) return;
     var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
-    var setting = surv() ? "pts-surv" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN : "time-" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN;
+    var setting = surv() ? "surv-" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN : "time-" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN;
     if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
     var my = ++startReq, race = /^time-/.test(setting), me = "";
     try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
@@ -545,7 +545,7 @@ function plusOne(text, el){
     var box = els.classBoard;
     if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
-    var setting = surv() ? "pts-surv" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN : "time-" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN,
+    var setting = surv() ? "surv-" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN : "time-" + (leadStyle === "fourth" ? "fourth" : "tl") + ":" + QN,
         round = surv() ? {score: correct, right: correct, wrong: attempted - correct} : {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
     box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
       (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
