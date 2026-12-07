@@ -270,7 +270,7 @@ footer p{margin:.25rem 0}
       <li><strong>Over 1♦︎ with 5+ clubs:</strong> 13+ bid 2♣︎ (even with a 4-card major, to set up the game force); 10–12 with 6 clubs jump to 3♣︎ (invitational jump shift), with 5 clubs and 4+ diamonds raise to 2♦︎ (otherwise 1NT with 10, 2NT with 11–12); 6–9 with (31)45 shape, lie with 1NT.</li>
       <li><strong>Otherwise, balanced with no 4-card major:</strong> 6–10 1NT, 11–12 2NT, 13–15 3NT.</li>
       <li><strong>Invitational jump shift over a major:</strong> with fewer than 3-card support, 10–12 points and a 6-card suit ranking below partner’s, jump in it (1♠︎–3♣︎, 1♥︎–3♦︎).</li>
-      <li><strong>Rosie’s responses (Marty Rosenberg’s rules).</strong> With 0–5 points and no ace, passing is never wrong, but Rosie responds anyway: with an ace; with a 5-card major you can bid at the 1-level (bid it); with 6 hearts over 1♠︎ (bid 1NT); with a void after a first-seat 1♥︎ or 1♠︎; with 4-card support for partner’s major; with 3-card support for partner’s major when not vulnerable (1NT, or 1♠︎ over 1♥︎ with 4 spades); over 1♦︎ vulnerable with a singleton or void diamond; over 1♣︎ with a singleton or void club; over 1♣︎ vulnerable with a doubleton club.</li>
+      <li><strong>Rosie’s responses (Michael Rosenberg’s rules).</strong> With 0–5 points and no ace, passing is never wrong, but Rosie responds anyway: with an ace; with a 5-card major you can bid at the 1-level (bid it); with 6 hearts over 1♠︎ (bid 1NT); with a void after a first-seat 1♥︎ or 1♠︎; with 4-card support for partner’s major; with 3-card support for partner’s major when not vulnerable (1NT, or 1♠︎ over 1♥︎ with 4 spades); over 1♦︎ vulnerable with a singleton or void diamond; over 1♣︎ with a singleton or void club; over 1♣︎ vulnerable with a doubleton club.</li>
       <li>Each round is a race of 10 hands: the most right answers wins, and ties go to the faster time.</li>
       <li><strong>Survival:</strong> keep going until your first wrong response. Your score is your streak of right answers in a row. Survival unlocks once you get 10 out of 10 in Race to 10.</li>
     </ul>
@@ -596,7 +596,7 @@ function plusOne(text, el){
     var weak = !ace && hp + hand.reduce(function(a, x){ return a + Math.max(0, x.length - 4); }, 0) <= 5;
     if (weak && r.acc.indexOf("Pass") < 0){
       r.acc.push("Pass");
-      r.why = r.why.replace(/\(Rosenberg\)/, "(Marty Rosenberg’s rule)") + " With 0–5 points and no ace, passing is never wrong, but Rosie bids " + r.acc[0] + ".";
+      r.why = r.why.replace(/\(Rosenberg\)/, "(Michael Rosenberg’s rule)") + " With 0–5 points and no ace, passing is never wrong, but Rosie bids " + r.acc[0] + ".";
     }
     return r;
   }
