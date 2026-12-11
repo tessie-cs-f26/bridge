@@ -685,11 +685,17 @@ function plusOne(text, el){
   // (leaving a race by reloading or closing the page counts as a restart too).
   // Missing the first question and then playing again, twice within 2 minutes, pauses it for 1 minute,
   // so guessing on the first question and starting over until it works doesn't pay off.
+  // Starting more than 2 races in one minute, in any of the race games, pauses all of them for 2 minutes
+  // (this catches leaving through "All games" and coming back). Finishing a race with 9/10 or better clears that count.
   var RaceGuard = (function(){
     var KEY = "raceguard:" + (location.pathname.split("/").pop() || "game"), WINDOW = 120000, LOCK = 120000, timer = 0, note = null;
     function get(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ return {}; } }
     function put(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){} }
-    function left(){ return Math.max(0, (get().until || 0) - Date.now()); }
+    var ALL = "raceguard:all"; // shared by every race game on this site
+    function getAll(){ try { return JSON.parse(localStorage.getItem(ALL) || "{}") || {}; } catch(e){ return {}; } }
+    function putAll(o){ try { localStorage.setItem(ALL, JSON.stringify(o)); } catch(e){} }
+    function left(){ return Math.max(0, Math.max(get().until || 0, getAll().until || 0) - Date.now()); }
+    function why(){ var o = get(), a = getAll(); return (a.until || 0) > (o.until || 0) ? "starts" : o.why; }
     function paint(){
       var ms = left();
       ["startBtn", "againBtn"].forEach(function(id){ var b = document.getElementById(id); if (b) b.disabled = ms > 0; });
@@ -700,8 +706,9 @@ function plusOne(text, el){
       clearTimeout(timer);
       if (ms > 0){
         var s = Math.ceil(ms / 1000);
-        note.textContent = (get().why === "first" ? "You missed the first question and started over twice in 2 minutes" : "You restarted twice in 2 minutes") +
-          ", so this game is paused. You can play again in " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ".";
+        var w = why();
+        note.textContent = (w === "starts" ? "You started 3 races in one minute" : w === "first" ? "You missed the first question and started over twice in 2 minutes" : "You restarted twice in 2 minutes") +
+          (w === "starts" ? ", so the race games are paused" : ", so this game is paused") + ". You can play again in " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ".";
         if (!note.parentNode) document.body.appendChild(note);
         timer = setTimeout(paint, (ms % 1000) + 30);
       } else if (note.parentNode) note.remove();
@@ -727,11 +734,26 @@ function plusOne(text, el){
     abandon(); paint();
     return {
       abandon: abandon,
-      locked: function(){ paint(); return left() > 0; },
+      // called when Start is pressed; counts race starts across all the race games
+      locked: function(isRace){
+        paint();
+        if (left() > 0) return true;
+        if (!isRace) return false;
+        var a = getAll(), now = Date.now();
+        a.starts = (a.starts || []).filter(function(t){ return now - t < 60000; }).concat(now);
+        if (a.starts.length > 2){ a.until = now + LOCK; a.starts = []; putAll(a); paint(); return true; }
+        putAll(a); return false;
+      },
       begin: function(isRace){ var o = get(); o.active = !!isRace; o.first = null; put(o); },
       // called with the counts so far; the first time an answer has been counted, remember whether it was missed
       note: function(att, cor){ var o = get(); if (o.active && o.first == null && att > 0){ o.first = cor < att; put(o); } },
-      end: function(){ var o = get(); if (o.active){ closeRound(o, Date.now()); put(o); paint(); } }
+      end: function(att, cor){
+        var o = get();
+        if (!o.active) return;
+        closeRound(o, Date.now()); put(o);
+        if (att > 0 && cor >= 0.9 * att){ var a = getAll(); a.starts = []; putAll(a); } // a 9/10 or better race clears the start count
+        paint();
+      }
     };
   })();
 
@@ -744,7 +766,7 @@ function plusOne(text, el){
   }
 
   function start(){
-    if (RaceGuard.locked()) return;
+    if (RaceGuard.locked(!surv())) return;
     reset();
     for (var i = 0; i < 3; i++) queue.push(draw());
     state = "playing";
@@ -857,7 +879,7 @@ function plusOne(text, el){
     }).join("") + "</ol>";
   }
   function finish(){
-    RaceGuard.note(attempted, correct); RaceGuard.end();
+    RaceGuard.note(attempted, correct); RaceGuard.end(attempted, correct);
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
