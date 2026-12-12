@@ -568,7 +568,11 @@ function plusOne(text, el){
         add(jumpOf(cs)); why = "With 18–20 HCP, a two-suiter is too strong for a simple new suit, so make a jump shift in " + SUIT_NAME[sec] + ".";
       } else {
         add(cs); why = (reverse ? "With " + pts + " points you can afford to reverse: " : "Show your second suit cheaply: ") + bidStr(cs.level, cs.strain) + ".";
-        if (sh === "5422" && oSuit >= 2 && sec <= 1 && cs.level === 1 && nt.level === 1 && pts <= 14){ add(nt); why += " With 5-4-2-2 shape, 1NT is fine too."; }
+        // 5-4-2-2: 1NT is also fine, but only when at least half your HCP are in the two doubletons
+        if (sh === "5422" && oSuit >= 2 && sec <= 1 && cs.level === 1 && nt.level === 1 && pts <= 14){
+          var dblHcp = 0; hand.forEach(function(x){ if (x.length === 2) x.forEach(function(r){ dblHcp += HCP[RANKS[r]] || 0; }); });
+          if (dblHcp * 2 >= hcp){ add(nt); why += " With 5-4-2-2 and at least half your HCP in the doubletons (" + dblHcp + " of " + hcp + "), 1NT is fine too."; }
+        }
       }
     }
     return {resp: bidStr(resp.level, resp.strain), acc: acc, why: why};
