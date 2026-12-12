@@ -547,11 +547,6 @@ function plusOne(text, el){
         add(jumpOf(cheapest(resp, 3 - sec)));
         return {resp: bidStr(resp.level, resp.strain), acc: acc, why: "6-4 with only " + ltcTxt + " losers (" + hcp + " HCP): jump shift into your 4-card " + SUIT_NAME[sec].slice(0, -1) + " suit, so partner knows about both suits."};
       }
-      // 1♣ – 1♦: partner’s 1♦ tends to deny a 4-card major, so with a 4-card major and 5 clubs rebid notrump (1NT, or 2NT with 18–19)
-      if (open === "1♣" && resp.level === 1 && resp.strain === 1 && sec <= 1 && lens[sec] === 4 && lens[3] === 5 && pts <= 19){
-        add(pts >= 18 ? ntJ : nt);
-        return {resp: bidStr(resp.level, resp.strain), acc: acc, why: "After 1♣ – 1♦, partner’s 1♦ tends to deny a 4-card major, so don’t show yours: rebid " + (pts >= 18 ? "2NT (18–19)." : "1NT.")};
-      }
       var cs = cheapest(resp, 3 - sec), higher = (3 - sec) > o.strain;
       var reverse = higher && cs.level >= 2;
       if (reverse && pts < 17){
