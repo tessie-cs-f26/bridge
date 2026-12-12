@@ -471,6 +471,8 @@ function plusOne(text, el){
         // 4 losers: bid game in the suit, or make a self-splinter (a double jump in a short suit other than partner’s)
         // with a major, bid game in it; with a minor, never 4 of the minor: bid 3NT instead
         var game = su >= 2 ? {level: 3, strain: 4} : {level: 4, strain: 3 - su};
+        // with a long minor, the jump to 3 of the minor is always right; 3NT is right too with this much strength
+        if (su >= 2 && jumpOf(c).level === 3) add(jumpOf(c));
         if (val(game) > val(resp)) add(game); else add(jumpOf(c));
         for (var sp = 0; sp < 4; sp++){
           if (sp === su || lens[sp] > 1 || 3 - sp === resp.strain) continue;
@@ -507,9 +509,9 @@ function plusOne(text, el){
       if (pts >= 18){ add(ntJ); why = "Balanced with " + pts + " points (18–19): jump in notrump."; }
       else { add(nt); why = "Balanced with " + pts + " points (12–14): rebid notrump at the cheapest level."; }
     } else if (lens[oSuit] >= 7){
-      var note7 = addSuitRebid(oSuit); why = (ltc <= 4 ? "With only " + ltcTxt + " losers, " + (oSuit >= 2 ? "bid 3NT (never 4 of a minor)" : "bid game in your suit") + ", or make a self-splinter: a double jump in a short suit" : "With a 7-card suit, always rebid it: jump with 5 or fewer losers (optional with 5½), otherwise rebid it cheaply") + note7 + (acc.length > 1 && ltc > 4 ? "; either rebid is fine here." : ".");
+      var note7 = addSuitRebid(oSuit); why = (ltc <= 4 ? "With only " + ltcTxt + " losers, " + (oSuit >= 2 ? "jump to 3 of your minor or bid 3NT (never 4 of a minor)" : "bid game in your suit") + ", or make a self-splinter: a double jump in a short suit" : "With a 7-card suit, always rebid it: jump with 5 or fewer losers (optional with 5½), otherwise rebid it cheaply") + note7 + (acc.length > 1 && ltc > 4 ? "; either rebid is fine here." : ".");
     } else if (sh === "6322" || sh === "6331" || (lens[oSuit] >= 6 && lens.filter(function(l){ return l >= 4; }).length === 1)){
-      var note6 = addSuitRebid(oSuit); why = (ltc <= 4 ? "With only " + ltcTxt + " losers, " + (oSuit >= 2 ? "bid 3NT (never 4 of a minor)" : "bid game in your suit") + ", or make a self-splinter: a double jump in a short suit" : "Rebid your 6-card suit: jump with 5 or fewer losers (optional with 5½), otherwise rebid it cheaply") + note6 + (acc.length > 1 && ltc > 4 ? "; either rebid is fine here." : ".");
+      var note6 = addSuitRebid(oSuit); why = (ltc <= 4 ? "With only " + ltcTxt + " losers, " + (oSuit >= 2 ? "jump to 3 of your minor or bid 3NT (never 4 of a minor)" : "bid game in your suit") + ", or make a self-splinter: a double jump in a short suit" : "Rebid your 6-card suit: jump with 5 or fewer losers (optional with 5½), otherwise rebid it cheaply") + note6 + (acc.length > 1 && ltc > 4 ? "; either rebid is fine here." : ".");
       if (sh === "6322" && oSuit >= 2){
         if (pts <= 14){ add(nt); why += " With a 6-card minor and 12–14 points, the notrump rebid is fine too."; }
         else if (pts >= 18 && pts <= 19){ add(ntJ); why += " With a 6-card minor and 18–19 points, the notrump jump is fine too."; }
