@@ -104,6 +104,11 @@ footer a{color:inherit}
       <span><h2>Count the Points</h2><p>A new hand is dealt each time. Count high card points plus length points, or, after partner opens 1♥︎ or 1♠︎, support points when you have a fit.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
+    <li><a class="game" href="bridge-partner.html">
+      <span class="icon" aria-hidden="true">40</span>
+      <span><h2>Count Partner’s Points</h2><p>You’re defending a notrump contract. Count dummy’s points and yours, use declarer’s 1NT or 2NT range, and work out partner’s range.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
     <li><a class="game" href="bridge-opening.html">
       <span class="icon" aria-hidden="true">1♥︎</span>
       <span><h2>Opening Bids</h2><p>You’re the dealer. Pick the right 2/1 opening bid for each hand, or pass.</p></span>
@@ -176,6 +181,7 @@ footer a{color:inherit}
   var GAMES = {
     "bridge-points.html": ["count-the-points", "time-support:10"],
     "bridge-count13.html": ["count-13", "pts-all:10"],
+    "bridge-partner.html": ["partner-points", "time-all:10"],
     "bridge-revflan.html": ["reverse-flannery", "time-random:10"],
     "bridge-lebensohl.html": ["lebensohl", "time-any:10"],
     "bridge-opening.html": ["opening-bids", "time-rebid:10"],
@@ -198,6 +204,7 @@ footer a{color:inherit}
   }
   var LOCAL = {
     "bridge-points.html": ["race", "bridgepoints:race:support", 10], "bridge-count13.html": ["score", "count13:best"],
+    "bridge-partner.html": ["race", "partnerpoints:race:all:sep", 10],
     "bridge-revflan.html": ["race", "flannery:race:random", 10], "bridge-lebensohl.html": ["race", "lebensohl:race:any", 10],
     "bridge-opening.html": ["race", "openingbids:race:rebid", 10], "suit-combos.html": ["score", "suitcombos3:score:1"],
     "bridge-1nt.html": ["race", "ntresponses:race:all", 10], "bridge-responses.html": ["race", "suitresponses:race", 10],
