@@ -738,9 +738,10 @@ function plusOne(text, el){
       } else if (note.parentNode) note.remove();
     }
     function pause(o, ms, why){ if (Date.now() + ms > (o.until || 0)){ o.until = Date.now() + ms; o.why = why; } }
-    // a race that began with a missed first question, then ended or was abandoned
-    function closeRound(o, now){
-      if (o.first === true){
+    // a race that began with a missed first question and was then abandoned (restarted or left) counts toward the 1-minute pause;
+    // a race that is played to the end never counts
+    function closeRound(o, now, quit){
+      if (quit && o.first === true){
         o.fails = (o.fails || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
         if (o.fails.length >= 2){ pause(o, 60000, "first"); o.fails = []; }
       }
@@ -750,7 +751,9 @@ function plusOne(text, el){
       var o = get();
       if (!o.active) return;
       var now = Date.now();
-      closeRound(o, now);
+      // a race left unfinished long ago (closed tab, earlier day) is just cleared, not counted as a restart
+      if (!o.t || now - o.t >= WINDOW){ o.first = null; o.active = false; put(o); paint(); return; }
+      closeRound(o, now, true);
       o.resets = (o.resets || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
       if (o.resets.length >= 2){ pause(o, LOCK, "restart"); o.resets = []; }
       put(o); paint();
@@ -768,13 +771,13 @@ function plusOne(text, el){
         if (a.starts.length > 2){ a.until = now + LOCK; a.starts = []; putAll(a); paint(); return true; }
         putAll(a); return false;
       },
-      begin: function(isRace){ var o = get(); o.active = !!isRace; o.first = null; put(o); },
+      begin: function(isRace){ var o = get(); o.active = !!isRace; o.first = null; o.t = Date.now(); put(o); },
       // called with the counts so far; the first time an answer has been counted, remember whether it was missed
       note: function(att, cor){ var o = get(); if (o.active && o.first == null && att > 0){ o.first = cor < att; put(o); } },
       end: function(att, cor){
         var o = get();
         if (!o.active) return;
-        closeRound(o, Date.now()); put(o);
+        closeRound(o, Date.now(), false); put(o);
         if (att > 0 && cor >= 0.9 * att){ var a = getAll(); a.starts = []; putAll(a); } // a 9/10 or better race clears the start count
         paint();
       }
