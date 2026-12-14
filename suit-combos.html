@@ -225,6 +225,7 @@ footer p{margin:.25rem 0}
 .plus1{position:absolute; font-size:1.6rem; font-weight:700; line-height:1; color:var(--good, #1f8456); pointer-events:none; white-space:nowrap; animation:plusUp .9s ease-out forwards}
 @keyframes plusUp{0%{opacity:0; transform:translateY(.4rem) scale(.8)} 20%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-1.6rem) scale(1)}}
 @media (prefers-reduced-motion: reduce){ .plus1{animation:none} }
+.expl .rate{font-size:.85rem; color:var(--muted); margin:.3rem 0 .6rem}
 </style>
 </head>
 <body>
@@ -467,7 +468,29 @@ var ComboGen = (function(){
   function cbCall(params){
     var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
     return fetch(SCORE_URL + "?" + q).then(function(r){ return r.json(); });
+  }  // ----- class get rate for each problem (shared, via the "Problem stats" tab of the Google Sheet) -----
+  // Answers are sent in small batches (every 5 answers, at the end of a round, and when the page closes).
+  // The rate shows under the explanation once a problem has 5 or more tries.
+  var pstat = {}, pPending = [];
+  if (SCORE_URL) cbCall({action: "pstats", game: GAME_ID}).then(function(d){ if (d && d.ok && d.stats) pstat = d.stats; }).catch(function(){});
+  function pFlush(keep){
+    if (!SCORE_URL || !pPending.length) return;
+    var q = "action=pstat&game=" + encodeURIComponent(GAME_ID) + "&results=" + encodeURIComponent(pPending.join(","));
+    pPending = [];
+    try { fetch(SCORE_URL + "?" + q, keep ? {keepalive: true} : undefined).catch(function(){}); } catch(e){}
   }
+  function pRecord(id, ok){
+    pPending.push(id + ":" + (ok ? 1 : 0));
+    var st = pstat[id] || (pstat[id] = [0, 0]); st[0]++; if (ok) st[1]++;
+    if (pPending.length >= 5) pFlush(false);
+  }
+  function pLine(id){
+    var st = pstat[id];
+    if (!st || st[0] < 5) return "";
+    return "<p class=\"rate\">The class gets this one " + Math.round(100 * st[1] / st[0]) + "% of the time (" + st[0] + " tries).</p>";
+  }
+  window.addEventListener("pagehide", function(){ pFlush(true); });
+
   // After posting: show who it was posted as, with a way to change the saved name for the next round
   // After posting: "Posted as X · Change name". Changing the name renames the score that was just posted
   // (for when a student plays on a computer that has someone else's name saved), and is used for later rounds too.
@@ -685,6 +708,7 @@ var ComboGen = (function(){
     revealAll();
     var ok = i === cur.answer;
     attempted++;
+    pRecord(cur.id, ok);
     if (ok){ correct++; plusOne(); }
     else {
       var m = misses.get(cur.id) || {p: cur, n: 0};
@@ -697,7 +721,7 @@ var ComboGen = (function(){
     // show the explanation and wait for Next (button, Space or Enter)
     var ex = document.createElement("div");
     ex.className = "expl";
-    ex.innerHTML = "<p>" + (ok ? "<b class=\"ok\">Right.</b> " : "<b class=\"no\">Not quite.</b> The best play: <b>" + cur.ansH + "</b>. ") + cur.steps + "</p>" +
+    ex.innerHTML = "<p>" + (ok ? "<b class=\"ok\">Right.</b> " : "<b class=\"no\">Not quite.</b> The best play: <b>" + cur.ansH + "</b>. ") + cur.steps + "</p>" + pLine(cur.id) +
       "<button type=\"button\" class=\"primary\" id=\"nextBtn\">" + (!dur && attempted >= QN ? "See results" : "Next") + "</button>";
     els.choices.parentNode.appendChild(ex);
     waiting = {ok: ok};
@@ -721,6 +745,7 @@ var ComboGen = (function(){
   function finish(){
     state = "over"; overAt = performance.now();
     cancelAnimationFrame(raf); clearTimeout(lockTimer); clearInterval(revealTimer); locked = false;
+    pFlush(false);
     els.fRight.textContent = fmtScore(score());
     els.fTried.textContent = tally();
     afterRound();
