@@ -198,7 +198,7 @@ footer a{color:inherit}
     "bridge-revflan.html": ["reverse-flannery", "time-random:10"],
     "bridge-lebensohl.html": ["lebensohl", "time-any:10"],
     "bridge-opening.html": ["opening-bids", "time-rebid:10"],
-    "suit-combos.html": ["suit-combos", "lvl1:20"],
+    "suit-combos.html": ["suit-combos", "levels:7"],
     "bridge-1nt.html": ["nt-responses", "time-all:10"],
     "bridge-responses.html": ["suit-responses", "time-all:10"],
     "bridge-preempts.html": ["preempts", "time-all:10"],
@@ -219,7 +219,7 @@ footer a{color:inherit}
     "bridge-points.html": ["race", "bridgepoints:race:support", 10], "bridge-count13.html": ["score", "count13:best"],
     "bridge-partner.html": ["race", "partnerpoints:race:all:sep", 10],
     "bridge-revflan.html": ["race", "flannery:race:random", 10], "bridge-lebensohl.html": ["race", "lebensohl:race:any", 10],
-    "bridge-opening.html": ["race", "openingbids:race:rebid", 10], "suit-combos.html": ["score", "suitcombos3:score:1"],
+    "bridge-opening.html": ["race", "openingbids:race:rebid", 10], "suit-combos.html": ["level", "suitcombos3:conquered"],
     "bridge-1nt.html": ["race", "ntresponses:race:all", 10], "bridge-responses.html": ["race", "suitresponses:race", 10],
     "bridge-preempts.html": ["race", "preempts:race", 10], "bridge-leads.html": ["race", "openingleads:race:tl", 10]
   };
@@ -230,6 +230,7 @@ footer a{color:inherit}
   function pbTime(s){ s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function pbText(spec){
     if (!spec) return "";
+    if (spec[0] === "level"){ var lv = 0; try { lv = parseInt(localStorage.getItem(spec[1]), 10) || 0; } catch(e){} return lv ? "Level " + lv : ""; }
     var l = pbList(spec[1]).filter(function(r){ return r && typeof r.s === "number"; }), kind = spec[0];
     if (!l.length) return "";
     if (kind === "race"){ l.sort(function(x, y){ return ((y.c || 0) - (x.c || 0)) || (x.s - y.s); }); return (l[0].c || 0) + "/" + spec[2] + " in " + pbTime(l[0].s); }
@@ -295,8 +296,9 @@ footer a{color:inherit}
     var spec = LOCAL[a.getAttribute("href")];
     getTop(g[0], g[1]).then(function(d){
         if (!d || !d.ok || !d.top.length){ p.textContent = "🏆 No champion yet"; pbTail(p, spec); return; }
-        var r = leaderOf(d.top, /^time-/.test(g[1])), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
-        var sc = race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
+        var lvb = /^levels/.test(g[1]);
+        var r = lvb ? d.top[0] : leaderOf(d.top, /^time-/.test(g[1])), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
+        var sc = lvb ? "Level " + r.score : race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
         p.innerHTML = "🏆 Champ: <b>" + esc(r.name) + "</b> · " + sc;
         pbTail(p, spec, r.name);
       }).catch(function(){ p.remove(); });

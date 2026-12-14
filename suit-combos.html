@@ -235,7 +235,7 @@ footer p{margin:.25rem 0}
     <div class="logo" aria-hidden="true">A♠︎</div>
     <div>
       <h1>Suit Combinations</h1>
-      <p class="sub">140 suit combinations from Truscott’s classic list, in seven levels of 20. Score 17 or more on a level to unlock the next.</p>
+      <p class="sub">140 suit combinations from Truscott’s classic list, in seven levels of 20. Get 19 of 20 right (95%) to conquer a level and unlock the next.</p>
     </div>
   </header>
 
@@ -246,7 +246,7 @@ footer p{margin:.25rem 0}
       <li>An “x” is any small card that can’t win a trick. A “quack” is the queen or jack, and a “royal” is the king or queen.</li>
       <li>When West has led the suit, the card led is shown on the left, and you choose what to play. Otherwise you choose how to play the suit, starting from either hand unless the question says which.</li>
       <li><strong>Goal:</strong> “Take as many tricks as you can” means the play that wins the most tricks on average. When the question names a number, choose the play most likely to take at least that many.</li>
-      <li>There are seven levels of 20 combinations each. A round plays every combination in the level once, in a random order, and each right answer is 1 point. Score at least 17 out of 20 to unlock the next level; your unlocked levels are saved on this device. Every visit starts on Level 1, and you can pick any level you’ve unlocked. You can post your score to the class leaderboard at the end.</li>
+      <li>There are seven levels of 20 combinations each. A round plays every combination in the level once, in a random order, and each right answer is 1 point. Get at least 19 of 20 right (95%) to conquer the level and unlock the next one; your unlocked levels are saved on this device. Every visit starts on Level 1, and you can pick any level you’ve unlocked. The class board shows everyone’s highest conquered level: when you conquer a level, post it at the end of the round.</li>
       <li>After each answer, an explanation of the right play is shown, and the ones you missed are listed at the end.</li>
     </ul>
   </details>
@@ -419,27 +419,33 @@ var ComboGen = (function(){
     return l.length < 10 || lbCmp({s: s, a: a, t: Date.now()}, l[l.length - 1]) < 0;
   }
   function lbDate(t){ try { return new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric"}); } catch(e){ return ""; } }
-  // ----- Class leaderboard on the start screen -----
+  // ----- Class board on the start screen: everyone's highest conquered level -----
+  // A level is conquered by getting PASS or more of its 20 right; the board ranks by highest level, then who got there first.
+  var LV_SETTING = "levels:" + TOP;
+  function lvRows(top, myName, pre){
+    pre = pre || "";
+    var me = String(myName || "").toLowerCase().replace(/\s+/g, " ").trim();
+    return "<ol>" + top.map(function(r){
+      var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
+      return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"" + pre + "n\">" + lbEsc(r.name) + "</span><span class=\"" + pre + "s\">Level " + lbEsc(r.score) + "</span></li>";
+    }).join("") + "</ol>";
+  }
   var startReq = 0;
   function startBoard(){
     var box = document.getElementById("cbStart");
     if (!box) return;
     var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
-    var setting = "lvl" + level + ":" + QN;
-    if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
-    var my = ++startReq, race = /^time-/.test(setting), me = "";
-    try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
-    var q = "action=top&sheet=bridge&game=" + encodeURIComponent(GAME_ID) + "&setting=" + encodeURIComponent(setting);
+    if (!url){ box.hidden = true; return; }
+    var my = ++startReq, me = "";
+    try { me = localStorage.getItem("trivia:name") || ""; } catch(e){}
+    var q = "action=top&sheet=bridge&game=" + encodeURIComponent(GAME_ID) + "&setting=" + encodeURIComponent(LV_SETTING);
     fetch(url + "?" + q).then(function(r){ return r.json(); }).then(function(d){
       if (my !== startReq) return;
       if (!d || !d.ok){ box.hidden = true; return; }
       box.hidden = false;
-      if (!d.top.length){ box.innerHTML = "<h3>Class top 5</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
-      box.innerHTML = "<h3>Class top 5</h3><ol>" + d.top.slice(0, 5).map(function(r){
-        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
-        var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
-        return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
-      }).join("") + "</ol>";
+      var h = "<h3>Highest level conquered</h3>";
+      if (!d.top.length){ box.innerHTML = h + "<p class=\"lb-note\">Nobody has conquered a level yet. Get " + PASS + " of 20 to be first!</p>"; return; }
+      box.innerHTML = h + lvRows(d.top, me);
     }).catch(function(){ box.hidden = true; });
   }
   function renderLB(box, hi){
@@ -533,16 +539,19 @@ var ComboGen = (function(){
     var box = els.classBoard;
     if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
     box.hidden = false;
-    var setting = "lvl" + level + ":" + QN, round = {score: score(), right: correct, wrong: attempted - correct}, posted = false;
-    box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
-      (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
-        "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
+    // only a conquered level is posted: the score is the level number
+    var lvN = parseInt(level, 10), passed = correct >= PASS;
+    var round = {score: lvN, right: correct, wrong: attempted - correct}, posted = false;
+    box.innerHTML = "<h3>Highest level conquered</h3>" +
+      (passed ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post Level " + lvN + "</button></div>" +
+        "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>"
+        : "<p class=\"cb-note\">Get " + PASS + " of 20 to conquer Level " + lvN + " and put it on the board.</p>") +
       "<div class=\"cb-msg\" id=\"cbMsg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading the class list…</p></div>";
     var list = box.querySelector(".cb-list"), msg = box.querySelector("#cbMsg");
     // Teacher scores are hidden by default; a button below the list shows them.
-    var cbData = null, cbMine = null, cbAll = false;
+    var cbData = null, cbAll = false;
     function cbRender(){
-      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top).slice(0, 5) : null, cbMine); // show the top 5
+      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top) : null);
       if (cbData && cbData.teachers > 0){
         var p = document.createElement("p"); p.className = "cb-toggle";
         p.innerHTML = "<button type=\"button\" class=\"cb-tbtn\">" + (cbAll ? "Hide teacher scores" : "Show teacher scores") + "</button>";
@@ -550,14 +559,12 @@ var ComboGen = (function(){
         p.firstChild.addEventListener("click", function(){ cbAll = !cbAll; cbRender(); });
       }
     }
-    function show(top, myId){
+    function show(top){
       if (!top){ list.innerHTML = "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>"; return; }
-      if (!top.length){ list.innerHTML = "<p class=\"lb-note\">No class scores yet. Post yours to be first!</p>"; return; }
-      list.innerHTML = "<ol>" + top.map(function(r){
-        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + lbEsc(r.score) + "<small> pts</small></span></li>";
-      }).join("") + "</ol>";
+      if (!top.length){ list.innerHTML = "<p class=\"lb-note\">Nobody has conquered a level yet.</p>"; return; }
+      list.innerHTML = lvRows(top, cbName(), "lb-");
     }
-    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: LV_SETTING})
       .then(function(d){ if (posted) return; cbData = d && d.ok ? d : null; cbRender(); })
       .catch(function(){ show(null); });
     var input = box.querySelector("#cbName"), btn = box.querySelector("#cbPost");
@@ -568,13 +575,14 @@ var ComboGen = (function(){
       var name = input.value.trim();
       if (!name){ input.focus(); return; }
       btn.disabled = true; msg.className = "cb-msg"; msg.textContent = "Posting…";
-      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
+      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: LV_SETTING, name: name, score: round.score, right: round.right, wrong: round.wrong})
         .then(function(d){
           if (d && d.ok){
             posted = true; cbSaveName(name);
             box.querySelector(".save-row").remove(); box.querySelector(".cb-note").remove();
-            msg.className = "cb-msg okm"; msg.textContent = d.rank > 0 ? "Posted! You’re #" + d.rank + " in the class." : "Posted!"; nameChanger(msg, name, d, function(r){ cbData = r; cbMine = r.id; cbRender(); });
-            cbData = d; cbMine = d.id; cbRender();
+            msg.className = "cb-msg okm"; msg.textContent = d.rank > 0 ? "Posted! You’re #" + d.rank + " in the class." : "Posted!";
+            nameChanger(msg, name, d, function(r){ cbData = r; cbRender(); });
+            cbData = d; cbRender();
           } else {
             btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "That didn’t work. Try again.";
           }
@@ -635,8 +643,8 @@ var ComboGen = (function(){
     updateScore(); setTimeDisplay(dur * 1000); show("ready"); renderLB(els.lbReady, -1);
   }
 
-  // Levels unlock in order: scoring at least PASS out of a level's 20 unlocks the next one (saved on this device)
-  var PASS = 17;
+  // Levels unlock in order: getting at least PASS of a level's 20 right (95%) conquers it and unlocks the next (saved on this device)
+  var PASS = 19;
   function unlocked(){ try { return Math.max(1, Math.min(TOP, parseInt(localStorage.getItem("suitcombos3:unlocked"), 10) || 1)); } catch(e){ return 1; } }
   function setUnlocked(n){ try { localStorage.setItem("suitcombos3:unlocked", String(n)); } catch(e){} }
   function selectLevel(lv){
@@ -751,6 +759,7 @@ var ComboGen = (function(){
     afterRound();
     // unlock the next level after a passing round
     var lvN = parseInt(level, 10), msg = "";
+    if (correct >= PASS){ try { if (lvN > (parseInt(localStorage.getItem("suitcombos3:conquered"), 10) || 0)) localStorage.setItem("suitcombos3:conquered", String(lvN)); } catch(e){} }
     if (correct >= PASS && lvN < TOP){
       var newly = unlocked() <= lvN;
       if (newly) setUnlocked(lvN + 1);
