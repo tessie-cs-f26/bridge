@@ -262,7 +262,7 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>1-level overcall:</strong> 8 to 17 HCP and a 5-card suit that ranks above theirs. Bid your longest; with two the same length, the higher-ranking.</li>
       <li><strong>2-level overcall</strong> (a suit that ranks below theirs): 5+ cards and opening strength (12 to 17 HCP), with a good suit (2 of the top 3 honors or 3 of the top 5) or 15 to 17 HCP.</li>
-      <li><strong>1NT:</strong> a good 15 to 18 HCP, balanced (4-3-3-3, 4-4-3-2 or 5-3-3-2), and at least one stopper in their suit (A, Kx, Qxx or Jxxx). A good 15 has a 5-card suit or two tens.</li>
+      <li><strong>1NT:</strong> a good 15 to 18 HCP, balanced (4-3-3-3, 4-4-3-2 or 5-3-3-2) or 4-4-4-1 with the singleton in a minor, and at least one stopper in their suit (A, Kx, Qxx or Jxxx). A good 15 has a 5-card suit or two tens.</li>
       <li><strong>Takeout double:</strong> HCP + shortness points in their suit (void 3, singleton 2, doubleton 1) is 13 or more, with at least 3 cards in each of the other three suits, and the hand doesn’t qualify for 1NT. In their suit, don’t count a singleton K, Q or J, or a doubleton Q or J without the A or K (Qx, Jx, QJ).</li>
       <li><strong>Power double:</strong> 18 HCP with a 5-card suit or that doesn’t fit 1NT, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 7 losers or fewer.</li>
@@ -793,8 +793,10 @@ function plusOne(text, el){
     // 1NT: balanced, a good 15 to 18 HCP, a stopper in their suit
     var tens = hand.reduce(function(n, x){ return n + (x.indexOf(4) >= 0 ? 1 : 0); }, 0);
     var good15 = hcp === 15 && (lens.some(function(l){ return l >= 5; }) || tens >= 2);
-    var ntOK = balanced && stopper(hand[op]) && ((hcp >= 16 && hcp <= 18) || good15);
-    if (ntOK) add("1NT", "nt", "1NT: balanced, " + hcp + " HCP" + (hcp === 15 ? " (a good 15: " + (tens >= 2 ? "two tens" : "a 5-card suit") + ")" : "") + ", and " + SYM.charAt(op) + cardsHTML(hand[op]) + " stops their suit.");
+    // 4-4-4-1 with the singleton in a minor (not their suit) is fine for 1NT too
+    var single = lens.indexOf(1), ntShape = balanced || (shape === "4441" && single >= 2 && single !== op);
+    var ntOK = ntShape && stopper(hand[op]) && ((hcp >= 16 && hcp <= 18) || good15);
+    if (ntOK) add("1NT", "nt", "1NT: " + (balanced ? "balanced" : "4-4-4-1 with a singleton " + SNAME[single].slice(0, -1)) + ", " + hcp + " HCP" + (hcp === 15 ? " (a good 15: " + (tens >= 2 ? "two tens" : "a 5-card suit") + ")" : "") + ", and " + SYM.charAt(op) + cardsHTML(hand[op]) + " stops their suit.");
 
     // takeout double
     var w = wasted(hand[op]), sp = shortPts(lens[op]), dpts = hcp - w + sp;
