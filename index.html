@@ -128,6 +128,11 @@ footer a{color:inherit}
       <span><h2>Preempts</h2><p>A weak hand with a long suit: count losers, check the vulnerability and seat, and preempt (or pass).</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
+    <li><a class="game" href="bridge-defensive-bids.html">
+      <span class="icon" aria-hidden="true">Dbl</span>
+      <span><h2>Acting Over 1 of a Suit</h2><p>The opponent on your right opens one of a suit. Overcall, double, 1NT, Michaels, the Unusual 2NT, a jump overcall, or pass?</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
     <li><a class="game" href="overcall-practice.html">
       <span class="icon" aria-hidden="true">2♦︎</span>
       <span><h2>Overcall Practice</h2><p>Password required. Bid real hands after the opponents open, then check your call against the expert's.</p></span>
@@ -202,6 +207,7 @@ footer a{color:inherit}
     "bridge-1nt.html": ["nt-responses", "time-all:10"],
     "bridge-responses.html": ["suit-responses", "time-all:10"],
     "bridge-preempts.html": ["preempts", "time-all:10"],
+    "bridge-defensive-bids.html": ["defensive-bids", "time-all:10"],
     "bridge-leads.html": ["opening-leads", "time-tl:10"]
   };
   // the leader: the best score; if several tie, the one who got it most recently
@@ -221,7 +227,7 @@ footer a{color:inherit}
     "bridge-revflan.html": ["race", "flannery:race:random", 10], "bridge-lebensohl.html": ["race", "lebensohl:race:any", 10],
     "bridge-opening.html": ["race", "openingbids:race:rebid", 10], "suit-combos.html": ["level", "suitcombos3:conquered"],
     "bridge-1nt.html": ["race", "ntresponses:race:all", 10], "bridge-responses.html": ["race", "suitresponses:race", 10],
-    "bridge-preempts.html": ["race", "preempts:race", 10], "bridge-leads.html": ["race", "openingleads:race:tl", 10]
+    "bridge-preempts.html": ["race", "preempts:race", 10], "bridge-defensive-bids.html": ["race", "defensivebids:race", 10], "bridge-leads.html": ["race", "openingleads:race:tl", 10]
   };
   // ----- your personal best (saved on this device) to the right of each champ's score; hidden when you are the champ -----
   function pbNorm(n){ return String(n).toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); }
