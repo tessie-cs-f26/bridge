@@ -269,7 +269,7 @@ footer p{margin:.25rem 0}
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 7 losers or fewer.</li>
       <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 7 losers or fewer (6 if you’re vulnerable).</li>
       <li><strong>Jump overcall:</strong> 0 to 10 HCP and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, the length check, no side 4-card major), when that preempt skips a level.</li>
-      <li>If more than one call fits, any of them is right. If none fits, pass.</li>
+      <li>If more than one call fits, any of them is right, except that Michaels and the Unusual 2NT beat a one-suit overcall: showing two suits is better than showing one. If none fits, pass.</li>
       <li><strong>Losers:</strong> in each suit, look at the top three cards (fewer if the suit is shorter) and count each missing A, K or Q.</li>
       <li>Each round is a race of 10 hands: the most right answers wins, and ties go to the faster time.</li>
       <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
@@ -789,7 +789,8 @@ function plusOne(text, el){
     var shape = lens.slice().sort(function(a, b){ return b - a; }).join("");
     var balanced = shape === "4333" || shape === "4432" || shape === "5332";
     var opS = "1" + SYM.charAt(op);
-    function add(b, code, w){ if (acc.indexOf(b) < 0) acc.push(b); codes.push(code); why.push(w); }
+    var ent = [];
+    function add(b, code, w){ ent.push({b: b, code: code, w: w}); }
 
     // 1NT: balanced, a good 15 to 18 HCP, a stopper in their suit
     var tens = hand.reduce(function(n, x){ return n + (x.indexOf(4) >= 0 ? 1 : 0); }, 0);
@@ -855,6 +856,14 @@ function plusOne(text, el){
         add(bidStr2(level, su0), "jump", bidStr2(level, su0) + " (jump overcall): " + hcp + " HCP and " + lens[su0] + " " + SNAME[su0] + ". As a preempt: " + pre.txt + ", so " + bidStr2(level, su0) + ".");
     }
 
+    // showing two suits beats showing one: Michaels or the Unusual 2NT replaces a one-suit overcall
+    var twoSuited = ent.some(function(e){ return e.code === "mich" || e.code === "unus"; }), dropped = [];
+    ent.forEach(function(e){
+      if (twoSuited && (e.code === "over" || e.code === "two" || e.code === "jump")){ dropped.push(e.b); return; }
+      if (acc.indexOf(e.b) < 0) acc.push(e.b);
+      codes.push(e.code); why.push(e.w);
+    });
+    if (dropped.length) why.push("Showing both suits is better than " + dropped.join(" or ") + ", which shows only one.");
     var passWhy = "";
     if (!acc.length){
       var r = [hcp + " HCP"];
