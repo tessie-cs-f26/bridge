@@ -1418,7 +1418,7 @@ function plusOne(text, el){
       e.preventDefault();
       if (state === "over" && performance.now() - overAt < 800) return;
       start();
-    } else if (k === "x" || k === "X" || k === "Escape") {
+    } else if (k === "Escape" && state !== "finishing") {
       e.preventDefault(); reset();
     }
   });
