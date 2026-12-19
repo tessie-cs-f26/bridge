@@ -253,7 +253,7 @@ footer p{margin:.25rem 0}
     </svg>
     <div>
       <h1>Acting Over 1 of a Suit</h1>
-      <p class="sub">Your right-hand opponent opens one of a suit. Overcall, double, bid 1NT, use Michaels or the Unusual 2NT, make a jump overcall, or pass.</p>
+      <p class="sub">Your right-hand opponent opens one of a suit. Overcall at the 1 or 2 level, double, bid 1NT, use Michaels or the Unusual 2NT, make a jump overcall, or pass.</p>
     </div>
   </header>
 
@@ -261,14 +261,15 @@ footer p{margin:.25rem 0}
     <summary>How to act</summary>
     <ul>
       <li><strong>1-level overcall:</strong> 8 to 17 HCP and a 5-card suit that ranks above theirs. Bid your longest; with two the same length, the higher-ranking.</li>
+      <li><strong>2-level overcall</strong> (a suit that ranks below theirs): 5+ cards and opening strength (12 to 17 HCP), with a good suit (2 of the top 3 honors or 3 of the top 5) or 15 to 17 HCP.</li>
       <li><strong>1NT:</strong> a good 15 to 18 HCP, balanced (4-3-3-3, 4-4-3-2 or 5-3-3-2), and at least one stopper in their suit (A, Kx, Qxx or Jxxx). A good 15 has a 5-card suit or two tens.</li>
       <li><strong>Takeout double:</strong> HCP + shortness points in their suit (void 3, singleton 2, doubleton 1) is 13 or more, with at least 3 cards in each of the other three suits, and the hand doesn’t qualify for 1NT. In their suit, don’t count a singleton K, Q or J, or a doubleton Q or J without the A or K (Qx, Jx, QJ).</li>
+      <li><strong>Power double:</strong> 18 HCP with a 5-card suit, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 7 losers or fewer.</li>
       <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 7 losers or fewer (6 if you’re vulnerable).</li>
       <li><strong>Jump overcall:</strong> 0 to 10 HCP and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, the length check, no side 4-card major), when that preempt skips a level.</li>
       <li>If more than one call fits, any of them is right. If none fits, pass.</li>
       <li><strong>Losers:</strong> in each suit, look at the top three cards (fewer if the suit is shorter) and count each missing A, K or Q.</li>
-      <li>Hands that call for a simple 2-level overcall are left out.</li>
       <li>Each round is a race of 10 hands: the most right answers wins, and ties go to the faster time.</li>
       <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
     </ul>
@@ -798,13 +799,23 @@ function plusOne(text, el){
     // takeout double
     var w = wasted(hand[op]), sp = shortPts(lens[op]), dpts = hcp - w + sp;
     var support = [0, 1, 2, 3].every(function(s){ return s === op || lens[s] >= 3; });
-    var dblOK = dpts >= 13 && support && !ntOK;
+    var has5 = lens.some(function(l){ return l >= 5; });
+    var power = hcp >= 19 || (hcp === 18 && has5);
+    if (power) add("X", "power", "Double (a power double): " + hcp + " HCP" + (hcp === 18 ? " and a 5-card suit" : "") + ". Plan to bid your suit or notrump next.");
+    var dblOK = dpts >= 13 && support && !ntOK && !power;
     if (dblOK) add("X", "dbl", "Double: " + hcp + " HCP" + (w ? " − " + w + " for " + SYM.charAt(op) + cardsHTML(hand[op]) : "") + (sp ? " + " + sp + " for " + (lens[op] === 0 ? "the void" : lens[op] === 1 ? "the singleton" : "the doubleton") : "") + " = " + dpts + ", with 3+ cards in each other suit.");
 
     // 1-level overcall: 8 to 17 HCP and a 5-card suit that ranks above theirs (the longest; with two, the higher)
     var best = -1;
     for (var s = 0; s < op; s++) if (lens[s] >= 5 && (best < 0 || lens[s] > lens[best])) best = s;
     if (best >= 0 && hcp >= 8 && hcp <= 17) add(bidStr2(1, best), "over", "1" + SYM.charAt(best) + ": " + hcp + " HCP (8 to 17) and " + lens[best] + " " + SNAME[best] + ".");
+
+    // 2-level overcall in a lower suit: opening strength (12 to 17 HCP), and a good suit (2 of the top 3 or 3 of the top 5) or 15 to 17 HCP
+    var best2 = -1;
+    function goodSuit(h){ var t3 = h.filter(function(q){ return q <= 2; }).length, t5 = h.filter(function(q){ return q <= 4; }).length; return t3 >= 2 || t5 >= 3; }
+    for (var s2 = op + 1; s2 < 4; s2++) if (lens[s2] >= 5 && (best2 < 0 || lens[s2] > lens[best2])) best2 = s2;
+    var two = best2 >= 0 && hcp >= 12 && hcp <= 17 && (goodSuit(hand[best2]) || hcp >= 15);
+    if (two) add(bidStr2(2, best2), "two", "2" + SYM.charAt(best2) + ": " + hcp + " HCP (opening strength) and " + lens[best2] + " " + SNAME[best2] + (goodSuit(hand[best2]) ? " with a good suit (" + SYM.charAt(best2) + cardsHTML(hand[best2]) + ")" : ", and 15 to 17 HCP makes up for the suit") + ".");
 
     // Michaels over a minor: 5-5 in the majors, 7 losers or better
     if (op >= 2 && lens[0] >= 5 && lens[1] >= 5 && L <= 7) add(bidStr2(2, op), "mich", "2" + SYM.charAt(op) + " (Michaels): 5-5 in the majors with " + L + " losers (7 or fewer).");
@@ -835,17 +846,15 @@ function plusOne(text, el){
       if (!(best >= 0)) r.push("no 5-card suit that ranks above " + SNAME[op]);
       else if (hcp < 8) r.push("too weak to overcall (8 to 17)");
       else r.push("too strong for a simple overcall (8 to 17)");
+      if (best2 >= 0) r.push(hcp < 12 ? "a 2-level overcall in " + SNAME[best2] + " needs opening strength (12+ HCP)" : "the " + SNAME[best2] + " aren’t good enough for a 2-level overcall (2 of the top 3 or 3 of the top 5) without 15 to 17 HCP");
       if (!support) r.push("not 3 cards in each other suit, so no double");
       else if (dpts < 13) r.push("double points " + hcp + (w ? " − " + w : "") + (sp ? " + " + sp : "") + " = " + dpts + ", short of 13");
       if (pre && pre.sideMajor) r.push("a side 4-card major, so no preempt");
       passWhy = "Pass: " + r.join("; ") + ".";
       acc.push("Pass"); codes.push("pass");
     }
-    // hands outside this game: a simple 2-level overcall, or 18+ that doesn't fit 1NT
-    var twoLevel = false;
-    for (var t = op + 1; t < 4; t++) if (lens[t] >= 5 && hcp >= 8) twoLevel = true;
-    if (pre && pre.level >= 2 && pre.level === pre.cheap && !pre.sideMajor) twoLevel = true;
-    var skip = (codes[0] === "pass" && twoLevel) || (hcp >= 18 && !ntOK);
+    // 18 HCP with no 5-card suit that doesn't fit 1NT is outside these rules
+    var skip = hcp === 18 && !ntOK && !power;
     return {acc: acc, codes: codes, why: passWhy || why.join(" "), skip: skip};
   }
 
@@ -863,7 +872,7 @@ function plusOne(text, el){
     for (var k = 0; k < total; k++) out[Math.floor(Math.random() * n)]++;
     return out;
   }
-  var TARGETS = ["pass", "pass", "over", "over", "over", "nt", "dbl", "dbl", "dbl", "mich", "unus", "jump", "jump"];
+  var TARGETS = ["pass", "pass", "over", "over", "over", "two", "two", "nt", "dbl", "dbl", "dbl", "power", "mich", "unus", "jump", "jump"];
   function makeProblem(){
     var want = TARGETS[Math.floor(Math.random() * TARGETS.length)];
     var hand, op, vi, a, tries = 0;
@@ -881,7 +890,7 @@ function plusOne(text, el){
         op = Math.floor(Math.random() * 4);
       }
       if (hand[op].length > 4) continue;            // East wouldn't open a suit you hold 5 of
-      if (hcpOf(hand) > 18) continue;
+      if (hcpOf(hand) > 22) continue;
       a = actOver(hand, op, VULS2[vi][1]);
       if (a.skip) continue;
       if (a.codes.indexOf(want) >= 0 || tries > 4000) break;
