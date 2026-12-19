@@ -264,7 +264,7 @@ footer p{margin:.25rem 0}
       <li><strong>2-level overcall</strong> (a suit that ranks below theirs): 5+ cards and opening strength (12 to 17 HCP), with a good suit (2 of the top 3 honors or 3 of the top 5) or 15 to 17 HCP.</li>
       <li><strong>1NT:</strong> a good 15 to 18 HCP, balanced (4-3-3-3, 4-4-3-2 or 5-3-3-2), and at least one stopper in their suit (A, Kx, Qxx or Jxxx). A good 15 has a 5-card suit or two tens.</li>
       <li><strong>Takeout double:</strong> HCP + shortness points in their suit (void 3, singleton 2, doubleton 1) is 13 or more, with at least 3 cards in each of the other three suits, and the hand doesn’t qualify for 1NT. In their suit, don’t count a singleton K, Q or J, or a doubleton Q or J without the A or K (Qx, Jx, QJ).</li>
-      <li><strong>Power double:</strong> 18 HCP with a 5-card suit, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
+      <li><strong>Power double:</strong> 18 HCP with a 5-card suit or that doesn’t fit 1NT, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 7 losers or fewer.</li>
       <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 7 losers or fewer (6 if you’re vulnerable).</li>
       <li><strong>Jump overcall:</strong> 0 to 10 HCP and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, the length check, no side 4-card major), when that preempt skips a level.</li>
@@ -800,8 +800,8 @@ function plusOne(text, el){
     var w = wasted(hand[op]), sp = shortPts(lens[op]), dpts = hcp - w + sp;
     var support = [0, 1, 2, 3].every(function(s){ return s === op || lens[s] >= 3; });
     var has5 = lens.some(function(l){ return l >= 5; });
-    var power = hcp >= 19 || (hcp === 18 && has5);
-    if (power) add("X", "power", "Double (a power double): " + hcp + " HCP" + (hcp === 18 ? " and a 5-card suit" : "") + ". Plan to bid your suit or notrump next.");
+    var power = hcp >= 19 || (hcp === 18 && (has5 || !ntOK));
+    if (power) add("X", "power", "Double (a power double): " + hcp + " HCP" + (hcp === 18 ? (has5 ? " and a 5-card suit" : ", too strong to pass and not a 1NT hand") : "") + ". Plan to bid your suit or notrump next.");
     var dblOK = dpts >= 13 && support && !ntOK && !power;
     if (dblOK) add("X", "dbl", "Double: " + hcp + " HCP" + (w ? " − " + w + " for " + SYM.charAt(op) + cardsHTML(hand[op]) : "") + (sp ? " + " + sp + " for " + (lens[op] === 0 ? "the void" : lens[op] === 1 ? "the singleton" : "the doubleton") : "") + " = " + dpts + ", with 3+ cards in each other suit.");
 
@@ -853,8 +853,7 @@ function plusOne(text, el){
       passWhy = "Pass: " + r.join("; ") + ".";
       acc.push("Pass"); codes.push("pass");
     }
-    // 18 HCP with no 5-card suit that doesn't fit 1NT is outside these rules
-    var skip = hcp === 18 && !ntOK && !power;
+    var skip = false;
     return {acc: acc, codes: codes, why: passWhy || why.join(" "), skip: skip};
   }
 
