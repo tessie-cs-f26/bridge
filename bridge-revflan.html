@@ -320,12 +320,12 @@ footer p{margin:.25rem 0}
       </div>
       <p class="clean" id="cleanLine" hidden>No misses this round.</p>
       <div class="actions"><button type="button" class="primary" id="againBtn">Play again</button><a class="home-link" href="./" data-home>All bridge games</a></div>
-      <p class="hint">or press <span class="kbd">Space</span>. Press <span class="kbd">X</span> to reset.</p>
+      <p class="hint">or press <span class="kbd">Space</span>. Press <span class="kbd">Esc</span> to reset.</p>
     </section>
   </main>
 
   <footer>
-    <p>Click or tap a choice, or press <span class="kbd">1</span>–<span class="kbd">6</span> (or <span class="kbd">A</span>–<span class="kbd">F</span>). <span class="kbd">X</span> resets.</p>
+    <p>Click or tap a choice, or press <span class="kbd">1</span>–<span class="kbd">6</span> (or <span class="kbd">A</span>–<span class="kbd">F</span>). <span class="kbd">Esc</span> resets.</p>
   </footer>
 </div>
 
@@ -1004,14 +1004,14 @@ var FlanGen = (function(){
       else if (kk === "p") b = els.choices.querySelector("[data-pass]");
       else { var m = {s: "♠", h: "♥", d: "♦", c: "♣", n: "NT"}[kk]; if (m) b = els.choices.querySelector("[data-st=\"" + m + "\"]"); }
       if (b && !locked){ e.preventDefault(); bidClick(b); }
-      else if (k === "x" || k === "X" || k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === "Escape") { e.preventDefault(); reset(); }
       return;
     }
     if (state === "playing") {
       var idx = "123456".indexOf(k);
       if (idx < 0) idx = "abcdef".indexOf(k.toLowerCase());
       if (k.length === 1 && idx >= 0) { e.preventDefault(); choose(idx); }
-      else if (k === "x" || k === "X" || k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === "Escape") { e.preventDefault(); reset(); }
       else if (k === " " || k === "Enter") { e.preventDefault(); }
       return;
     }
@@ -1019,7 +1019,7 @@ var FlanGen = (function(){
       e.preventDefault();
       if (state === "over" && performance.now() - overAt < 800) return;
       start();
-    } else if (k === "x" || k === "X" || k === "Escape") {
+    } else if (k === "Escape") {
       e.preventDefault(); reset();
     }
   });
