@@ -304,6 +304,7 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
+<script src="sfx.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -762,6 +763,7 @@ function plusOne(text, el){
       m.n++; misses.set(cur.key, m);
     }
     done.push({q: cur.q, ans: cur.ans, hcp: cur.hcp, lp: cur.lp, kind: cur.kind, given: typed, ok: ok});
+    if (window.Sfx) Sfx.play(ok);
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());

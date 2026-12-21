@@ -337,6 +337,7 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
+<script src="sfx.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -795,6 +796,7 @@ function plusOne(text, el){
     if (state !== "playing" || !typed || !inputReady(typed)) return;
     var cur = queue[0];
     var ok = checkAnswer(typed, cur);
+    if (window.Sfx) Sfx.play(ok);
     RaceGuard.note(attempted, correct);
     attempted++;
     if (ok){ correct++; plusOne(); }

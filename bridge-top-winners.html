@@ -222,6 +222,8 @@ footer p{margin:.25rem 0}
 .seat .who{font-size:.32em; font-weight:500; color:var(--muted)}
 .row.cur .q{gap:.35em}
 .row.cur .hand{font-size:.5em}
+.boardshake{animation:shake .4s ease-out}
+@media (prefers-reduced-motion: reduce){ .boardshake{animation:none} }
 </style>
 </head>
 <body>
@@ -300,6 +302,7 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
+<script src="sfx.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -771,6 +774,11 @@ function plusOne(text, el){
       m.n++; misses.set(cur.key, m);
     }
     done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
+    if (window.Sfx) Sfx.play(ok);
+    if (!ok){
+      var bd = els.board; bd.classList.remove("boardshake"); void bd.offsetWidth; bd.classList.add("boardshake");
+      try { if (navigator.vibrate) navigator.vibrate(180); } catch(e){}
+    }
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());

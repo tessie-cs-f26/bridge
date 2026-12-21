@@ -309,6 +309,7 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
+<script src="sfx.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -743,6 +744,7 @@ var ComboGen = (function(){
     var ex = document.querySelector(".expl"); if (ex) ex.remove();
     if (!dur && attempted >= QN){ finish(); return; }
     done.push({p: cur, ok: ok});
+    if (window.Sfx) Sfx.play(ok);
     if (done.length > 3) done.shift();
     cur = newProblem();
     locked = false;
