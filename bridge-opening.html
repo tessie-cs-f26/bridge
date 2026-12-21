@@ -135,8 +135,8 @@ button:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
 @keyframes blink{50%{opacity:0}}
 .row.next{font-size:1.35rem; color:var(--muted)}
 .row.next + .row.next{opacity:.5}
-.row.fresh.good{animation:popg .35s ease-out}
-.row.fresh.bad{animation:shake .35s ease-out}
+.row.fresh.fx-good{animation:popg .35s ease-out}
+.row.fresh.fx-bad{animation:shake .35s ease-out}
 @keyframes popg{from{transform:translateY(.5rem); opacity:.2}to{transform:none; opacity:1}}
 @keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
@@ -213,7 +213,7 @@ footer p{margin:.25rem 0}
 
 @media (prefers-reduced-motion: reduce){
   .box::after{animation:none}
-  .row.fresh.good,.row.fresh.bad{animation:none}
+  .row.fresh.fx-good,.row.fresh.fx-bad{animation:none}
 }
 .cb-toggle{text-align:center; margin:.5rem 0 0}
 .cb-tbtn{font:inherit; font-size:.85rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer; padding:.2rem .4rem}
@@ -997,7 +997,8 @@ function plusOne(text, el){
     var shown = done.slice(-2);
     shown.forEach(function(d, i){
       var isFresh = fresh && i === shown.length - 1;
-      var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh" : "");
+      // the pop or shake follows the last call made: in opening + rebid mode, that's the rebid
+      var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh fx-" + (d.fx || (d.ok ? "good" : "bad")) : "");
       var a = d.ok ? pairHTML(d.given) : "<s>" + pairHTML(d.given) + "</s><span class=\"fix\">" + pairHTML(d.ans) + "</span>" + (d.half ? " <small>(½)</small>" : "");
       html += "<div class=\"" + cls + "\"><span class=\"q\">" + d.q + "</span><span class=\"a\">" + a + "</span></div>";
     });
@@ -1027,7 +1028,7 @@ function plusOne(text, el){
       var m = misses.get(cur.key) || {q: cur.q, ans: ansPair, why: cur.why, n: 0};
       m.n++; misses.set(cur.key, m);
     }
-    done.push({q: cur.q, ans: ansPair, given: given, ok: ok, half: pair && gain === 0.5});
+    done.push({q: cur.q, ans: ansPair, given: given, ok: ok, half: pair && gain === 0.5, fx: pair ? (cur.rebidAcc.indexOf(typed) >= 0 ? "good" : "bad") : ""});
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());
