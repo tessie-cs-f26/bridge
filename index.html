@@ -60,6 +60,8 @@ h1 span{color:var(--gold)}
   background:var(--field); border:2px solid var(--line); border-radius:16px; padding:1rem 1.1rem;
   box-shadow:0 3px 0 var(--line);
 }
+.game.dev{opacity:.5; filter:grayscale(1)}
+.game.dev:hover{opacity:.75}
 .game:hover{border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
 .game:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
 .icon{
@@ -150,10 +152,10 @@ footer a{color:inherit}
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
   </ul>
-  <h3 class="subsection">Bidding conventions</h3>
+  <h2 class="section">Bidding conventions</h2>
   <ul class="games">
     <li><a class="game" href="bridge-revflan.html">
-      <span class="icon" aria-hidden="true">♠♥</span>
+      <span class="icon" aria-hidden="true">♠︎♥︎</span>
       <span><h2>Reverse Flannery</h2><p>After 1♣ or 1♦, show 5+ spades and 4+ hearts: responses, the 3♣ ask, and opener’s rebids.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
@@ -165,6 +167,11 @@ footer a{color:inherit}
   </ul>
   <h2 class="section">Declarer play</h2>
   <ul class="games">
+    <li><a class="game" href="bridge-count-suits.html">
+      <span class="icon" aria-hidden="true">♠︎♥︎</span>
+      <span><h2>Count the Suits</h2><p>Dummy is down. How many spades, hearts, diamonds and clubs does your side hold between the two hands?</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
     <li><a class="game" href="bridge-top-winners.html">
       <span class="icon" aria-hidden="true">AK</span>
       <span><h2>Count Your Top Winners</h2><p>You’re declarer in notrump. Look at dummy and your hand and count the tricks you can take off the top.</p></span>
@@ -175,7 +182,7 @@ footer a{color:inherit}
       <span><h2>Suit Combinations</h2><p>140 suit combinations from Truscott’s list in seven levels of 20: finesses, safety plays and handling the opening lead. Score 19 to unlock the next level.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-    <li><a class="game" href="card-play-quest.html">
+    <li><a class="game dev" href="card-play-quest.html">
       <span class="icon" aria-hidden="true">♣︎K</span>
       <span><h2>Card Play Quest</h2><p>Still under development. Password required. Play like an expert: read the key idea, then solve five challenges per chapter and earn up to three stars.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
@@ -224,6 +231,7 @@ footer a{color:inherit}
     "bridge-responses.html": ["suit-responses", "time-all:10"],
     "bridge-preempts.html": ["preempts", "time-all:10"],
     "bridge-top-winners.html": ["top-winners", "time-nt:10"],
+    "bridge-count-suits.html": ["count-suits", "time-nt:20"],
     "bridge-defensive-bids.html": ["defensive-bids", "time-all:10"],
     "bridge-leads.html": ["opening-leads", "time-tl:10"]
   };
@@ -244,7 +252,7 @@ footer a{color:inherit}
     "bridge-revflan.html": ["race", "flannery:race:random", 10], "bridge-lebensohl.html": ["race", "lebensohl:race:any", 10],
     "bridge-opening.html": ["race", "openingbids:race:rebid", 10], "suit-combos.html": ["level", "suitcombos3:conquered"],
     "bridge-1nt.html": ["race", "ntresponses:race:all", 10], "bridge-responses.html": ["race", "suitresponses:race", 10],
-    "bridge-preempts.html": ["race", "preempts:race", 10], "bridge-defensive-bids.html": ["race", "defensivebids:race", 10], "bridge-top-winners.html": ["race", "topwinners:race", 10], "bridge-leads.html": ["race", "openingleads:race:tl", 10]
+    "bridge-preempts.html": ["race", "preempts:race", 10], "bridge-defensive-bids.html": ["race", "defensivebids:race", 10], "bridge-top-winners.html": ["race", "topwinners:race", 10], "bridge-count-suits.html": ["race", "countsuits:race", 20], "bridge-leads.html": ["race", "openingleads:race:tl", 10]
   };
   // ----- your personal best (saved on this device) to the right of each champ's score; hidden when you are the champ -----
   function pbNorm(n){ return String(n).toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); }
@@ -342,7 +350,7 @@ footer a{color:inherit}
   });
   var ICONS = {"Pre-algebra": "🧮", "Algebra": "📈", "Level 7 Math": "🔢", "Quiz bowl": "🔔", "Probability and strategy": "🎲",
     "General knowledge": "💡", "Science": "🔬", "History": "🏛️", "Literature": "📚", "Mythology & Religion": "⚡", "Geography": "🌍", "Arts": "🎨", "Sports": "🏅",
-    "Bidding": "🗣️", "Declarer play": "🃏", "Defense": "🛡️", "All": "⭐"};
+    "Bidding": "🗣️", "Bidding conventions": "📘", "Declarer play": "🃏", "Defense": "🛡️", "All": "⭐"};
   var bar = document.createElement("nav");
   bar.className = "cats"; bar.setAttribute("aria-label", "Game categories");
   var names = groups.map(function(g){ return g.name; });
