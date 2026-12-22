@@ -248,7 +248,7 @@ footer p{margin:.25rem 0}
       <li>For each deal, you’re asked about one suit at a time: spades, hearts, diamonds, then clubs.</li>
       <li>Add dummy’s cards in that suit to yours. For example, 4 spades in dummy and 3 in your hand make 7.</li>
       <li>Declarers count every suit before playing to the first trick. The opponents hold the rest: 13 minus your total.</li>
-      <li><strong>Sets of 12 questions (3 deals), no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 12 questions (3 deals), no clock.</strong> If the last one is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -617,7 +617,7 @@ function plusOne(text, el){
 
   function setTimeDisplay(ms){
     if (!dur){
-      els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -778,7 +778,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && attempted >= QN){
+    if (!dur && attempted >= QN && !ok){
       overAt = performance.now(); state = "finishing";
       render(false);
       setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
@@ -810,7 +810,7 @@ function plusOne(text, el){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });

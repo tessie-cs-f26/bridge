@@ -247,7 +247,7 @@ footer p{margin:.25rem 0}
       <li><strong>Top winners in a suit:</strong> count your side’s top cards in a row (the A, then the K, then the Q, and so on, with no gap), but never more than the length of the longer holding.</li>
       <li>Axx opposite Kxx: 2 (out of 3). Axxx opposite KQxxx: 3 (out of 5). KJxx opposite AQxx: 4 (out of 4). KQJ10x opposite xxx: 0, with no ace. AJ opposite KQ: 2, since the longer holding has only 2 cards. AKQJ10x opposite x: 5 (out of 6).</li>
       <li><strong>Exception:</strong> if your top cards are at least as many as the opponents’ cards in the suit, even the worst break is cleared and the whole suit runs, so count all of it. AKxxx opposite Qxxxx: the opponents have 3 cards and the A, K and Q take 3 rounds, so all 5 are winners.</li>
-      <li><strong>Sets of 10 deals, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 10 deals, no clock.</strong> If the 10th is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -627,7 +627,7 @@ function plusOne(text, el){
 
   function setTimeDisplay(ms){
     if (!dur){
-      els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -788,7 +788,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && attempted >= QN){
+    if (!dur && attempted >= QN && !ok){
       overAt = performance.now(); state = "finishing";
       render(false);
       setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
@@ -820,7 +820,7 @@ function plusOne(text, el){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });

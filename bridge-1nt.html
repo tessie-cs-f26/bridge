@@ -264,7 +264,7 @@ footer p{margin:.25rem 0}
       <li><strong>Minor-suit transfers:</strong> with a 6-card or longer minor in an unbalanced hand (a singleton, a void, or a 7-card suit), bid 2♠︎ to transfer to clubs or 3♣︎ to transfer to diamonds. With 6-3-2-2, treat the hand as balanced and use the notrump raises.</li>
       <li><strong>No major to show:</strong> 7 or fewer, pass. 8–9: 2NT. 10–15: 3NT. 16–17: 4NT. 18–19: 6NT. 20–21: 5NT. 22+: 7NT.</li>
       <li>Click a level and a strain (or Pass). Keyboard: 1–7, then S, H, D, C or N; P to pass.</li>
-      <li><strong>Sets of 10 hands, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -670,7 +670,7 @@ function plusOne(text, el){
       return;
     }
     if (!dur){
-      els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -827,7 +827,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && (surv() ? !ok : attempted >= QN)){
+    if (!dur && (surv() ? !ok : attempted >= QN && !ok)){
       overAt = performance.now(); state = "finishing";
       render(false);
       setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
@@ -891,7 +891,7 @@ function plusOne(text, el){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
-    els.fRight.textContent = surv() ? streak() : correct + "/" + QN;
+    els.fRight.textContent = surv() ? streak() : correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });

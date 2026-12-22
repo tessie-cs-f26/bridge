@@ -274,7 +274,7 @@ footer p{margin:.25rem 0}
       <li>Partner’s range is what’s left minus declarer’s maximum, up to what’s left minus declarer’s minimum. If 20 HCP are left and declarer has 15–17, partner has 3–5.</li>
       <li>Type partner’s <strong>maximum</strong> HCP and press <span class="kbd">Enter</span>, then the <strong>minimum</strong>. Each one is worth 1 point.</li>
       <li>Stuck? Point at declarer’s range-showing notrump bid (the dotted one) to see the range it shows. On a phone, tap it.</li>
-      <li><strong>Sets of 5 deals, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 5 deals, no clock.</strong> If the last one is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -695,7 +695,7 @@ function plusOne(text, el){
 
   function setTimeDisplay(ms){
     if (!dur){
-      els.time.textContent = Math.min(attempted / 2 + 1, QN / 2) + "/" + QN / 2; els.tlbl.textContent = "deal";
+      els.time.textContent = attempted >= QN ? (attempted / 2 + 1) + "/" + QN / 2 + "+" : (attempted / 2 + 1) + "/" + QN / 2; els.tlbl.textContent = "deal";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -861,7 +861,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && attempted >= QN){
+    if (!dur && attempted >= QN && !ok){
       overAt = performance.now(); state = "finishing";
       render(false);
       setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
@@ -893,7 +893,7 @@ function plusOne(text, el){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });

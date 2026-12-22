@@ -272,7 +272,7 @@ footer p{margin:.25rem 0}
       <li><strong>Invitational (9–11 points, 5–6 spades, exactly 4 hearts):</strong> over 1♣︎, 2♥︎ with 5 spades, 2♠︎ with 6; over 1♦︎, 2♠︎ with either.</li>
       <li><strong>After opener’s 3♣︎ (asks you to describe):</strong> weak: 3 of a major with extra length; otherwise 3♦︎ with 4–6, 3NT with 6–8. Invitational: 3♥︎ or 3♠︎ with a good suit (2 of the top 3 or 3 of the top 5 honors); otherwise 3♦︎ with 9, or 10 with 3+ queens and jacks; 3NT with 10–11.</li>
       <li><strong>Opener’s rebids:</strong> 2♥︎, 2♠︎ and 3NT are to play; 3♥︎ and 3♠︎ are natural game invitations, except that after a 2♠︎ response 3♥︎ is to play (no room for both, and playing in hearts takes priority); 3♣︎ asks responder to describe; 3♦︎ is game forcing with 6+ cards in the minor opened; 2NT is a signoff in the minor or a slam try in a major.</li>
-      <li><strong>Sets of 10 questions, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 10 questions, no clock.</strong> If the 10th is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -732,7 +732,7 @@ var FlanGen = (function(){
 
   function setTimeDisplay(ms){
     if (!dur){
-      els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -921,7 +921,7 @@ var FlanGen = (function(){
       (cur.accept || [cur.answer]).forEach(function(k){ btns[k].classList.add("right"); });
       if (!ok) btns[i].classList.add("wrong");
     }
-    var last = !dur && attempted >= QN;
+    var last = !dur && attempted >= QN && !ok;
     if (last) overAt = performance.now(); // the race clock stops at the last answer
     lockTimer = setTimeout(function(){
       if (state !== "playing") return;
@@ -947,7 +947,7 @@ var FlanGen = (function(){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf); clearTimeout(lockTimer); clearInterval(revealTimer); locked = false;
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).slice(0, 12);

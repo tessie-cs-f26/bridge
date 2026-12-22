@@ -274,7 +274,7 @@ footer p{margin:.25rem 0}
       <li><strong>Over 2♦︎, 2♥︎ or 2♠︎, when your suit outranks theirs:</strong> 0–7: bid 2 of your major to play. 8–9: 2NT (partner bids 3♣︎), then 3 of your major to invite. 10+: 3 of your major directly, game forcing.</li>
       <li><strong>When your suit does not outrank theirs:</strong> not a game hand (0–9): 2NT (partner bids 3♣︎), then pass with clubs or bid 3 of your suit, to play. 10+: 3 of your suit directly, game forcing.</li>
       <li>“Their suit” is the suit East bid, even when the bid is artificial. Your hand always has exactly one 5+ card suit, and never the suit East bid.</li>
-      <li><strong>Sets of 10 questions, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 10 questions, no clock.</strong> If the 10th is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -692,7 +692,7 @@ var LebGen = (function(){
 
   function setTimeDisplay(ms){
     if (!dur){
-      els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -881,7 +881,7 @@ var LebGen = (function(){
       (cur.accept || [cur.answer]).forEach(function(k){ btns[k].classList.add("right"); });
       if (!ok) btns[i].classList.add("wrong");
     }
-    var last = !dur && attempted >= QN;
+    var last = !dur && attempted >= QN && !ok;
     if (last) overAt = performance.now(); // the race clock stops at the last answer
     lockTimer = setTimeout(function(){
       if (state !== "playing") return;
@@ -907,7 +907,7 @@ var LebGen = (function(){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf); clearTimeout(lockTimer); clearInterval(revealTimer); locked = false;
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).slice(0, 12);

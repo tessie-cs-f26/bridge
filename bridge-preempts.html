@@ -266,7 +266,7 @@ footer p{margin:.25rem 0}
       <li><strong>Length check:</strong> a 2-level preempt expects 6 cards, a 3-level 7, a 4-level 8. One card fewer is fine, two fewer is not, so lower the level until your suit is at most one card short (5 cards: 2-level at most; 6 cards: 3-level; 7 cards: 4-level).</li>
       <li>In 1st or 2nd seat, don’t preempt with 6-4 or 5-4 including a side 4-card major: pass. With 7-4, or in 3rd seat, it’s fine.</li>
       <li>If that’s below the 2-level, pass. 2♣ is the strong opening, so a hand that would preempt at 2♣ passes too.</li>
-      <li><strong>Sets of 10 hands, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -1052,7 +1052,7 @@ function plusOne(text, el){
 
   function setTimeDisplay(ms){
     if (!dur){
-      els.time.textContent = Math.min(attempted + 1, QN) + "/" + QN; els.tlbl.textContent = "question";
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
       els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
       return;
     }
@@ -1209,7 +1209,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && attempted >= QN){
+    if (!dur && attempted >= QN && !ok){
       // the race clock stops now; show the last answer for 2 seconds before the results
       overAt = performance.now(); state = "finishing";
       render(false);
@@ -1286,7 +1286,7 @@ function plusOne(text, el){
     state = "over"; overAt = overAt || performance.now();
     renderRecap();
     cancelAnimationFrame(raf);
-    els.fRight.textContent = correct + "/" + QN;
+    els.fRight.textContent = correct + "/" + attempted;
     els.fTried.textContent = tally();
     afterRound();
     var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });
