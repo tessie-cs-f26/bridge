@@ -267,8 +267,8 @@ footer p{margin:.25rem 0}
       <li><strong>Against a suit, “4th best” setting:</strong> 4th best from length.</li>
       <li><strong>Notrump, no high card (four or more cards):</strong> 2nd from weakness (the 7 from 9-7-5-3), and 4th best is also accepted. From 10-9-x-x, lead the 10.</li>
       <li>Against a suit contract you won’t see the A without the K, since you’d rarely lead away from an ace.</li>
-      <li><strong>Race to 10:</strong> 10 holdings; the most right answers wins, and ties go to the faster time.</li>
-      <li><strong>Survival:</strong> keep going until your first wrong lead. Your score is your streak of right answers in a row.</li>
+      <li><strong>Sets of 10 hands, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
       <li>Click a card, or type its rank (A, K, Q, J, T or 0 for the 10, 9 to 2).</li>
     </ul>
   </details>
@@ -332,12 +332,13 @@ footer p{margin:.25rem 0}
   </div>
 
   <footer>
-    <p>Click the card you’d lead. In timed rounds, each right answer is +1 point and each miss is −1. <span class="kbd">Esc</span> resets.</p>
+    <p>Click the card you’d lead. <span class="kbd">Esc</span> resets.</p>
   </footer>
 </div>
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
+<script src="quiz.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -758,6 +759,7 @@ function plusOne(text, el){
   function start(){
     if (RaceGuard.locked(!surv())) return;
     reset();
+    if (window.Quiz) Quiz.newSet();
     for (var i = 0; i < 3; i++) queue.push(draw());
     state = "playing";
     startedAt = performance.now(); endAt = startedAt + dur * 1000;
@@ -797,6 +799,7 @@ function plusOne(text, el){
     var cur = queue[0];
     var ok = checkAnswer(typed, cur);
     if (window.Sfx) Sfx.play(ok);
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
     RaceGuard.note(attempted, correct);
     attempted++;
     if (ok){ correct++; plusOne(); }
@@ -917,7 +920,7 @@ function plusOne(text, el){
     }
     if (k === " " || k === "Enter") {
       e.preventDefault();
-      if (state === "over" && performance.now() - overAt < 800) return;
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
       start();
     } else if (k === "Escape") {
       e.preventDefault(); reset();
@@ -925,6 +928,19 @@ function plusOne(text, el){
   });
 
   reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return leadStyle; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
 })();
 </script>
 <script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>

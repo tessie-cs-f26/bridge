@@ -98,7 +98,7 @@ footer a{color:inherit}
 <header class="stage">
   <span class="kicker">Bridge class</span>
   <h1>Bridge <span>Games</span></h1>
-  <p class="tag">Practice skills for the bridge table. Most games are a race to 10 against the class leaderboard.</p>
+  <p class="tag">Practice skills for the bridge table. Most games are sets of 10 with a class board of best streaks.</p>
 </header>
 
 <main class="app">
@@ -220,20 +220,20 @@ footer a{color:inherit}
   // ----- the current champion of each game (default setting) -----
   var URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
   var GAMES = {
-    "bridge-points.html": ["count-the-points", "time-support:10"],
+    "bridge-points.html": ["count-the-points", "streak-support:1"],
     "bridge-count13.html": ["count-13", "pts-all:10"],
-    "bridge-partner.html": ["partner-points", "time-all:10"],
-    "bridge-revflan.html": ["reverse-flannery", "time-random:10"],
-    "bridge-lebensohl.html": ["lebensohl", "time-any:10"],
-    "bridge-opening.html": ["opening-bids", "time-rebid:10"],
+    "bridge-partner.html": ["partner-points", "streak-all:1"],
+    "bridge-revflan.html": ["reverse-flannery", "streak-random:1"],
+    "bridge-lebensohl.html": ["lebensohl", "streak-any:1"],
+    "bridge-opening.html": ["opening-bids", "streak-rebid:1"],
     "suit-combos.html": ["suit-combos", "levels:7"],
-    "bridge-1nt.html": ["nt-responses", "time-all:10"],
-    "bridge-responses.html": ["suit-responses", "time-all:10"],
-    "bridge-preempts.html": ["preempts", "time-all:10"],
-    "bridge-top-winners.html": ["top-winners", "time-nt:10"],
-    "bridge-count-suits.html": ["count-suits", "time-nt:20"],
-    "bridge-defensive-bids.html": ["defensive-bids", "time-all:10"],
-    "bridge-leads.html": ["opening-leads", "time-tl:10"]
+    "bridge-1nt.html": ["nt-responses", "streak-all:1"],
+    "bridge-responses.html": ["suit-responses", "streak-all:1"],
+    "bridge-preempts.html": ["preempts", "streak-all:1"],
+    "bridge-top-winners.html": ["top-winners", "streak-nt:1"],
+    "bridge-count-suits.html": ["count-suits", "streak-nt:1"],
+    "bridge-defensive-bids.html": ["defensive-bids", "streak-all:1"],
+    "bridge-leads.html": ["opening-leads", "streak-tl:1"]
   };
   // the leader: the best score; if several tie, the one who got it most recently
   function leaderOf(top, race){
@@ -247,12 +247,12 @@ footer a{color:inherit}
     return best;
   }
   var LOCAL = {
-    "bridge-points.html": ["race", "bridgepoints:race:support", 10], "bridge-count13.html": ["score", "count13:best"],
-    "bridge-partner.html": ["race", "partnerpoints:race:all:sep", 10],
-    "bridge-revflan.html": ["race", "flannery:race:random", 10], "bridge-lebensohl.html": ["race", "lebensohl:race:any", 10],
-    "bridge-opening.html": ["race", "openingbids:race:rebid", 10], "suit-combos.html": ["level", "suitcombos3:conquered"],
-    "bridge-1nt.html": ["race", "ntresponses:race:all", 10], "bridge-responses.html": ["race", "suitresponses:race", 10],
-    "bridge-preempts.html": ["race", "preempts:race", 10], "bridge-defensive-bids.html": ["race", "defensivebids:race", 10], "bridge-top-winners.html": ["race", "topwinners:race", 10], "bridge-count-suits.html": ["race", "countsuits:race", 20], "bridge-leads.html": ["race", "openingleads:race:tl", 10]
+    "bridge-points.html": ["streak", "bq:count-the-points:support"], "bridge-count13.html": ["score", "count13:best"],
+    "bridge-partner.html": ["streak", "bq:partner-points:all"],
+    "bridge-revflan.html": ["streak", "bq:reverse-flannery:random"], "bridge-lebensohl.html": ["streak", "bq:lebensohl:any"],
+    "bridge-opening.html": ["streak", "bq:opening-bids:rebid"], "suit-combos.html": ["level", "suitcombos3:conquered"],
+    "bridge-1nt.html": ["streak", "bq:nt-responses:all"], "bridge-responses.html": ["streak", "bq:suit-responses:all"],
+    "bridge-preempts.html": ["streak", "bq:preempts:all"], "bridge-defensive-bids.html": ["streak", "bq:defensive-bids:all"], "bridge-top-winners.html": ["streak", "bq:top-winners:nt"], "bridge-count-suits.html": ["streak", "bq:count-suits:nt"], "bridge-leads.html": ["streak", "bq:opening-leads:tl"]
   };
   // ----- your personal best (saved on this device) to the right of each champ's score; hidden when you are the champ -----
   function pbNorm(n){ return String(n).toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); }
@@ -261,6 +261,7 @@ footer a{color:inherit}
   function pbTime(s){ s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   function pbText(spec){
     if (!spec) return "";
+    if (spec[0] === "streak"){ var q = null; try { q = JSON.parse(localStorage.getItem(spec[1]) || "null"); } catch(e){} return q && q.best ? q.best + " in a row" : ""; }
     if (spec[0] === "level"){ var lv = 0; try { lv = parseInt(localStorage.getItem(spec[1]), 10) || 0; } catch(e){} return lv ? "Level " + lv : ""; }
     var l = pbList(spec[1]).filter(function(r){ return r && typeof r.s === "number"; }), kind = spec[0];
     if (!l.length) return "";
@@ -329,7 +330,7 @@ footer a{color:inherit}
         if (!d || !d.ok || !d.top.length){ p.textContent = "🏆 No champion yet"; pbTail(p, spec); return; }
         var lvb = /^levels/.test(g[1]);
         var r = lvb ? d.top[0] : leaderOf(d.top, /^time-/.test(g[1])), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
-        var sc = lvb ? "Level " + r.score : race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
+        var sc = lvb ? "Level " + r.score : /^streak/.test(g[1]) ? r.score + " in a row" : race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
         p.innerHTML = "🏆 Champ: <b>" + esc(r.name) + "</b> · " + sc;
         pbTail(p, spec, r.name);
       }).catch(function(){ p.remove(); });

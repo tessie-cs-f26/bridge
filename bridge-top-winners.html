@@ -247,7 +247,8 @@ footer p{margin:.25rem 0}
       <li><strong>Top winners in a suit:</strong> count your side’s top cards in a row (the A, then the K, then the Q, and so on, with no gap), but never more than the length of the longer holding.</li>
       <li>Axx opposite Kxx: 2 (out of 3). Axxx opposite KQxxx: 3 (out of 5). KJxx opposite AQxx: 4 (out of 4). KQJ10x opposite xxx: 0, with no ace. AJ opposite KQ: 2, since the longer holding has only 2 cards. AKQJ10x opposite x: 5 (out of 6).</li>
       <li><strong>Exception:</strong> if your top cards are at least as many as the opponents’ cards in the suit, even the worst break is cleared and the whole suit runs, so count all of it. AKxxx opposite Qxxxx: the opponents have 3 cards and the A, K and Q take 3 rounds, so all 5 are winners.</li>
-      <li>Each round is a race of 10 deals: the most right answers wins, and ties go to the faster time.</li>
+      <li><strong>Sets of 10 deals, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
 
@@ -297,12 +298,13 @@ footer p{margin:.25rem 0}
   </div>
 
   <footer>
-    <p>Type the number of top winners and press <span class="kbd">Enter</span>. In timed rounds, each right answer is +1 point and each miss is −1. <span class="kbd">Esc</span> resets.</p>
+    <p>Type the number of top winners and press <span class="kbd">Enter</span>. <span class="kbd">Esc</span> resets.</p>
   </footer>
 </div>
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
+<script src="quiz.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -728,6 +730,7 @@ function plusOne(text, el){
   function start(){
     if (RaceGuard.locked(true)) return;
     reset();
+    if (window.Quiz) Quiz.newSet();
     for (var i = 0; i < 3; i++) queue.push(draw());
     state = "playing";
     startedAt = performance.now(); endAt = startedAt + dur * 1000;
@@ -775,6 +778,7 @@ function plusOne(text, el){
     }
     done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
     if (window.Sfx) Sfx.play(ok);
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
     if (!ok){
       var bd = els.board; bd.classList.remove("boardshake"); void bd.offsetWidth; bd.classList.add("boardshake");
       try { if (navigator.vibrate) navigator.vibrate(180); } catch(e){}
@@ -865,7 +869,7 @@ function plusOne(text, el){
     }
     if (k === " " || k === "Enter") {
       e.preventDefault();
-      if (state === "over" && performance.now() - overAt < 800) return;
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
       start();
     } else if (k === "Escape") {
       e.preventDefault(); reset();
@@ -873,6 +877,19 @@ function plusOne(text, el){
   });
 
   reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return mode; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
 })();
 </script>
 <script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>

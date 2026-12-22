@@ -274,7 +274,8 @@ footer p{margin:.25rem 0}
       <li>Partner’s range is what’s left minus declarer’s maximum, up to what’s left minus declarer’s minimum. If 20 HCP are left and declarer has 15–17, partner has 3–5.</li>
       <li>Type partner’s <strong>maximum</strong> HCP and press <span class="kbd">Enter</span>, then the <strong>minimum</strong>. Each one is worth 1 point.</li>
       <li>Stuck? Point at declarer’s range-showing notrump bid (the dotted one) to see the range it shows. On a phone, tap it.</li>
-      <li>Each round is 5 deals, a race to 10 points: the most points wins, and ties go to the faster time.</li>
+      <li><strong>Sets of 5 deals, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
 
@@ -328,6 +329,7 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
+<script src="quiz.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -796,6 +798,7 @@ function plusOne(text, el){
   function start(){
     if (RaceGuard.locked(true)) return;
     reset();
+    if (window.Quiz) Quiz.newSet();
     for (var i = 0; i < 3; i++) queue.push(draw());
     state = "playing";
     startedAt = performance.now(); endAt = startedAt + dur * 1000;
@@ -852,6 +855,7 @@ function plusOne(text, el){
     }
     done.push({q: cur.q, ans: cur.ans, given: given + (gain === 1 ? " (1 of 2)" : ""), ok: ok});
     if (window.Sfx) Sfx.play(ok);
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());
@@ -950,7 +954,7 @@ function plusOne(text, el){
     }
     if (k === " " || k === "Enter") {
       e.preventDefault();
-      if (state === "over" && performance.now() - overAt < 800) return;
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
       start();
     } else if (k === "Escape") {
       e.preventDefault(); reset();
@@ -958,6 +962,19 @@ function plusOne(text, el){
   });
 
   reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return mode; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
 })();
 </script>
 <script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>

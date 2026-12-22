@@ -1,0 +1,205 @@
+// Shared quiz layer for the bridge games: sets of 10 (no clock), this set's percentage, an all-time
+// percentage and streaks saved on this device, a review card after every miss (the hand, the right answer
+// and why, with a Next button), a way to flag an answer for the teacher, and a class board of best streaks.
+//
+// A game calls:
+//   Quiz.init({game, mode, sheet})   once (mode is a function that returns the current mode)
+//   Quiz.newSet()                    when a set starts
+//   Quiz.answered(ok, info)          after each answer; on a miss the review card opens.
+//                                    info: {q: problem HTML, given, ans (HTML, optional), why}
+//   Quiz.endSet(els)                 on the results screen
+//   Quiz.renderMine(box) / Quiz.startBoard(box)   on the start screen
+(function(){
+  var cfg = {game: "", mode: function(){ return "all"; }, sheet: "bridge"};
+  var set = {right: 0, total: 0};
+  var URL = function(){ return (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : ""; };
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function text(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
+  function key(){ return "bq:" + cfg.game + ":" + cfg.mode(); }
+  function setting(){ return "streak-" + String(cfg.mode()).toLowerCase().replace(/[^a-z0-9-]/g, "") + ":1"; }
+  function load(){ try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s.total === "number") return s; } catch(e){} return {right: 0, total: 0, streak: 0, best: 0, posted: 0}; }
+  function save(s){ try { localStorage.setItem(key(), JSON.stringify(s)); } catch(e){} }
+  function pct(r, t){ return t ? Math.round(100 * r / t) + "%" : "–"; }
+  function name(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
+  function device(){ try { return localStorage.getItem("tessie:device") || ""; } catch(e){ return ""; } }
+  function call(params){
+    var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(URL() + "?" + q).then(function(r){ return r.json(); });
+  }
+
+  // ----- styles -----
+  var css = document.createElement("style");
+  css.textContent =
+    ".qz-strip{display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem 1.1rem; margin:.7rem 0 0; font-size:.9rem; color:var(--muted)}" +
+    ".qz-strip b{color:var(--ink); font-weight:700}" +
+    ".qz-strip .hot{color:var(--good)}" +
+    ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px}" +
+    ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:calc(100vh - 24px); overflow:auto; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
+    ".qz-card h3{margin:0 0 .5rem; font-size:1.1rem; color:var(--bad,#c33)}" +
+    ".qz-prob{font-size:1.6rem; line-height:1.25; display:flex; flex-direction:column; align-items:center; gap:.3rem; margin:.2rem 0 .6rem}" +
+    ".qz-prob .hand{font-size:1em}" +
+    ".qz-ans{font-size:1.05rem; margin:.3rem 0; text-align:center}" +
+    ".qz-ans s{color:var(--bad,#c33)} .qz-ans .fix, .qz-ans .ok{color:var(--good,#185); font-weight:700; margin-left:.4em}" +
+    ".qz-why{font-size:.95rem; line-height:1.5; background:var(--field,#f6f6f6); border:1.5px solid var(--line,#ddd); border-radius:10px; padding:.6rem .75rem; margin:.6rem 0 0}" +
+    ".qz-acts{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between; margin-top:.9rem}" +
+    ".qz-next{font:inherit; font-weight:700; font-size:1.05rem; color:#fff; background:var(--rod,#36c); border:0; border-radius:999px; padding:.65rem 1.6rem; cursor:pointer}" +
+    ".qz-flag{font:inherit; font-size:.88rem; color:var(--muted,#666); background:none; border:1.5px solid var(--line,#ccc); border-radius:999px; padding:.4rem .9rem; cursor:pointer}" +
+    ".qz-flagbox{margin-top:.7rem; display:flex; flex-direction:column; gap:.45rem}" +
+    ".qz-flagbox textarea{font:inherit; font-size:.92rem; padding:.5rem .65rem; border:1.5px solid var(--line,#ccc); border-radius:10px; background:var(--field,#fff); color:var(--ink,#111); min-height:3.6em}" +
+    ".qz-flagbox .row2{display:flex; gap:.5rem; align-items:center}" +
+    ".qz-flagbox .msg{font-size:.85rem; color:var(--muted,#666)}" +
+    ".qz-hint{font-size:.8rem; color:var(--muted,#666)}" +
+    "@media (pointer:coarse){ .qz-hint{display:none} }" +
+    ".qz-sum{display:flex; flex-wrap:wrap; justify-content:center; gap:.5rem 1.4rem; margin:.6rem 0 0; font-size:1rem}" +
+    ".qz-sum span{display:flex; flex-direction:column; align-items:center}" +
+    ".qz-sum b{font-size:1.5rem}" +
+    ".qz-sum small{color:var(--muted)}" +
+    "#timefill{display:none}";
+  document.head.appendChild(css);
+
+  // ----- the stats strip under the counters -----
+  var strip = null;
+  function paint(){
+    if (!strip){
+      var st = document.querySelector(".stats"); if (!st) return;
+      strip = document.createElement("div"); strip.className = "qz-strip"; st.parentNode.insertBefore(strip, st.nextSibling);
+    }
+    var s = load();
+    strip.innerHTML = "<span>This set: <b>" + set.right + "/" + set.total + "</b> (" + pct(set.right, set.total) + ")</span>" +
+      "<span>All-time: <b>" + pct(s.right, s.total) + "</b> of " + s.total + "</span>" +
+      "<span>Streak: <b class=\"" + (s.streak && s.streak >= s.best ? "hot" : "") + "\">" + s.streak + "</b></span>" +
+      "<span>Best streak: <b>" + s.best + "</b></span>";
+  }
+
+  // ----- the review card after a miss -----
+  var open = null;
+  function close(){
+    if (!open) return;
+    var o = open; open = null;
+    o.back.remove();
+    window.removeEventListener("keydown", o.keys, true);
+    if (o.done) o.done();
+  }
+  function review(info){
+    var back = document.createElement("div"); back.className = "qz-back";
+    back.innerHTML = "<div class=\"qz-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Review\">" +
+      "<h3>Not quite</h3><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
+      "<div class=\"qz-ans\"></div>" + (info.why ? "<div class=\"qz-why\">" + info.why + "</div>" : "") +
+      "<div class=\"qz-acts\"><button type=\"button\" class=\"qz-flag\">⚑ Flag this answer</button>" +
+      "<span class=\"qz-hint\">Enter or Space for the next hand</span><button type=\"button\" class=\"qz-next\">Next →</button></div>" +
+      "<div class=\"qz-flagbox\" hidden><textarea maxlength=\"500\" placeholder=\"What looks wrong? (optional) Your teacher will check it.\"></textarea>" +
+      "<div class=\"row2\"><button type=\"button\" class=\"qz-next qz-send\" style=\"font-size:.9rem;padding:.45rem 1.1rem\">Send to teacher</button><span class=\"msg\"></span></div></div></div>";
+    document.body.appendChild(back);
+    var ansBox = back.querySelector(".qz-ans");
+    function fillAns(){
+      if (info.ans != null) ansBox.innerHTML = "Your answer: <s>" + info.given + "</s> · <span class=\"ok\">Right answer: " + info.ans + "</span>";
+      else {
+        // row games: copy the "your answer → right answer" line the game just drew
+        var a = document.querySelector(".row.done.fresh .a");
+        if (!a){ ansBox.innerHTML = ""; return; }
+        var g = a.querySelector("s"), fx = a.querySelector(".fix");
+        ansBox.innerHTML = g && fx ? "Your answer: <s>" + g.innerHTML + "</s> · <span class=\"ok\">Right answer: " + fx.innerHTML + "</span>" : "Your answer: " + a.innerHTML;
+      }
+    }
+    setTimeout(fillAns, 0);
+    var next = back.querySelector(".qz-next:not(.qz-send)"), flagBtn = back.querySelector(".qz-flag"), box = back.querySelector(".qz-flagbox");
+    next.addEventListener("click", close);
+    flagBtn.addEventListener("click", function(){ box.hidden = false; flagBtn.disabled = true; box.querySelector("textarea").focus(); });
+    back.querySelector(".qz-send").addEventListener("click", function(){
+      var send = this, msg = box.querySelector(".msg");
+      if (!URL()){ msg.textContent = "Flagging isn’t set up here."; return; }
+      send.disabled = true; msg.textContent = "Sending…";
+      call({action: "flag", game: cfg.game, mode: cfg.mode(), name: name(), device: device(),
+        problem: text(info.q).slice(0, 900), answer: text(ansBox.innerHTML).slice(0, 300), why: text(info.why).slice(0, 900),
+        note: box.querySelector("textarea").value.slice(0, 500)})
+        .then(function(d){ if (d && d.ok){ msg.textContent = "Sent. Thanks! Your teacher will take a look."; box.querySelector("textarea").disabled = true; } else { send.disabled = false; msg.textContent = (d && d.error) || "That didn’t send. Try again."; } })
+        .catch(function(){ send.disabled = false; msg.textContent = "Couldn’t reach the server. Try again."; });
+    });
+    function keys(e){
+      if (e.target && e.target.tagName === "TEXTAREA"){ if (e.key === "Escape"){ e.target.blur(); } e.stopPropagation(); return; }
+      e.stopImmediatePropagation(); e.preventDefault();
+      if (e.key === "Enter" || e.key === " " || e.key === "Escape") close();
+    }
+    window.addEventListener("keydown", keys, true);
+    open = {back: back, keys: keys, done: info.onNext};
+    setTimeout(function(){ next.focus({preventScroll: true}); }, 0);
+  }
+
+  // ----- results screen -----
+  function endSet(o){
+    var s = load();
+    if (o && o.best){
+      o.best.className = "";
+      o.best.innerHTML = "<div class=\"qz-sum\"><span><b>" + pct(set.right, set.total) + "</b><small>this set</small></span>" +
+        "<span><b>" + pct(s.right, s.total) + "</b><small>all-time (" + s.total + ")</small></span>" +
+        "<span><b>" + s.streak + "</b><small>current streak</small></span>" +
+        "<span><b>" + s.best + "</b><small>best streak</small></span></div>";
+    }
+    if (o && o.lbOver) o.lbOver.innerHTML = "";
+    if (o && o.title) o.title.textContent = set.right === set.total ? "Perfect set!" : "Set done!";
+    if (o && o.classBoard) classBoard(o.classBoard);
+  }
+  // the class board of best streaks; your best is posted automatically (with your saved name) when it improves
+  function list(top, me){
+    if (!top) return "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>";
+    if (!top.length) return "<p class=\"lb-note\">No class streaks yet.</p>";
+    return "<ol>" + top.slice(0, 5).map(function(r){
+      var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
+      return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + esc(r.name) + "</span><span class=\"lb-s\">" + r.score + " <small>in a row</small></span></li>";
+    }).join("") + "</ol>";
+  }
+  function meKey(){ return name().toLowerCase().replace(/\s+/g, " ").trim(); }
+  function classBoard(box){
+    if (!URL()){ box.hidden = true; return; }
+    box.hidden = false;
+    box.innerHTML = "<h3>Class best streaks</h3><div class=\"cb-msg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading…</p></div>";
+    var s = load(), msg = box.querySelector(".cb-msg"), lst = box.querySelector(".cb-list"), n = name().trim();
+    function top(){ return call({action: "top", sheet: cfg.sheet, game: cfg.game, setting: setting()}).then(function(d){ lst.innerHTML = list(d && d.ok ? d.top : null, meKey()); }, function(){ lst.innerHTML = list(null); }); }
+    if (s.best > (s.posted || 0) && n){
+      var b = Math.min(150, s.best);
+      call({action: "add", sheet: cfg.sheet, game: cfg.game, setting: setting(), name: n, score: b, right: b, wrong: 0})
+        .then(function(d){
+          if (d && d.ok){ s.posted = s.best; save(s); msg.className = "cb-msg okm"; msg.textContent = "New best streak posted as " + n + (d.rank > 0 ? ". You’re #" + d.rank + "." : "."); lst.innerHTML = list(d.top, meKey()); }
+          else { msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "Your streak couldn’t be posted."; top(); }
+        }, function(){ top(); });
+    } else {
+      if (s.best > (s.posted || 0) && !n){ msg.className = "cb-msg"; msg.textContent = "Save your name on the bridge games page to post your best streak."; }
+      top();
+    }
+  }
+  function startBoard(box){
+    if (!box) return;
+    if (!URL()){ box.hidden = true; return; }
+    call({action: "top", sheet: cfg.sheet, game: cfg.game, setting: setting()}).then(function(d){
+      if (!d || !d.ok || !d.top){ box.hidden = true; return; }
+      box.hidden = false; box.innerHTML = "<h3>Class best streaks</h3>" + list(d.top, meKey());
+    }, function(){ box.hidden = true; });
+  }
+  function renderMine(box){
+    if (!box) return;
+    var s = load();
+    box.innerHTML = s.total ? "<h3>Your stats on this device</h3><div class=\"qz-sum\"><span><b>" + pct(s.right, s.total) + "</b><small>right, all-time (" + s.total + ")</small></span><span><b>" + s.streak + "</b><small>current streak</small></span><span><b>" + s.best + "</b><small>best streak</small></span></div>"
+      : "<p class=\"lb-note\">Sets of 10. After a miss you’ll see the right answer and why. Your percentage and streaks are saved on this device.</p>";
+    paint();
+  }
+
+  window.Quiz = {
+    init: function(o){
+      cfg.game = o.game; if (o.mode) cfg.mode = o.mode; if (o.sheet) cfg.sheet = o.sheet;
+      // no more race or survival choice: every game is sets of 10
+      document.querySelectorAll('.seg-btns[data-setting="fmt"]').forEach(function(g){ var seg = g.closest(".seg"); if (seg) seg.hidden = true; });
+      paint();
+    },
+    newSet: function(){ set = {right: 0, total: 0}; paint(); },
+    answered: function(ok, info){
+      var s = load();
+      s.total++; set.total++;
+      if (ok){ s.right++; set.right++; s.streak++; if (s.streak > s.best) s.best = s.streak; }
+      else s.streak = 0;
+      save(s); paint();
+      if (!ok && info) review(info);
+    },
+    reviewing: function(){ return !!open; },
+    endSet: endSet, startBoard: startBoard, renderMine: renderMine, refresh: paint
+  };
+})();

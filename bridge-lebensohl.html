@@ -274,7 +274,8 @@ footer p{margin:.25rem 0}
       <li><strong>Over 2♦︎, 2♥︎ or 2♠︎, when your suit outranks theirs:</strong> 0–7: bid 2 of your major to play. 8–9: 2NT (partner bids 3♣︎), then 3 of your major to invite. 10+: 3 of your major directly, game forcing.</li>
       <li><strong>When your suit does not outrank theirs:</strong> not a game hand (0–9): 2NT (partner bids 3♣︎), then pass with clubs or bid 3 of your suit, to play. 10+: 3 of your suit directly, game forcing.</li>
       <li>“Their suit” is the suit East bid, even when the bid is artificial. Your hand always has exactly one 5+ card suit, and never the suit East bid.</li>
-      <li>Each round is a race of 10 questions: the most right answers wins, and ties go to the faster time.</li>
+      <li><strong>Sets of 10 questions, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
 
@@ -323,6 +324,7 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
+<script src="quiz.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -793,6 +795,7 @@ var LebGen = (function(){
   function start(){
     if (RaceGuard.locked(true)) return;
     reset();
+    if (window.Quiz) Quiz.newSet();
     state = "playing";
     cur = newProblem();
     startedAt = performance.now(); endAt = startedAt + dur * 1000;
@@ -867,6 +870,7 @@ var LebGen = (function(){
       m.n++; misses.set(cur.id, m);
     }
     updateScore();
+    if (window.Quiz) Quiz.answered(ok, {q: cur.bigH || cur.probH, given: cur.bid ? LebGen_bidH(i) : cur.optH[i], ans: cur.ansH, why: cur.steps});
     if (cur.bid){
       var msg = document.getElementById("bbmsg");
       msg.className = "bbmsg " + (ok ? "ok" : "no");
@@ -981,7 +985,7 @@ var LebGen = (function(){
     }
     if (k === " " || k === "Enter") {
       e.preventDefault();
-      if (state === "over" && performance.now() - overAt < 800) return;
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
       start();
     } else if (k === "Escape") {
       e.preventDefault(); reset();
@@ -989,6 +993,19 @@ var LebGen = (function(){
   });
 
   reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return level; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
 })();
 </script>
 <script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>

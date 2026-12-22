@@ -266,9 +266,9 @@ footer p{margin:.25rem 0}
       <li>Exception: with 6+ cards in a minor, a 5-card major, and fewer than 16 points, open 1 of the major.</li>
       <li><strong>Opening + rebid mode:</strong> after you open, partner responds at the 1-level: your shortest suit that can still be bid at the 1-level, or 1NT if there isn’t one (2♦︎ after 2♣︎); after 1♥︎, half the time partner bids 1NT instead. Then you pick your rebid. After 1♣︎ or 1♦︎ – 1NT (6–10, not forcing), pass with a balanced 12–14. After 1♥︎ or 1♠︎ and a semi-forcing 1NT, pass a balanced 12 or bad 13; otherwise bid 2 of your longer minor (clubs if equal). The same goes for 4-5-2-2 after 1♥︎: pass with 12 or a bad 13, else bid 2♣︎. With 18–19 balanced, raise to 2NT. Balanced: notrump by range (12–14 at the cheapest level, 18–19 with a jump; after 2♣︎, 22–23 bids 2NT, 24–26 3NT, 27–28 4NT). 6-3-2-2, 6-3-3-1 and 7-card suits: rebid the long suit. Jump with 5 or fewer losers (losing trick count, adding half a loser per queen and subtracting half per ace); with 5½ losers, or 16–18 HCP, the jump is optional; otherwise rebid it cheaply. With 4 or fewer losers, bid game in a major (3NT with a minor, never 4 of a minor) or make a self-splinter (a double jump in a new suit where you have a singleton or void); with 6-4 and 4 or fewer losers, jump shift into the 4-card suit instead (a 6-card minor may bid notrump in range). 5-4 and 5-5: show the second suit cheaply, or jump shift into the second suit with 18–20 HCP; a reverse needs 17+ points, otherwise repeat your first suit or bid notrump. 4-4-4-1: a new suit at the 1-level, else notrump in range, else your 4-card suit below the first at the 2-level. After 1♦︎ – 1NT with a singleton club, pass with 15 or fewer, raise to 2NT with 18–19, and reverse into 2♥︎ with 16–17 or 20–21. You get half a point for a right opening and half for a right rebid.</li>
       <li>Hands with exactly 10 HCP and a 6-card or longer suit are left out, since many players would preempt with them.</li>
-      <li>Each round is a race of 10 hands: the most right answers wins, and ties go to the faster time.</li>
+      <li><strong>Sets of 10 hands, no clock.</strong> After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
       <li>Click a level and a suit (or NT) in either order, or Pass. Keyboard: 1–7, then S, H, D, C, or N; P to pass.</li>
-      <li><strong>Survival:</strong> keep going until your first wrong bid. Your score is your streak of right answers in a row. Survival unlocks once you get 10 out of 10 in Race to 10.</li>
     </ul>
   </details>
 
@@ -331,12 +331,13 @@ footer p{margin:.25rem 0}
   </div>
 
   <footer>
-    <p>Pick a level and a strain, or Pass. In timed rounds, each right answer is +1 point and each miss is −1. <span class="kbd">Esc</span> resets.</p>
+    <p>Pick a level and a strain, or Pass. <span class="kbd">Esc</span> resets.</p>
   </footer>
 </div>
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
+<script src="quiz.js"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -981,6 +982,7 @@ function plusOne(text, el){
   function start(){
     if (RaceGuard.locked(!surv())) return;
     reset();
+    if (window.Quiz) Quiz.newSet();
     for (var i = 0; i < 3; i++) queue.push(draw());
     state = "playing";
     startedAt = performance.now(); endAt = startedAt + dur * 1000;
@@ -1037,6 +1039,7 @@ function plusOne(text, el){
     done.push({q: cur.q, ans: ansPair, given: given, ok: ok, half: pair && gain === 0.5, fx: pair ? (cur.rebidAcc.indexOf(typed) >= 0 ? "good" : "bad") : ""});
     roundLog.push(done[done.length - 1]);
     if (window.Sfx) Sfx.play((done[done.length - 1].fx || (ok ? "good" : "bad")) === "good");
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());
     typed = "";
@@ -1167,7 +1170,7 @@ function plusOne(text, el){
     }
     if (k === " " || k === "Enter") {
       e.preventDefault();
-      if (state === "over" && performance.now() - overAt < 800) return;
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
       start();
     } else if (k === "Escape") {
       e.preventDefault(); reset();
@@ -1176,6 +1179,19 @@ function plusOne(text, el){
 
   applySurvLock();
   reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return mode; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
 })();
 </script>
 <script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>
