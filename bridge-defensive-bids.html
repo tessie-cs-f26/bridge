@@ -264,7 +264,7 @@ footer p{margin:.25rem 0}
       <li><strong>2-level overcall</strong> (a suit that ranks below theirs): 5+ cards and opening strength (12 to 17 HCP), with a good suit (2 of the top 3 honors or 3 of the top 5) or 15 to 17 HCP.</li>
       <li><strong>1NT:</strong> a good 15 to 18 HCP, balanced (4-3-3-3, 4-4-3-2 or 5-3-3-2) or 4-4-4-1 with the singleton in a minor, and at least one stopper in their suit (A, Kx, Qxx or Jxxx). A good 15 has a 5-card suit or two tens.</li>
       <li><strong>1NT or double?</strong> When a hand fits both, a double stopper or better in their suit (AK, AQ, KQ, KJx, AJx) bids 1NT, and a single stopper (Ax, A10, Kx, Qxx) doubles. AJ doubleton can do either. With 4-3-3-3 shape, always prefer 1NT.</li>
-      <li><strong>Takeout double:</strong> HCP + shortness points in their suit (void 3, singleton 2, doubleton 1) is 13 or more, with at least 3 cards in each of the other three suits, and the hand doesn’t qualify for 1NT. In their suit, don’t count a singleton K, Q or J, or a doubleton Q or J without the A or K (Qx, Jx, QJ).</li>
+      <li><strong>Takeout double:</strong> HCP + shortness points in their suit (void 3, singleton 2, doubleton 1) is 13 or more, with at least 3 cards in each of the other three suits, and the hand doesn’t qualify for 1NT. In their suit, don’t count a singleton K, or any Q or J in a holding headed by the Q or J (Qxx, Jxxx, QJx): 4-3-3-3 with 13 HCP and Qxx in their suit counts only 11.</li>
       <li><strong>Power double:</strong> 18 HCP with a 5-card suit or that doesn’t fit 1NT, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 6 playing tricks (13 minus losers, so 7 losers or fewer), vulnerable or not. With 6-5 or longer, use Michaels whenever the hand is good enough to overcall, even with more losers.</li>
       <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 6 playing tricks not vulnerable, 7 vulnerable: 2NT forces partner to the 3-level. With 6-5 or longer, use 2NT whenever the hand is good enough to overcall, even with more losers.</li>
@@ -776,9 +776,10 @@ function plusOne(text, el){
     return h.indexOf(0) >= 0 || (h.indexOf(1) >= 0 && n >= 2) || (h.indexOf(2) >= 0 && n >= 3) || (h.indexOf(3) >= 0 && n >= 4);
   }
   // HCP in the opened suit that don't count for a takeout double: a singleton K (or Q or J), and a Q or J in a doubleton without the A or K
+  // HCP in their suit that don't count for a takeout double: a singleton K, and any holding headed by the Q or J
   function wasted(h){
     if (h.length === 1) return h[0] >= 1 && h[0] <= 3 ? suitHcp(h) : 0;
-    if (h.length === 2 && h[0] >= 2) return suitHcp(h);
+    if (h.length && h[0] >= 2) return suitHcp(h);
     return 0;
   }
   function shortPts(n){ return n === 0 ? 3 : n === 1 ? 2 : n === 2 ? 1 : 0; }
