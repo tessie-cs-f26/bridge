@@ -61,6 +61,9 @@ h1 span{color:var(--gold)}
   box-shadow:0 3px 0 var(--line);
 }
 .game.dev{opacity:.5; filter:grayscale(1)}
+/* someone in the class has hit the 50 streak cap on this game */
+.game.maxed{background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 32%, var(--field)), color-mix(in srgb, var(--gold) 12%, var(--field))); border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
+.game.maxed .champ b{color:inherit}
 .game.dev:hover{opacity:.75}
 .game:hover{border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
 .game:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
@@ -332,6 +335,7 @@ footer a{color:inherit}
         var r = lvb ? d.top[0] : leaderOf(d.top, /^time-/.test(g[1])), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
         var sc = lvb ? "Level " + r.score : /^streak/.test(g[1]) ? r.score + " in a row" : race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
         p.innerHTML = "🏆 Champ: <b>" + esc(r.name) + "</b> · " + sc;
+        if (/^streak/.test(g[1]) && r.score >= 50){ a.classList.add("maxed"); p.innerHTML += " 🌟 (the most a streak can be)"; }
         pbTail(p, spec, r.name);
       }).catch(function(){ p.remove(); });
   });
