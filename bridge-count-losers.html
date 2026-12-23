@@ -1,0 +1,987 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Count Your Losers</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf7; --ink:#1d2a5c; --muted:#6b7394; --line:#d9dcea; --field:#ffffff;
+  --unit:#e9b414; --rod:#3a6fd0; --good:#1f8456; --bad:#c9403a;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+    --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+  --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+  color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; min-height:100%;
+  background:var(--paper); color:var(--ink);
+  font-family:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric:tabular-nums;
+  line-height:1.45;
+}
+.app{max-width:40rem; margin:0 auto; padding:1.25rem 1.25rem 2rem}
+header{display:flex; align-items:center; gap:.85rem}
+header svg{flex:none; width:3.6rem; height:auto}
+h1{margin:0; font-size:2rem; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.sub{margin:.35rem 0 0; color:var(--muted); font-size:.95rem; max-width:34rem}
+
+.settings{display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; margin:1.25rem 0 1rem}
+.seg{display:flex; align-items:center; gap:.5rem}
+.seg-name{font-size:.85rem; color:var(--muted)}
+.seg-btns{display:inline-flex; border:1.5px solid var(--line); border-radius:999px; padding:2px; background:var(--field)}
+.seg-btns button{
+  font:inherit; font-size:.88rem; color:var(--ink); background:transparent; border:0;
+  padding:.35rem .8rem; border-radius:999px; cursor:pointer;
+}
+.seg-btns button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.seg-btns button:disabled{cursor:not-allowed; opacity:.55}
+button:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+
+.stats{display:flex; justify-content:space-between; align-items:flex-end; margin-top:.5rem}
+.stat{display:flex; flex-direction:column}
+.stat.right{align-items:flex-end}
+.big{font-size:2.4rem; font-weight:700; line-height:1}
+.of{color:var(--muted); font-weight:500}
+.lbl{font-size:.8rem; color:var(--muted)}
+.timebar{height:6px; background:var(--line); border-radius:3px; margin:.6rem 0 0; overflow:hidden}
+#timefill{height:100%; width:100%; background:var(--rod); transform-origin:left center}
+#timefill.low{background:var(--bad)}
+
+.stage{min-height:21rem; display:flex; flex-direction:column; justify-content:center; padding:1.25rem 0}
+[hidden]{display:none !important}
+
+.ready{text-align:center}
+.ready p{font-size:1.3rem; margin:0 0 1rem}
+.kbd{display:inline-block; border:1.5px solid var(--line); border-bottom-width:3px; border-radius:6px; padding:0 .4em; font-size:.9em; background:var(--field)}
+.primary{
+  font:inherit; font-weight:700; font-size:1.1rem; color:var(--paper); background:var(--rod);
+  border:0; border-radius:999px; padding:.7rem 1.6rem; cursor:pointer;
+}
+
+.board{display:flex; flex-direction:column; gap:.3rem}
+.row{display:grid; grid-template-columns:1fr 1fr; column-gap:.4em; align-items:baseline}
+.row .q{text-align:right; white-space:nowrap}
+.row .a{text-align:left; white-space:nowrap}
+.row.done{font-size:1.2rem; color:var(--muted)}
+.row.done.good .a{color:var(--good); font-weight:700}
+.row.done.bad .a s{color:var(--bad)}
+.row.done.bad .fix{color:var(--ink); font-weight:700; margin-left:.4em}
+.row.cur{font-size:clamp(2.4rem, 10vw, 3.4rem); font-weight:700; margin:.35rem 0; align-items:center}
+.hand{display:inline-flex; flex-direction:column; align-items:flex-start; gap:.15em; font-size:.62em; font-weight:600; text-align:left; background:var(--field); border:1.5px solid var(--line); border-radius:12px; padding:.45em .8em; letter-spacing:.04em}
+.hand .suit{white-space:nowrap}
+.hand .sym{display:inline-block; width:1.2em}
+.red{color:#d23b34}
+.org{color:#e07a10}
+.grn{color:#1f8a4c}
+.blk{color:var(--ink)}
+.split{font-size:.85em; font-weight:500; color:var(--muted)}
+.auction{display:flex; justify-content:center; font-size:.42em; font-weight:500; margin-top:.35em; border:1.5px solid var(--line); border-radius:10px; background:var(--field); padding:.3em .4em}
+.auction > div{display:flex; flex-direction:column; align-items:center; padding:0 .8em; min-width:4.5em}
+.auction > div > span{font-size:.75em; color:var(--muted)}
+.auction b{font-size:1.3em}
+.row.cur{display:flex !important; flex-direction:column; align-items:center; gap:.4rem}
+.row.cur .q{display:flex; flex-direction:column; align-items:center}
+.row.cur .a{text-align:center}
+.row.done{display:block; text-align:center; font-size:1rem; line-height:1.5}
+.row.done .q, .row.done .a{white-space:normal; margin:0 .2em}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .red{color:#ff7a73} :root:not([data-theme="light"]) .org{color:#ffa94d} :root:not([data-theme="light"]) .grn{color:#4cc48b} }
+.row.done .q span{font-weight:700}
+.row.next{display:none}
+.box{display:inline-block; min-width:2.1ch; border-bottom:.07em solid var(--rod); position:relative}
+.box::after{
+  content:""; display:inline-block; width:.06em; height:.8em; background:var(--ink);
+  margin-left:.04em; vertical-align:-.05em; animation:blink 1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+.row.next{font-size:1.35rem; color:var(--muted)}
+.row.next + .row.next{opacity:.5}
+.row.fresh.good{animation:popg .35s ease-out}
+.row.fresh.bad{animation:shake .35s ease-out}
+@keyframes popg{from{transform:translateY(.5rem); opacity:.2}to{transform:none; opacity:1}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.over{text-align:center}
+.over h2{margin:0; font-size:1.1rem; color:var(--muted); font-weight:500}
+.final{font-size:3.2rem; font-weight:700; margin:.2rem 0 0; line-height:1.1}
+.final small{display:block; font-size:1rem; font-weight:400; color:var(--muted)}
+#bestLine{margin:.6rem 0 0; font-size:1rem}
+#bestLine.new{color:var(--good); font-weight:700}
+.misses{margin:1.25rem auto 0; max-width:24rem; text-align:left}
+.misses h3{font-size:1rem; margin:0 0 .4rem; font-weight:500}
+.misses{max-width:30rem}
+.misses ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.5rem}
+.misses li{border:1.5px solid var(--line); border-radius:10px; padding:.45rem .75rem; background:var(--field)}
+.misses .mq{font-weight:500}
+.misses .mq b{color:var(--good)}
+.misses .mw{font-size:.86rem; color:var(--muted); margin-top:.1rem}
+details.rules{margin:.9rem 0 0; font-size:.92rem}
+details.rules summary{cursor:pointer; color:var(--rod); font-weight:500}
+details.rules ul{margin:.4rem 0 0; padding-left:1.3rem}
+details.rules li{margin:.2rem 0}
+.u{font-size:.45em; font-weight:500; color:var(--muted); margin-left:.4em}
+.misses li .n{color:var(--bad); font-size:.85em; margin-left:.3em}
+.clean{margin:1rem 0 0; color:var(--good)}
+.over .actions{margin-top:1.4rem}
+.over .hint{margin:.6rem 0 0; color:var(--muted); font-size:.88rem}
+
+.pad{display:none; grid-template-columns:repeat(3,1fr); gap:.5rem; max-width:20rem; margin:0 auto}
+.pad button{
+  font:inherit; font-size:1.5rem; font-weight:500; padding:.6rem 0; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer;
+  touch-action:manipulation;
+}
+.pad button:active{background:var(--line)}
+@media (pointer:coarse){ .pad.on{display:grid} }
+
+.fr{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; margin:0 .08em}
+.fr > span:first-child{border-bottom:.07em solid currentColor; padding:0 .12em .04em}
+.fr > span:last-child{padding:.04em .12em 0}
+.row.done .fr{font-size:.85em}
+.pad .enter{grid-column:1 / -1; background:var(--rod); color:var(--paper); border-color:var(--rod); font-size:1.15rem; font-weight:700}
+footer{margin-top:1.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:.8rem}
+footer p{margin:.25rem 0}
+
+.lb{margin:1.5rem auto 0; max-width:22rem; text-align:left}
+.lb h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.lb ol{margin:0; padding:0; list-style:none; counter-reset:r; border:1.5px solid var(--line); border-radius:12px; background:var(--field); overflow:hidden}
+.lb li{counter-increment:r; display:flex; gap:.6rem; align-items:baseline; padding:.35rem .8rem; border-top:1px solid var(--line)}
+.lb li:first-child{border-top:0}
+.lb li::before{content:counter(r); width:1.4rem; color:var(--muted); font-size:.85rem}
+.lb .lb-n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lb .lb-s{font-weight:700}
+.lb .lb-s small{font-weight:400; color:var(--muted)}
+.lb li.me{background:color-mix(in srgb, var(--rod) 18%, transparent); font-weight:700}
+.lb-note{color:var(--muted); font-size:.9rem; text-align:center; margin:0}
+.lb-clear{display:block; margin:.5rem auto 0; font:inherit; font-size:.8rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer}
+.save{margin:.9rem auto 0; max-width:22rem; text-align:left}
+.save label{display:block; font-size:.9rem; color:var(--muted); margin-bottom:.3rem}
+.save-row{display:flex; gap:.5rem}
+.save input{flex:1; min-width:0; font:inherit; font-size:1rem; padding:.55rem .9rem; border:1.5px solid var(--line); border-radius:999px; background:var(--field); color:var(--ink)}
+.save input:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
+.primary.small{font-size:.95rem; padding:.55rem 1.1rem}
+
+.home-link{display:inline-block; margin-left:.6rem; font:inherit; font-weight:700; font-size:1.1rem; color:var(--rod); background:transparent; border:2px solid var(--rod); border-radius:999px; padding:.6rem 1.4rem; text-decoration:none}
+.home-link:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.top-home{display:inline-block; font-size:.85rem; color:var(--muted); text-decoration:none; margin-bottom:.6rem}
+.top-home:hover{color:var(--rod)}
+
+.cb{margin-top:1.4rem}
+.cb .cb-note{font-size:.8rem; color:var(--muted); margin:.4rem 0 .7rem; text-align:center}
+.cb .cb-msg{font-size:.9rem; text-align:center; margin:.4rem 0 .6rem}
+.cb .cb-msg.err{color:var(--bad)}
+.cb .cb-msg.okm{color:var(--good); font-weight:700}
+
+@media (prefers-reduced-motion: reduce){
+  .box::after{animation:none}
+  .row.fresh.good,.row.fresh.bad{animation:none}
+}
+.cb-toggle{text-align:center; margin:.5rem 0 0}
+.cb-tbtn{font:inherit; font-size:.85rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer; padding:.2rem .4rem}
+.cb-tbtn:hover{color:inherit}
+.cb-start{margin:1rem auto 0; max-width:22rem}
+.cb-start h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.cb-start ol{margin:0; padding:0 0 0 1.8rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); text-align:left}
+.cb-start li{padding:.3rem .6rem .3rem .2rem; border-top:1px solid var(--line); display:flex; gap:.5rem; align-items:baseline}
+.cb-start li:first-child{border-top:0}
+.cb-start .n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cb-start .s{font-weight:700}
+.cb-start li.me{font-weight:700; color:var(--rod)}
+.recap{margin:1rem auto 0; max-width:34rem; text-align:left}
+.recap h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.recap-list{margin:0; padding:0 0 0 1.6rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field)}
+.recap-list li{padding:.35rem .6rem .35rem .2rem; border-top:1px solid var(--line); font-size:.92rem; line-height:1.4}
+.recap-list li:first-child{border-top:0}
+.rc-q{color:var(--muted)}
+.rc-ok{color:var(--good); font-weight:700}
+.rc-bad{color:var(--bad); font-weight:700}
+.rc-fix{color:var(--good); font-weight:700}
+.cb-who{font-size:.85rem; color:var(--muted); text-align:center; margin:.2rem 0 .4rem}
+.cb-who b{color:var(--ink)}
+.plus1{position:absolute; font-size:1.6rem; font-weight:700; line-height:1; color:var(--good, #1f8456); pointer-events:none; white-space:nowrap; animation:plusUp .9s ease-out forwards}
+@keyframes plusUp{0%{opacity:0; transform:translateY(.4rem) scale(.8)} 20%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-1.6rem) scale(1)}}
+@media (prefers-reduced-motion: reduce){ .plus1{animation:none} }
+.seat{display:flex; flex-direction:column; align-items:center; gap:.2em}
+.seat .who{font-size:.32em; font-weight:500; color:var(--muted)}
+.row.cur .q{gap:.35em}
+.row.cur .hand{font-size:.5em}
+.boardshake{animation:shake .4s ease-out}
+@media (prefers-reduced-motion: reduce){ .boardshake{animation:none} }
+.suit.lo{opacity:.35}
+.contract{font-size:.42em; font-weight:500; text-align:center}
+.askline{font-size:.42em; font-weight:600; text-align:center; margin-bottom:.2em}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="top-home" href="./" data-home>← All bridge games</a>
+  <header>
+    <svg viewBox="0 0 64 40" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/>
+      <text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif"><tspan fill="#ffffff">♠</tspan><tspan fill="#ffb3ae">♥︎</tspan><tspan fill="#ffc98a">♦︎</tspan><tspan fill="#9be3b8">♣</tspan></text>
+    </svg>
+    <div>
+      <h1>Count Your Losers</h1>
+      <p class="sub">You’re declarer in a suit contract and dummy is down. How many losers do you expect in each suit?</p>
+    </div>
+  </header>
+
+  <details class="rules">
+    <summary>How to play</summary>
+    <ul>
+      <li>For each deal, you’re asked about one suit at a time: spades, hearts, diamonds, then clubs. Declarer always holds the long trumps (either hand with a 4-4 fit).</li>
+      <li><strong>Count from declarer’s hand.</strong> Each card you hold in the suit is a possible loser. Take one away for each trick your side’s high cards should win, in either hand.</li>
+      <li><strong>Dummy’s extra cards don’t add losers:</strong> xxx in dummy opposite your singleton is 1 loser. A void in your hand is 0.</li>
+      <li><strong>Don’t count ruffs in dummy:</strong> a singleton in dummy opposite your xxx is still 3 losers.</li>
+      <li><strong>When it depends on a finesse or a break, either number is right.</strong> Type one of them. Dummy’s AQ opposite xx is 0 or 1; Kx opposite xx is 1 or 2; AKxx opposite Qxxx is 0 or 1.</li>
+      <li><strong>When three counts are possible, give the most likely one.</strong> KJx opposite xxx could be 1, 2 or 3, so expect 2.</li>
+      <li>Sure things have one answer: AKx opposite xx is 0, Ax opposite Kx is 0, Axx opposite xxx is 2, QJx opposite xxx is 2.</li>
+      <li><strong>Sets of 12 questions (3 deals), no clock.</strong> If the last one is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
+    </ul>
+  </details>
+
+  <div class="settings"></div>
+
+  <div class="stats">
+    <div class="stat"><span class="big" id="time">60</span><span class="lbl" id="tlbl">seconds left</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">points</span></div>
+  </div>
+  <div class="timebar"><div id="timefill"></div></div>
+
+  <main class="stage">
+    <section class="ready" id="readyView">
+      <p>Press <span class="kbd">Space</span> or <span class="kbd">Enter</span> to start</p>
+      <button type="button" class="primary" id="startBtn">Start</button>
+      <div class="cb-start" id="cbStart" hidden></div>
+      <div class="lb" id="lbReady"></div>
+    </section>
+
+    <section id="playView" hidden>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="over" id="overView" hidden>
+      <h2 id="overTitle">Time’s up</h2>
+      <p class="final"><span id="fRight">0</span><small><span id="fTried"></span></small></p>
+      <p id="bestLine"></p>
+      <div class="lb cb" id="classBoard" hidden></div>
+      <div class="recap" id="recap"></div>
+      <div class="lb" id="lbOver"></div>
+      <div class="misses" id="missWrap" hidden>
+        <h3>Hands to review</h3>
+        <ul id="missList"></ul>
+      </div>
+      <p class="clean" id="cleanLine" hidden>No misses this round.</p>
+      <div class="actions"><button type="button" class="primary" id="againBtn">Play again</button><a class="home-link" href="./" data-home>All bridge games</a></div>
+      <p class="hint">or press <span class="kbd">Space</span>. Press <span class="kbd">Esc</span> to reset.</p>
+    </section>
+  </main>
+
+  <div class="pad" id="pad" aria-label="Number pad">
+    <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+    <button type="button" data-d="" disabled aria-hidden="true"></button><button type="button" data-d="0">0</button><button type="button" data-d="back" aria-label="Delete">⌫</button>
+    <button type="button" class="enter" data-d="enter">Enter</button>
+  </div>
+
+  <footer>
+    <p>Type the number of losers in the suit and press <span class="kbd">Enter</span>. <span class="kbd">Esc</span> resets.</p>
+  </footer>
+</div>
+
+<script src="scores-config.js"></script>
+<script src="sfx.js"></script>
+<script src="quiz.js"></script>
+<script>
+// a "+1" that floats up beside the score when an answer is right
+function plusOne(text, el){
+  el = el || document.getElementById("right");
+  if (!el) return;
+  var par = el.parentNode;
+  if (getComputedStyle(par).position === "static") par.style.position = "relative";
+  var f = document.createElement("span");
+  f.className = "plus1"; f.textContent = text || "+1";
+  par.appendChild(f);
+  // put it to the left of the score, unless the score sits at the left edge of the screen
+  var left = el.getBoundingClientRect().left > f.offsetWidth + 12 ? el.offsetLeft - f.offsetWidth - 6 : el.offsetLeft + el.offsetWidth + 6;
+  f.style.left = left + "px"; f.style.top = (el.offsetTop - 4) + "px";
+  setTimeout(function(){ f.remove(); }, 900);
+}
+(function(){
+  // Problem generator: deal 13 random cards. In "points" mode, count HCP + length points.
+  var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
+  var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
+  var HCP = {A:4, K:3, Q:2, J:1};
+  var NAMES = {A:"ace", K:"king", Q:"queen", J:"jack"};
+  var SHORT = {0:["void",5], 1:["singleton",3], 2:["doubleton",1]};
+  function deal(){
+    var cards = [];
+    for (var su = 0; su < 4; su++) for (var r = 0; r < 13; r++) cards.push([su, r]);
+    for (var i = cards.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = cards[i]; cards[i] = cards[j]; cards[j] = t; }
+    var hand = [[], [], [], []];
+    cards.slice(0, 13).forEach(function(c){ hand[c[0]].push(c[1]); });
+    hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
+    return hand;
+  }
+  function dealTwo(){
+    var cards = [];
+    for (var su = 0; su < 4; su++) for (var r = 0; r < 13; r++) cards.push([su, r]);
+    for (var i = cards.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = cards[i]; cards[i] = cards[j]; cards[j] = t; }
+    var N = [[], [], [], []], S = [[], [], [], []];
+    cards.slice(0, 13).forEach(function(c){ N[c[0]].push(c[1]); });
+    cards.slice(13, 26).forEach(function(c){ S[c[0]].push(c[1]); });
+    [N, S].forEach(function(h){ h.forEach(function(x){ x.sort(function(a, b){ return a - b; }); }); });
+    return [N, S];
+  }
+  function hcpOf(h){ var n = 0; h.forEach(function(x){ x.forEach(function(r){ n += HCP[RANKS[r]] || 0; }); }); return n; }
+  function handHTML(h, who, hi){
+    var big = "";
+    h.forEach(function(x, su){
+      var ranks = x.map(function(r){ return RANKS[r]; });
+      big += "<div class=\"suit " + SUITS[su][2] + (su === hi ? " hi" : " lo") + "\"><span class=\"sym\">" + SUITS[su][0] + "</span>" + (ranks.length ? ranks.join(" ") : "—") + "</div>";
+    });
+    return "<div class=\"seat\"><div class=\"who\">" + who + "</div><div class=\"hand\">" + big + "</div></div>";
+  }
+  function holding(x){ return x.length ? x.map(function(r){ return RANKS[r]; }).join("") : "—"; }
+  // ----- expected losers in one suit: dummy holds N, declarer (the long trump hand) holds S; ranks 0 = A ... 12 = 2 -----
+  // Losers = tricks the defenders win while declarer follows with each of his cards in the suit. Dummy's extra length never
+  // adds losers, and ruffs in dummy are not counted. Every split of the defenders' cards is tried and weighted by its chance.
+  function choose(n, x){ if (x < 0 || x > n) return 0; var v = 1; for (var i = 0; i < x; i++) v = v * (n - i) / (i + 1); return v; }
+  var solveMemo = {}, solveSize = 0;
+  function fewest(h, r){ // h: four strings of hands [dummy, East, declarer, West], one character per card, high to low
+    if (!r) return 0;
+    // squeeze the ranks together so equal positions share an answer
+    var all = (h[0] + h[1] + h[2] + h[3]).split("").sort(), map = {};
+    all.forEach(function(c, i){ map[c] = String.fromCharCode(97 + i); });
+    h = h.map(function(x){ return x.split("").map(function(c){ return map[c]; }).join(""); });
+    var k = h.join("|") + "|" + r;
+    if (k in solveMemo) return solveMemo[k];
+    var v = 99;
+    [0, 2].forEach(function(lead){ if (h[lead].length && v > 0) v = Math.min(v, trick(h, lead, 0, "", -1, r, v)); });
+    if (solveSize++ > 60000){ solveMemo = {}; solveSize = 0; }
+    return solveMemo[k] = v;
+  }
+  function trick(h, seat, n, top, topSeat, r){
+    if (n === 4) return (topSeat % 2 ? 1 : 0) + fewest(h, r - 1);
+    var next = (seat + 1) % 4, mine = h[seat], us = seat % 2 === 0;
+    if (!mine.length) return trick(h, next, n + 1, top, topSeat, r);
+    var others = h.map(function(x, i){ return i === seat ? "" : x; }).join("") + top, best = us ? 99 : -1;
+    for (var c = 0; c < mine.length; c++){
+      // touching cards are equal: only try the lowest of a run
+      if (c + 1 < mine.length){ var hi = mine[c], lo = mine[c + 1], gap = false; for (var i = 0; i < others.length; i++) if (others[i] > hi && others[i] < lo) gap = true; if (!gap) continue; }
+      var nh = h.slice(); nh[seat] = mine.slice(0, c) + mine.slice(c + 1);
+      var win = !top || mine[c] < top;
+      var v = trick(nh, next, n + 1, win ? mine[c] : top, win ? seat : topSeat, r);
+      if (us ? v < best : v > best) best = v;
+    }
+    return best;
+  }
+  function lossDist(N, S){
+    var dist = {}; if (!S.length) return {0: 1};
+    var ours = N.concat(S), k = 13 - ours.length, groups = [], cur = null;
+    for (var r = 0; r < 13; r++){ if (ours.indexOf(r) >= 0){ cur = null; continue; } if (!cur){ cur = []; groups.push(cur); } cur.push(r); }
+    function str(a){ return a.slice().sort(function(x, y){ return x - y; }).map(function(q){ return String.fromCharCode(97 + q); }).join(""); }
+    var n = str(N), s = str(S);
+    (function rec(g, W, E, ways){
+      if (g === groups.length){
+        var p = ways * choose(26 - k, 13 - W.length) / choose(26, 13);
+        if (p){ var l = fewest([n, str(E), s, str(W)], S.length); dist[l] = (dist[l] || 0) + p; }
+        return;
+      }
+      for (var j = 0; j <= groups[g].length; j++) rec(g + 1, W.concat(groups[g].slice(0, j)), E.concat(groups[g].slice(j)), ways * choose(groups[g].length, j));
+    })(0, [], [], 1);
+    return dist;
+  }
+  // loser counts that count as right: every count with at least a 1 in 5 chance
+  function suitLosers(N, S){
+    var dist = lossDist(N, S), ok = [], best = 0, i;
+    for (i in dist){ if (dist[i] > (dist[best] || 0)) best = +i; if (dist[i] >= 0.2) ok.push(+i); }
+    if (!ok.length) ok = [best];
+    ok.sort(function(a, b){ return a - b; });
+    // three real possibilities (KJx opposite xxx is 1, 2 or 3): only the expected, most likely count is right
+    var note = "", span = ok;
+    if (ok.length > 2){ ok = [best]; note = "wide"; }
+    function has(h, q){ return h.indexOf(q) >= 0; }
+    var all = N.concat(S);
+    // Q-J together facing small cards: normally the A and K are the only losers
+    if (ok.length > 1 && !has(all, 0) && !has(all, 1) && ((has(N, 2) && has(N, 3)) || (has(S, 2) && has(S, 3))) && ok[0] === 2){ ok = [2]; note = "qj"; }
+    // two-way finesse for the Q (KJx opposite A10x): perfect play always finds it, a real declarer has to guess
+    var jh = has(N, 3) ? N : S, th = jh === N ? S : N;
+    if (ok.length === 1 && ok[0] === 0 && has(all, 0) && has(all, 1) && has(all, 3) && !has(all, 2) && has(th, 4) && (has(jh, 0) || has(jh, 1)) && (has(th, 0) || has(th, 1)) && Math.min(N.length, S.length) >= 3 && all.length <= 9){ ok = [0, 1]; note = "guess"; }
+    return {ok: ok, dist: dist, note: note, span: span};
+  }
+
+  // one deal gives four questions in a row: spades, hearts, diamonds, clubs
+  var pending = [];
+  var SUIT_WORD = ["spade", "heart", "diamond", "club"];
+  // trumps: the longer major with 8+ cards, else the longer minor with 8+; -1 when there is no 8-card fit
+  function pickTrump(N, S){
+    var len = [0, 1, 2, 3].map(function(su){ return N[su].length + S[su].length; });
+    if (len[0] >= 8 || len[1] >= 8) return len[0] >= len[1] ? 0 : 1;
+    if (len[2] >= 8 || len[3] >= 8) return len[2] >= len[3] ? 2 : 3;
+    return -1;
+  }
+  function contractLevel(pts, tr){
+    if (pts >= 33) return 6;
+    if (tr <= 1) return pts >= 25 ? 4 : pts >= 23 ? 3 : 2;
+    return pts >= 28 ? 5 : pts >= 23 ? 4 : 3;
+  }
+  function plural(n){ return n + (n === 1 ? " loser" : " losers"); }
+  function explain(sym, N, S, r){
+    var t = sym + " " + holding(N) + " in dummy opposite " + holding(S) + ": ", n = S.length, top = r.ok[r.ok.length - 1];
+    if (!n) return t + "you’re void, so 0 losers.";
+    if (r.note === "qj") return t + "the A and K beat you, then your side’s Q-J is worth a trick: 2 losers.";
+    if (r.note === "guess") return t + "you can finesse either opponent for the Q, so it’s a guess: 0 or 1 loser.";
+    if (r.note === "wide") return t + "anywhere from " + r.span[0] + " to " + plural(r.span[r.span.length - 1]) + " (" + r.span.map(function(k){ return k + ": about " + Math.round(r.dist[k] * 100) + "%"; }).join(", ") + "). Expect " + plural(top) + ", the most likely.";
+    var have = "you have " + n + (n === 1 ? " card" : " cards");
+    if (r.ok.length === 1){
+      var won = n - top;
+      return t + have + (won > 0 ? ", and your side should win " + won + (won === 1 ? " trick" : " tricks") + " with them, so " : " and no trick coming, so ") + plural(top) + ".";
+    }
+    return t + have + ". It depends on where the missing cards are: " + r.ok.map(function(k){ return plural(k) + " about " + Math.round(r.dist[k] * 100) + "% of the time"; }).join(", ") + ". Either count is right.";
+  }
+  function makeProblem(){
+    if (!pending.length){
+      var N, S, tr, pts;
+      for (;;){
+        var d = dealTwo(); N = d[0]; S = d[1];
+        pts = hcpOf(N) + hcpOf(S);
+        if (pts < 20) continue;
+        tr = pickTrump(N, S);
+        if (tr < 0) continue;
+        // declarer (South) holds the long trumps; with equal length, whichever hand was dealt there
+        if (N[tr].length > S[tr].length){ var t = N; N = S; S = t; }
+        break;
+      }
+      var id = Math.random().toString(36).slice(2, 8);
+      var contract = contractLevel(pts, tr) + "<span class=\"" + SUITS[tr][2] + "\">" + SUITS[tr][0] + "</span>";
+      for (var su = 0; su < 4; su++){
+        var r = suitLosers(N[su], S[su]), sym = "<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>";
+        pending.push({q: contract + ": " + sym + " " + holding(N[su]) + " / " + holding(S[su]) + " →",
+          big: "<div class=\"contract\">Contract: <b>" + contract + "</b> by South</div><div class=\"askline\">How many " + sym + " " + SUIT_WORD[su] + " losers?</div>" + handHTML(N, "Dummy (North)", su) + handHTML(S, "Declarer (South)", su),
+          ans: r.ok.join(" or "), acc: r.ok, val: r.ok[0], key: id + su, why: explain(sym, N[su], S[su], r)});
+      }
+    }
+    return pending.shift();
+  }
+  function allowChar(c, t){ return /[0-9]/.test(c) && t.length < 2; }
+  function inputReady(t){ return /^[0-9]+$/.test(t); }
+  function checkAnswer(t, cur){ return cur.acc.indexOf(parseInt(t, 10)) >= 0; }
+  var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
+  var MODE_NAMES = {suit:"Losers"};
+
+  var mode = "suit", dur = 0, state = "ready";
+  var deck = [], queue = [], done = [], typed = "", correct = 0, attempted = 0;
+  var misses = new Map(), endAt = 0, raf = 0, overAt = 0;
+  var roundLog = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    time:$("time"), right:$("right"), tried:$("tried"), fill:$("timefill"),
+    ready:$("readyView"), play:$("playView"), over:$("overView"), board:$("board"),
+    fRight:$("fRight"), fTried:$("fTried"), best:$("bestLine"),
+    tlbl:$("tlbl"), lbReady:$("lbReady"), lbOver:$("lbOver"), classBoard:$("classBoard"),
+    missWrap:$("missWrap"), missList:$("missList"), clean:$("cleanLine"), pad:$("pad")
+  };
+
+  function shuffle(arr){
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+  function draw(){
+    if (!deck.length){
+      if (false){
+        // each set of 10 hands has 5 to 7 fits, in random order
+        var fits = 5 + Math.floor(Math.random() * 3);
+        deck = [];
+        for (var di = 0; di < 10; di++) deck.push(di < fits);
+        deck = shuffle(deck);
+      } else deck = [0, 0, 0, 0, 0];
+    }
+    var last = queue.length ? queue[queue.length - 1].q : "", p;
+    do { p = makeProblem(deck[deck.length - 1]); } while (p.q === last);
+    deck.pop();
+    return p;
+  }
+
+  var QN = 12, startedAt = 0;
+  function lbKey(){ return "countlosers:race"; }
+  function lbLabel(){ return MODE_NAMES[mode] + ", race to 10"; }
+  function score(){ return dur ? 2 * correct - attempted : correct; }
+  // Race scoring: the most right answers wins; ties go to the faster time.
+  function raceSecs(){ return Math.max(1, Math.round(((overAt || performance.now()) - startedAt) / 1000)); }
+  function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+  function fmtScore(n){ return n < 0 ? "−" + (-n) : String(n); }
+  function tally(){ return correct + " right · " + (attempted - correct) + " wrong"; }
+  function lbEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function lbGet(){ try { var a = JSON.parse(localStorage.getItem(lbKey()) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function lbSet(a){ try { localStorage.setItem(lbKey(), JSON.stringify(a)); return true; } catch(e){ return false; } }
+  function lbCmp(x, y){ return ((y.c || 0) - (x.c || 0)) || (x.s - y.s) || (x.t - y.t); }
+  function lbQualifies(s, a){
+    var l = lbGet();
+    return l.length < 10 || lbCmp({s: s, c: correct, t: Date.now()}, l[l.length - 1]) < 0;
+  }
+  function lbDate(t){ try { return new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric"}); } catch(e){ return ""; } }
+  // ----- Class leaderboard on the start screen -----
+  var startReq = 0;
+  function startBoard(){
+    var box = document.getElementById("cbStart");
+    if (!box) return;
+    var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+    var setting = "time-" + mode + ":" + QN;
+    if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
+    var my = ++startReq, race = /^time-/.test(setting), me = "";
+    try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
+    var q = "action=top&sheet=bridge&game=" + encodeURIComponent(GAME_ID) + "&setting=" + encodeURIComponent(setting);
+    fetch(url + "?" + q).then(function(r){ return r.json(); }).then(function(d){
+      if (my !== startReq) return;
+      if (!d || !d.ok){ box.hidden = true; return; }
+      box.hidden = false;
+      if (!d.top.length){ box.innerHTML = "<h3>Class top 5</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
+      box.innerHTML = "<h3>Class top 5</h3><ol>" + d.top.slice(0, 5).map(function(r){
+        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
+        var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
+        return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
+      }).join("") + "</ol>";
+    }).catch(function(){ box.hidden = true; });
+  }
+  function renderLB(box, hi){
+    if (box === els.lbReady) startBoard();
+    var l = lbGet();
+    var h = "<h3>Your best scores · " + lbEsc(lbLabel()) + "</h3>";
+    if (!l.length) h += "<p class=\"lb-note\">No scores yet. Play a round to set one.</p>";
+    else {
+      h += "<ol>" + l.map(function(r, i){
+        return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbDate(r.t) + "</span><span class=\"lb-s\">" + (r.c || 0) + "/" + QN + " <small>in " + fmtTime(r.s) + "</small></span></li>";
+      }).join("") + "</ol>" + "<button type=\"button\" class=\"lb-clear\">Clear my scores</button>";
+    }
+    box.innerHTML = h;
+    var c = box.querySelector(".lb-clear");
+    if (c) c.addEventListener("click", function(){
+      if (c.getAttribute("data-armed")){ lbSet([]); renderLB(els.lbReady, -1); renderLB(els.lbOver, -1); }
+      else { c.setAttribute("data-armed", "1"); c.textContent = "Click again to clear"; }
+    });
+  }
+  // ----- Class leaderboard (shared online, via a Google Sheet) -----
+  // The web address comes from scores-config.js in the same folder. Without it, only personal bests are shown.
+  var GAME_ID = "count-losers";
+  var SCORE_URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+  function cbName(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
+  function cbSaveName(n){ try { localStorage.setItem("trivia:name", n); } catch(e){} }
+  function cbCall(params){
+    var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(SCORE_URL + "?" + q).then(function(r){ return r.json(); });
+  }
+  // After posting: show who it was posted as, with a way to change the saved name for the next round
+  // After posting: "Posted as X · Change name". Changing the name renames the score that was just posted
+  // (for when a student plays on a computer that has someone else's name saved), and is used for later rounds too.
+  function nameChanger(msg, name, posted, onRenamed){
+    var wrap = document.createElement("div"); wrap.className = "cb-who";
+    wrap.innerHTML = "Posted as <b></b> · <button type=\"button\" class=\"cb-tbtn\">Change name</button>";
+    wrap.querySelector("b").textContent = name;
+    msg.parentNode.insertBefore(wrap, msg.nextSibling);
+    wrap.querySelector("button").addEventListener("click", function(){
+      wrap.innerHTML = "<div class=\"save-row\"><input type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\">Save</button></div><p class=\"cb-note\"></p>";
+      var inp = wrap.querySelector("input"), b = wrap.querySelector("button"), note = wrap.querySelector(".cb-note");
+      inp.value = name; inp.focus(); inp.select();
+      function remember(n){ try { if (n) localStorage.setItem("trivia:name", n); else localStorage.removeItem("trivia:name"); } catch(e){} }
+      function save(){
+        var n = inp.value.trim().slice(0, 15);
+        var canRename = n && n !== name && posted && posted.posted && posted.key;
+        if (!canRename){
+          remember(n);
+          wrap.innerHTML = n ? "Next round will post as <b></b>." : "Name cleared. You’ll be asked for a name next time.";
+          if (n) wrap.querySelector("b").textContent = n;
+          return;
+        }
+        b.disabled = true; inp.disabled = true; note.textContent = "Changing the name…";
+        cbCall({action: "rename", sheet: posted.sheet || "", id: posted.posted, key: posted.key, name: n})
+          .then(function(d){
+            if (!d || !d.ok){ b.disabled = false; inp.disabled = false; note.textContent = (d && d.error) || "That didn’t work. Try again."; return; }
+            remember(n);
+            wrap.remove();
+            msg.textContent = d.rank > 0 ? "Changed to " + n + ". You’re #" + d.rank + " in the class." : "Changed to " + n + ".";
+            nameChanger(msg, n, d, onRenamed);
+            if (onRenamed) onRenamed(d);
+          })
+          .catch(function(){ b.disabled = false; inp.disabled = false; note.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+      }
+      b.addEventListener("click", save);
+      inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); save(); } });
+    });
+  }
+  function classBoard(){
+    var box = els.classBoard;
+    if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    var setting = "time-" + mode + ":" + QN, round = {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
+    box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
+      (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
+        "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
+      "<div class=\"cb-msg\" id=\"cbMsg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading the class list…</p></div>";
+    var list = box.querySelector(".cb-list"), msg = box.querySelector("#cbMsg");
+    // Teacher scores are hidden by default; a button below the list shows them.
+    var cbData = null, cbMine = null, cbAll = false;
+    function cbRender(){
+      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top).slice(0, 5) : null, cbMine); // show the top 5
+      if (cbData && cbData.teachers > 0){
+        var p = document.createElement("p"); p.className = "cb-toggle";
+        p.innerHTML = "<button type=\"button\" class=\"cb-tbtn\">" + (cbAll ? "Hide teacher scores" : "Show teacher scores") + "</button>";
+        list.appendChild(p);
+        p.firstChild.addEventListener("click", function(){ cbAll = !cbAll; cbRender(); });
+      }
+    }
+    function show(top, myId){
+      if (!top){ list.innerHTML = "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>"; return; }
+      if (!top.length){ list.innerHTML = "<p class=\"lb-note\">No class scores yet. Post yours to be first!</p>"; return; }
+      list.innerHTML = "<ol>" + top.map(function(r){
+        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small></span></li>";
+      }).join("") + "</ol>";
+    }
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
+      .then(function(d){ if (posted) return; cbData = d && d.ok ? d : null; cbRender(); })
+      .catch(function(){ show(null); });
+    var input = box.querySelector("#cbName"), btn = box.querySelector("#cbPost");
+    if (!input) return;
+    input.value = cbName();
+    function post(){
+      if (posted) return;
+      var name = input.value.trim();
+      if (!name){ input.focus(); return; }
+      btn.disabled = true; msg.className = "cb-msg"; msg.textContent = "Posting…";
+      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
+        .then(function(d){
+          if (d && d.ok){
+            posted = true; cbSaveName(name);
+            box.querySelector(".save-row").remove(); box.querySelector(".cb-note").remove();
+            msg.className = "cb-msg okm"; msg.textContent = d.rank > 0 ? "Posted! You’re #" + d.rank + " in the class." : "Posted!"; nameChanger(msg, name, d, function(r){ cbData = r; cbMine = r.id; cbRender(); });
+            cbData = d; cbMine = d.id; cbRender();
+          } else {
+            btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "That didn’t work. Try again.";
+          }
+        })
+        .catch(function(){ btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+    }
+    btn.addEventListener("click", post);
+    input.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); post(); } });
+    if (input.value.trim()) post(); // auto-submit with the saved name
+  }
+  function afterRound(){
+    classBoard();
+    var title = document.getElementById("overTitle");
+    title.textContent = "Done!";
+    var secs = raceSecs();
+    els.best.className = "";
+    els.best.textContent = correct + " of " + QN + " right in " + fmtTime(secs) + ".";
+    var entry = {s: secs, c: correct, a: attempted, t: Date.now()};
+    if (lbQualifies(secs, attempted)){
+      var l = lbGet(); l.push(entry); l.sort(lbCmp); l = l.slice(0, 10);
+      lbSet(l);
+      var rank = l.indexOf(entry);
+      els.best.textContent += rank === 0 ? " New personal best!" : " That’s #" + (rank + 1) + " on your list.";
+      els.best.className = "new";
+      renderLB(els.lbOver, rank);
+      return;
+    }
+    renderLB(els.lbOver, -1);
+  }
+
+  window.addEventListener("hashchange", function(){ if (state !== "playing") renderLB(els.lbReady, -1); });
+
+  function show(which){
+    els.ready.hidden = which !== "ready";
+    els.play.hidden = which !== "play";
+    els.over.hidden = which !== "over";
+    els.pad.classList.toggle("on", which === "play");
+    document.querySelectorAll(".seg-btns button").forEach(function(b){ b.disabled = which === "play"; });
+  }
+
+  function setTimeDisplay(ms){
+    if (!dur){
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
+      els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
+      return;
+    }
+    els.tlbl.textContent = "seconds left";
+    els.time.textContent = Math.ceil(ms / 1000);
+    var frac = Math.max(0, ms / (dur * 1000));
+    els.fill.style.transform = "scaleX(" + frac + ")";
+    els.fill.classList.toggle("low", ms <= 10000 && state === "playing");
+  }
+  function updateScore(){ els.right.textContent = fmtScore(score()); els.tried.textContent = attempted ? "points · " + tally() : "points"; if (!dur) setTimeDisplay(0); }
+
+  // ----- restart guard -----
+  // Restarting a race twice within 2 minutes pauses this game for 2 minutes
+  // (leaving a race by reloading or closing the page counts as a restart too).
+  // Missing the first question and then playing again, twice within 2 minutes, pauses it for 1 minute,
+  // so guessing on the first question and starting over until it works doesn't pay off.
+  // Starting more than 2 races in one minute, in any of the race games, pauses all of them for 2 minutes
+  // (this catches leaving through "All games" and coming back). Finishing a race with 9/10 or better clears that count.
+  var RaceGuard = (function(){
+    var KEY = "raceguard:" + (location.pathname.split("/").pop() || "game"), WINDOW = 120000, LOCK = 120000, timer = 0, note = null;
+    function get(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ return {}; } }
+    function put(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){} }
+    var ALL = "raceguard:all"; // shared by every race game on this site
+    function getAll(){ try { return JSON.parse(localStorage.getItem(ALL) || "{}") || {}; } catch(e){ return {}; } }
+    function putAll(o){ try { localStorage.setItem(ALL, JSON.stringify(o)); } catch(e){} }
+    function left(){ return Math.max(0, Math.max(get().until || 0, getAll().until || 0) - Date.now()); }
+    function why(){ var o = get(), a = getAll(); return (a.until || 0) > (o.until || 0) ? "starts" : o.why; }
+    function paint(){
+      var ms = left();
+      ["startBtn", "againBtn"].forEach(function(id){ var b = document.getElementById(id); if (b) b.disabled = ms > 0; });
+      if (!note){
+        note = document.createElement("p"); note.setAttribute("role", "status");
+        note.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:50;margin:0;padding:.7rem 1rem;text-align:center;font-weight:700;background:var(--bad,#c9403a);color:#fff";
+      }
+      clearTimeout(timer);
+      if (ms > 0){
+        var s = Math.ceil(ms / 1000);
+        var w = why();
+        note.textContent = (w === "starts" ? "You started 3 races in one minute" : w === "first" ? "You missed the first question and started over twice in 2 minutes" : "You restarted twice in 2 minutes") +
+          (w === "starts" ? ", so the race games are paused" : ", so this game is paused") + ". You can play again in " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ".";
+        if (!note.parentNode) document.body.appendChild(note);
+        timer = setTimeout(paint, (ms % 1000) + 30);
+      } else if (note.parentNode) note.remove();
+    }
+    function pause(o, ms, why){ if (Date.now() + ms > (o.until || 0)){ o.until = Date.now() + ms; o.why = why; } }
+    // a race that began with a missed first question and was then abandoned (restarted or left) counts toward the 1-minute pause;
+    // a race that is played to the end never counts
+    function closeRound(o, now, quit){
+      if (quit && o.first === true){
+        o.fails = (o.fails || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
+        if (o.fails.length >= 2){ pause(o, 60000, "first"); o.fails = []; }
+      }
+      o.first = null; o.active = false;
+    }
+    function abandon(){
+      var o = get();
+      if (!o.active) return;
+      var now = Date.now();
+      // a race left unfinished long ago (closed tab, earlier day) is just cleared, not counted as a restart
+      if (!o.t || now - o.t >= WINDOW){ o.first = null; o.active = false; put(o); paint(); return; }
+      closeRound(o, now, true);
+      o.resets = (o.resets || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
+      if (o.resets.length >= 2){ pause(o, LOCK, "restart"); o.resets = []; }
+      put(o); paint();
+    }
+    abandon(); paint();
+    return {
+      abandon: abandon,
+      // called when Start is pressed; counts race starts across all the race games
+      locked: function(isRace){
+        paint();
+        if (left() > 0) return true;
+        if (!isRace) return false;
+        var a = getAll(), now = Date.now();
+        a.starts = (a.starts || []).filter(function(t){ return now - t < 60000; }).concat(now);
+        if (a.starts.length > 2){ a.until = now + LOCK; a.starts = []; putAll(a); paint(); return true; }
+        putAll(a); return false;
+      },
+      begin: function(isRace){ var o = get(); o.active = !!isRace; o.first = null; o.t = Date.now(); put(o); },
+      // called with the counts so far; the first time an answer has been counted, remember whether it was missed
+      note: function(att, cor){ var o = get(); if (o.active && o.first == null && att > 0){ o.first = cor < att; put(o); } },
+      end: function(att, cor){
+        var o = get();
+        if (!o.active) return;
+        closeRound(o, Date.now(), false); put(o);
+        if (att > 0 && cor >= 0.9 * att){ var a = getAll(); a.starts = []; putAll(a); } // a 9/10 or better race clears the start count
+        paint();
+      }
+    };
+  })();
+
+  function reset(){
+    RaceGuard.note(attempted, correct); RaceGuard.abandon();
+    cancelAnimationFrame(raf);
+    state = "ready"; deck = []; queue = []; done = []; typed = ""; overAt = 0; pending = [];
+    correct = 0; attempted = 0; misses = new Map(); roundLog = [];
+    updateScore(); setTimeDisplay(dur * 1000); show("ready"); renderLB(els.lbReady, -1);
+  }
+
+  function start(){
+    if (RaceGuard.locked(true)) return;
+    reset();
+    if (window.Quiz) Quiz.newSet();
+    for (var i = 0; i < 3; i++) queue.push(draw());
+    state = "playing";
+    startedAt = performance.now(); endAt = startedAt + dur * 1000;
+    show("play"); render(false);
+    if (dur) raf = requestAnimationFrame(tick);
+    RaceGuard.begin(true);
+  }
+
+  function tick(now){
+    var left = endAt - now;
+    if (left <= 0) { setTimeDisplay(0); finish(); return; }
+    setTimeDisplay(left);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+  function render(fresh){
+    var html = "";
+    var shown = done.slice(-2);
+    shown.forEach(function(d, i){
+      var isFresh = fresh && i === shown.length - 1;
+      var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh" : "");
+      var a = (d.ok ? esc(d.given) : "<s>" + esc(d.given) + "</s><span class=\"fix\">" + d.ans + "</span>") + "";
+      html += "<div class=\"" + cls + "\"><span class=\"q\">" + d.q + "</span><span class=\"a\">" + a + "</span></div>";
+    });
+    for (var k = shown.length; k < 2; k++) html += "<div class=\"row done\" aria-hidden=\"true\"><span class=\"q\">&nbsp;</span><span class=\"a\"></span></div>";
+    var cur = queue[0];
+    if (state !== "finishing") html += "<div class=\"row cur\"><span class=\"q\">" + (cur.big || cur.q) + "</span><span class=\"a\"><span class=\"box\">" + esc(typed) + "</span><span class=\"u\">losers</span></span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[1].q + "</span><span class=\"a\"></span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[2].q + "</span><span class=\"a\"></span></div>";
+    els.board.innerHTML = html;
+  }
+
+  function submit(){
+    if (state !== "playing" || !typed || !inputReady(typed)) return;
+    var cur = queue[0];
+    var ok = checkAnswer(typed, cur);
+    RaceGuard.note(attempted, correct);
+    attempted++;
+    if (ok){ correct++; plusOne(); }
+    else {
+      var m = misses.get(cur.key) || {q: cur.q, ans: cur.ans, why: cur.why, n: 0};
+      m.n++; misses.set(cur.key, m);
+    }
+    done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
+    if (window.Sfx) Sfx.play(ok);
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
+    if (!ok){
+      var bd = els.board; bd.classList.remove("boardshake"); void bd.offsetWidth; bd.classList.add("boardshake");
+      try { if (navigator.vibrate) navigator.vibrate(180); } catch(e){}
+    }
+    roundLog.push(done[done.length - 1]);
+    if (done.length > 4) done.shift();
+    queue.shift(); queue.push(draw());
+    typed = "";
+    updateScore(); render(true);
+    if (!dur && attempted >= QN && (!ok || (window.Quiz && Quiz.capped()))){
+      overAt = performance.now(); state = "finishing";
+      render(false);
+      setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
+    }
+  }
+
+  function digit(d){
+    if (state !== "playing") return;
+    if (d === "-") d = "−";
+    if (!allowChar(d, typed)) return;
+    typed += d;
+    render(false);
+  }
+  function back(){
+    if (state !== "playing" || !typed) return;
+    typed = typed.slice(0, -1); render(false);
+  }
+
+  function renderRecap(){
+    var box = document.getElementById("recap"); if (!box) return;
+    var fmt = function(x){ return x; };
+    box.innerHTML = "<h3>Your round</h3><ol class=\"recap-list\">" + roundLog.map(function(d){
+      return "<li><span class=\"rc-q\">" + d.q + "</span> " + (d.ok ? "<span class=\"rc-ok\">✓ " + fmt(d.given) + "</span>"
+        : "<span class=\"rc-bad\">✗ <s>" + fmt(d.given) + "</s></span> <span class=\"rc-fix\">" + fmt(d.ans) + "</span>") + "</li>";
+    }).join("") + "</ol>";
+  }
+  function finish(){
+    RaceGuard.note(attempted, correct); RaceGuard.end(attempted, correct);
+    state = "over"; overAt = overAt || performance.now();
+    renderRecap();
+    cancelAnimationFrame(raf);
+    els.fRight.textContent = correct + "/" + attempted;
+    els.fTried.textContent = tally();
+    afterRound();
+    var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });
+    els.missList.innerHTML = list.map(function(m){
+      return "<li><div class=\"mq\">" + m.q + " <b>" + m.ans + "</b>" + (m.n > 1 ? "<span class=\"n\">×" + m.n + "</span>" : "") + "</div><div class=\"mw\">" + m.why + "</div></li>";
+    }).join("");
+    els.missWrap.hidden = list.length === 0;
+    els.clean.hidden = !(list.length === 0 && attempted > 0);
+    show("over");
+  }
+
+  // Settings
+  document.querySelectorAll(".seg-btns").forEach(function(group){
+    group.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
+      var setting = group.getAttribute("data-setting");
+      var v = btn.getAttribute("data-v");
+      if (setting === "mode") mode = v; else dur = parseInt(v, 10);
+      group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      btn.blur();
+      reset();
+    });
+  });
+
+  $("startBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+  $("againBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+
+  els.pad.addEventListener("pointerdown", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    e.preventDefault();
+    var d = btn.getAttribute("data-d");
+    if (d === "back") back(); else if (d === "enter") submit(); else digit(d);
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (state === "playing") {
+      if (/^[0-9]$/.test(k) || k === "/" || k === "-") { e.preventDefault(); digit(k); }
+      else if (k === "Backspace") { e.preventDefault(); back(); }
+      else if (k === "Enter") { e.preventDefault(); submit(); }
+      else if (k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === " ") { e.preventDefault(); }
+      return;
+    }
+    if (k === " " || k === "Enter") {
+      e.preventDefault();
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
+      start();
+    } else if (k === "Escape") {
+      e.preventDefault(); reset();
+    }
+  });
+
+  reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return mode; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
+})();
+</script>
+<script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>
+</body>
+</html>

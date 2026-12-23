@@ -180,6 +180,11 @@ footer a{color:inherit}
       <span><h2>Count Your Top Winners</h2><p>You’re declarer in notrump. Look at dummy and your hand and count the tricks you can take off the top.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
+    <li><a class="game" href="bridge-count-losers.html">
+      <span class="icon" aria-hidden="true">xx</span>
+      <span><h2>Count Your Losers</h2><p>You’re declarer in a suit contract. Look at dummy and your hand and count the losers you expect in each suit.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
     <li><a class="game" href="suit-combos.html">
       <span class="icon" aria-hidden="true">A♠︎</span>
       <span><h2>Suit Combinations</h2><p>140 suit combinations from Truscott’s list in seven levels of 20: finesses, safety plays and handling the opening lead. Score 19 to unlock the next level.</p></span>
@@ -235,6 +240,7 @@ footer a{color:inherit}
     "bridge-preempts.html": ["preempts", "streak-all:1"],
     "bridge-top-winners.html": ["top-winners", "streak-nt:1"],
     "bridge-count-suits.html": ["count-suits", "streak-nt:1"],
+    "bridge-count-losers.html": ["count-losers", "streak-suit:1"],
     "bridge-defensive-bids.html": ["defensive-bids", "streak-all:1"],
     "bridge-leads.html": ["opening-leads", "streak-tl:1"]
   };
@@ -255,7 +261,7 @@ footer a{color:inherit}
     "bridge-revflan.html": ["streak", "bq:reverse-flannery:random"], "bridge-lebensohl.html": ["streak", "bq:lebensohl:any"],
     "bridge-opening.html": ["streak", "bq:opening-bids:rebid"], "suit-combos.html": ["level", "suitcombos3:conquered"],
     "bridge-1nt.html": ["streak", "bq:nt-responses:all"], "bridge-responses.html": ["streak", "bq:suit-responses:all"],
-    "bridge-preempts.html": ["streak", "bq:preempts:all"], "bridge-defensive-bids.html": ["streak", "bq:defensive-bids:all"], "bridge-top-winners.html": ["streak", "bq:top-winners:nt"], "bridge-count-suits.html": ["streak", "bq:count-suits:nt"], "bridge-leads.html": ["streak", "bq:opening-leads:tl"]
+    "bridge-preempts.html": ["streak", "bq:preempts:all"], "bridge-defensive-bids.html": ["streak", "bq:defensive-bids:all"], "bridge-top-winners.html": ["streak", "bq:top-winners:nt"], "bridge-count-suits.html": ["streak", "bq:count-suits:nt"], "bridge-count-losers.html": ["streak", "bq:count-losers:suit"], "bridge-leads.html": ["streak", "bq:opening-leads:tl"]
   };
   // ----- your personal best (saved on this device) to the right of each champ's score; hidden when you are the champ -----
   function pbNorm(n){ return String(n).toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); }
