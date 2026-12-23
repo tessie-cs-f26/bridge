@@ -268,7 +268,7 @@ footer p{margin:.25rem 0}
       <li><strong>Power double:</strong> 18 HCP with a 5-card suit or that doesn’t fit 1NT, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 6 playing tricks (13 minus losers, so 7 losers or fewer), vulnerable or not. With 6-5 or longer, use Michaels whenever the hand is good enough to overcall, even with more losers.</li>
       <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 6 playing tricks not vulnerable, 7 vulnerable: 2NT forces partner to the 3-level. With 6-5 or longer, use 2NT whenever the hand is good enough to overcall, even with more losers.</li>
-      <li><strong>Jump overcall:</strong> 0 to 9 HCP, not two aces, and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, or by 4 at favorable vulnerability with a singleton or void (and then the suit may be one card short), no side 4-card major, and sound like a 2nd-seat preempt: 6 cards for the 2-level, 7 for the 3-level, 8 for the 4-level), when that preempt skips a level.</li>
+      <li><strong>Jump overcall:</strong> 0 to 9 HCP, not two aces, and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, or by 4 at favorable vulnerability with a singleton or void; no side 4-card major). Vulnerable, be sound: 6 cards for the 2-level, 7 for the 3-level, 8 for the 4-level. Not vulnerable, one card short is fine (a 5-card suit with shortness can jump to the 2-level), when that preempt skips a level.</li>
       <li>If more than one call fits, any of them is right, except that Michaels and the Unusual 2NT beat a one-suit overcall and a double: showing two suits is better. A two-suiter strong enough for a power double still doubles. If none fits, pass.</li>
       <li><strong>Losers:</strong> in each suit, look at the top three cards (fewer if the suit is shorter) and count each missing A, K or Q.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -853,10 +853,12 @@ function plusOne(text, el){
     var fives = lens.filter(function(l){ return l >= 5; }).length;
     var shortness = lens.some(function(l){ return l <= 1; });
     var aces = hand.filter(function(x){ return x.indexOf(0) >= 0; }).length;
-    if (hcp <= 9 && aces < 2 && su0 !== op && fives === 1 && lens[su0] >= 6){
+    // not vulnerable, a 5-card suit with shortness (not clubs) may jump at the 2-level, as in the Preempts game
+    if (hcp <= 9 && aces < 2 && su0 !== op && fives === 1 && (lens[su0] >= 6 || (!vul && lens[su0] === 5 && shortness && su0 !== 3))){
       var tricks = 13 - L, overb = vul ? 2 : 3, contract = tricks + overb, level = contract - 6;
       var cap = su0 >= 2 ? 5 : 4; if (level > cap) level = cap;
-      var lenCap = lens[su0] - 4; if (level > lenCap) level = lenCap; // sound, as in 2nd seat: 6 cards for the 2-level, 7 for 3, 8 for 4
+      // vulnerable: sound, as in 2nd seat (6 cards for the 2-level, 7 for 3, 8 for 4); not vulnerable: one card short is fine
+      var lenCap = lens[su0] - (vul ? 4 : 3); if (level > lenCap) level = lenCap;
       var sideMajor = lens[su0] <= 6 && [0, 1].some(function(m){ return m !== su0 && lens[m] >= 4; });
       var cheap = su0 < op ? 1 : 2;
       pre = {su: su0, level: level, sideMajor: sideMajor, cheap: cheap,
@@ -865,9 +867,9 @@ function plusOne(text, el){
         add(bidStr2(level, su0), "jump", bidStr2(level, su0) + " (jump overcall): " + hcp + " HCP and " + lens[su0] + " " + SNAME[su0] + ". As a preempt: " + pre.txt + ", so " + bidStr2(level, su0) + ".");
       // at favorable vulnerability with a singleton or void somewhere, you may overbid by 4
       if (!vul && them && shortness && !sideMajor){
-        var lv4 = Math.min(cap, lenCap + 1, tricks + 4 - 6); // and the suit may be one card short
+        var lv4 = Math.min(cap, lenCap, tricks + 4 - 6);
         if (lv4 > level && lv4 >= 2 && lv4 > cheap)
-          add(bidStr2(lv4, su0), "jump", bidStr2(lv4, su0) + " (jump overcall) is fine too: at favorable vulnerability with shortness, you may overbid by 4 (" + (tricks + 4) + " tricks) and be one card short in your suit.");
+          add(bidStr2(lv4, su0), "jump", bidStr2(lv4, su0) + " (jump overcall) is fine too: at favorable vulnerability with shortness, you may overbid by 4 (" + (tricks + 4) + " tricks).");
       }
     }
 
