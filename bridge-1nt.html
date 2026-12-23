@@ -262,6 +262,7 @@ footer p{margin:.25rem 0}
       <li><strong>Texas transfers:</strong> with a 6-card or longer major and 10–15 points (game, but no slam interest), bid 4♦︎ for hearts or 4♥︎ for spades. With 6-4 in the majors, bid Stayman first; you can Texas on the next round if no 4-4 fit turns up.</li>
       <li><strong>Jacoby transfers:</strong> with a 5-card or longer major (and no 4-card major to look for), bid the suit below it: 2♦︎ for hearts, 2♥︎ for spades. With 5-5 in the majors: weak (under 8 HCP), transfer to hearts and bid 2♠︎ next; game forcing (8+ HCP), transfer to spades and bid 3♥︎ next. With 6-5, do the same, treating the six as five (game forcing takes only 7+ HCP), and insist on the 6-card suit if partner tries to sign off in 3NT. Transfer with any strength.</li>
       <li><strong>Minor-suit transfers:</strong> with a 6-card or longer minor in an unbalanced hand (a singleton, a void, or a 7-card suit), bid 2♠︎ to transfer to clubs or 3♣︎ to transfer to diamonds. With 6-3-2-2, treat the hand as balanced and use the notrump raises.</li>
+      <li><strong>Minor two-suiters, game forcing (10+ points):</strong> 5-5 or longer in the minors, bid 3♦︎. 3-1 in the majors with 5-4 in the minors, bid 3♥︎ (the short heart). 1-3 in the majors with 5-4 in the minors, bid 3♠︎ (the short spade).</li>
       <li><strong>No major to show:</strong> 7 or fewer, pass. 8–9: 2NT. 10–15: 3NT. 16–17: 4NT. 18–19: 6NT. 20–21: 5NT. 22+: 7NT.</li>
       <li>Click a level and a strain (or Pass). Keyboard: 1–7, then S, H, D, C or N; P to pass.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -387,6 +388,13 @@ function plusOne(text, el){
       var sp = l[0] >= 5 && l[0] >= l[1];
       return {bid: sp ? "2♥" : "2♦", why: "A 5+ card major: transfer by bidding the suit below it. " + (l[0] >= 5 && l[1] >= 5 ? "With both majors, transfer to the longer one: " : "") + (sp ? "2♥ asks partner to bid 2♠." : "2♦ asks partner to bid 2♥.") + ((l[0] >= 6 || l[1] >= 6) ? (pts >= 16 ? " With " + pts + " points you may have slam, so transfer at the 2-level instead of Texas." : " With only " + pts + " points, game isn’t likely, so transfer at the 2-level instead of Texas.") : "")};
     }
+    // game-forcing minor two-suiters (10+ points): 5-5 minors bid 3♦; 3-1-(5-4) bids 3♥; 1-3-(5-4) bids 3♠ (the short major)
+    var minors54 = (l[2] === 5 && l[3] === 4) || (l[2] === 4 && l[3] === 5);
+    if (pts >= 10){
+      if (l[2] >= 5 && l[3] >= 5) return {bid: "3♦", why: cnt + " with 5-5 or longer in the minors: game forcing, so bid 3♦ to show both minors."};
+      if (l[0] === 3 && l[1] === 1 && minors54) return {bid: "3♥", why: cnt + ", 3-1 in the majors and 5-4 in the minors: game forcing, so bid 3♥ to show the singleton heart."};
+      if (l[0] === 1 && l[1] === 3 && minors54) return {bid: "3♠", why: cnt + ", 1-3 in the majors and 5-4 in the minors: game forcing, so bid 3♠ to show the singleton spade."};
+    }
     // Minor-suit transfers: a 6+ card minor in an unbalanced hand (a singleton, a void, or a 7+ card suit)
     var unbal = l.some(function(x){ return x <= 1 || x >= 7; });
     if ((l[2] >= 6 || l[3] >= 6) && unbal){
@@ -406,7 +414,25 @@ function plusOne(text, el){
   }
   function makeProblem(){
     var cards, north, south;
-    for (;;){
+    // about one hand in five is built with a minor two-suiter shape so the 3♦/3♥/3♠ responses come up
+    var SHAPES = [[1, 2, 5, 5], [2, 1, 5, 5], [0, 3, 5, 5], [3, 0, 5, 5], [1, 1, 6, 5], [1, 1, 5, 6], [3, 1, 5, 4], [3, 1, 4, 5], [1, 3, 5, 4], [1, 3, 4, 5]];
+    if (Math.random() < 0.2){
+      var shp = SHAPES[Math.floor(Math.random() * SHAPES.length)];
+      for (;;){
+        var pool = [], sh2 = [];
+        for (var s0 = 0; s0 < 4; s0++){ var rk = []; for (var r0 = 0; r0 < 13; r0++) rk.push(r0); for (var k0 = 12; k0 > 0; k0--){ var j0 = Math.floor(Math.random() * (k0 + 1)); var t0 = rk[k0]; rk[k0] = rk[j0]; rk[j0] = t0; }
+          rk.forEach(function(r, ix){ (ix < shp[s0] ? sh2 : pool).push([s0, r]); }); }
+        if (hcpOf(sh2) < 8) continue;
+        var ok = false;
+        for (var tries = 0; tries < 400 && !ok; tries++){
+          for (var i2 = pool.length - 1; i2 > 0; i2--){ var j2 = Math.floor(Math.random() * (i2 + 1)); var t2 = pool[i2]; pool[i2] = pool[j2]; pool[j2] = t2; }
+          var n2 = pool.slice(0, 13), nh2 = hcpOf(n2);
+          if (nh2 >= 15 && nh2 <= 17 && balanced(lensOf(n2))){ north = n2; ok = true; }
+        }
+        if (!ok) continue;
+        south = sh2; break;
+      }
+    } else for (;;){
       cards = [];
       for (var su = 0; su < 4; su++) for (var r = 0; r < 13; r++) cards.push([su, r]);
       for (var i = cards.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = cards[i]; cards[i] = cards[j]; cards[j] = t; }
