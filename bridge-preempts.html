@@ -261,7 +261,7 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>Count losers:</strong> in each suit, look at the top three cards (fewer if the suit is shorter) and count each missing A, K or Q. A singleton counts only the A; a doubleton only the A and K.</li>
       <li><strong>Playing tricks</strong> = 13 − losers. Half tricks round up.</li>
-      <li><strong>How far to overbid:</strong> vulnerable, by 2 tricks; not vulnerable, by 3; at favorable vulnerability (you’re not vulnerable, they are) in 1st or 3rd seat, by 4. In 3rd seat, these 4-under preempts are optional: the normal overbid by 3 (a lower preempt, or pass) is also right.</li>
+      <li><strong>How far to overbid:</strong> vulnerable, by 2 tricks; not vulnerable, by 3; at favorable vulnerability (you’re not vulnerable, they are) in 1st or 3rd seat, by 4. These 4-under preempts are optional: the normal overbid by 3 (a lower preempt, or pass) is also right.</li>
       <li><strong>Your bid:</strong> playing tricks + the overbid gives the tricks you can contract for; subtract 6 for the level, in your long suit. Never go past 4 of a major or 5 of a minor.</li>
       <li><strong>Length check:</strong> a 2-level preempt expects 6 cards, a 3-level 7, a 4-level 8. One card fewer is fine, two fewer is not, so lower the level until your suit is at most one card short (5 cards: 2-level at most; 6 cards: 3-level; 7 cards: 4-level).</li>
       <li><strong>2nd seat:</strong> be sound, since half the time the strength is with partner and you’ll hurt them. No short suits: 6 cards for a 2-level preempt, 7 for the 3-level, 8 for the 4-level.</li>
@@ -798,7 +798,7 @@ function plusOne(text, el){
     var lenCap = lens[su0] - (seat === 2 ? 4 : 3), shortened = level > lenCap && level >= 2;
     if (shortened) level = lenCap;
     var sym = "♠♥♦♣".charAt(su0), ans, why, extra = [];
-    // 3rd seat at favorable: overbidding by 4 makes "grody" preempts. Accept them, but also accept what a normal
+    // 1st or 3rd seat at favorable: overbidding by 4 makes "grody" preempts. Accept them, but also accept what a normal
     // overbid of 3 gives (a lower preempt, or pass).
     var lvl3 = Math.min(cap, Math.ceil(tricks + 3) - 6, lenCap);
     var base = fmtHalf(L) + " losers, so " + fmtHalf(tricks) + " playing tricks. " +
@@ -816,14 +816,14 @@ function plusOne(text, el){
       why = base + (level === 2 && su0 === 3 ? ", which would be 2♣, but 2♣ is the strong opening. Pass." : ", which isn’t enough to open at the 2-level. Pass.");
     } else {
       ans = level + sym;
-      if (seat === 3 && fav && lvl3 < level){
+      if (seat !== 2 && fav && lvl3 < level){
         extra = lvl3 < 2 || (lvl3 === 2 && su0 === 3) ? ["Pass"] : [lvl3 + sym];
       }
       why = base + (shortened ? (seat === 2 ? ", but in 2nd seat a preempt must be sound (6 cards for the 2-level, 7 for the 3-level, 8 for the 4-level), so with " + lens[su0] + " cards stop at " + ans + "."
           : ", but with only " + lens[su0] + " cards in your suit you can’t go higher than the " + level + "-level (a " + (level + 1) + "-level preempt wants " + (level + 5) + " cards, and one fewer is the most you can be short): " + ans + ".")
         : ": " + ans + (capped ? " (never higher than 4 of a major or 5 of a minor)." : "."));
     }
-    if (extra.length) why += " This preempt counts on overbidding by 4 in 3rd seat; " + (extra[0] === "Pass" ? "passing" : extra[0]) + " (overbidding by only 3) is fine too.";
+    if (extra.length) why += " This preempt counts on overbidding by 4 in " + (seat === 1 ? "1st" : "3rd") + " seat; " + (extra[0] === "Pass" ? "passing" : extra[0]) + " (overbidding by only 3) is fine too.";
     var big = "", line = [];
     hand.forEach(function(x, s2){
       var ranks = x.map(function(q){ return RANKS[q]; });
