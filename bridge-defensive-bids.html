@@ -268,7 +268,7 @@ footer p{margin:.25rem 0}
       <li><strong>Power double:</strong> 18 HCP with a 5-card suit or that doesn’t fit 1NT, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
       <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 7 losers or fewer. With 6-5 or longer, use Michaels whenever the hand is good enough to overcall, even with more losers.</li>
       <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 7 losers or fewer (6 if you’re vulnerable). With 6-5 or longer, use 2NT whenever the hand is good enough to overcall, even with more losers.</li>
-      <li><strong>Jump overcall:</strong> 0 to 10 HCP and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, the length check, no side 4-card major), when that preempt skips a level.</li>
+      <li><strong>Jump overcall:</strong> 0 to 9 HCP, not two aces, and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, the length check, no side 4-card major), when that preempt skips a level.</li>
       <li>If more than one call fits, any of them is right, except that Michaels and the Unusual 2NT beat a one-suit overcall and a double: showing two suits is better. A two-suiter strong enough for a power double still doubles. If none fits, pass.</li>
       <li><strong>Losers:</strong> in each suit, look at the top three cards (fewer if the suit is shorter) and count each missing A, K or Q.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -848,7 +848,8 @@ function plusOne(text, el){
     for (var k = 1; k < 4; k++) if (lens[k] > lens[su0]) su0 = k;
     var fives = lens.filter(function(l){ return l >= 5; }).length;
     var shortness = lens.some(function(l){ return l <= 1; });
-    if (hcp <= 10 && su0 !== op && fives === 1 && (lens[su0] >= 6 || (lens[su0] === 5 && !vul && shortness && su0 !== 3))){
+    var aces = hand.filter(function(x){ return x.indexOf(0) >= 0; }).length;
+    if (hcp <= 9 && aces < 2 && su0 !== op && fives === 1 && (lens[su0] >= 6 || (lens[su0] === 5 && !vul && shortness && su0 !== 3))){
       var tricks = 13 - L, overb = vul ? 2 : 3, contract = tricks + overb, level = contract - 6;
       var cap = su0 >= 2 ? 5 : 4; if (level > cap) level = cap;
       var lenCap = lens[su0] - 3; if (level > lenCap) level = lenCap;
