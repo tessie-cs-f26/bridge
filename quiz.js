@@ -10,6 +10,7 @@
 //   Quiz.endSet(els)                 on the results screen
 //   Quiz.renderMine(box) / Quiz.startBoard(box)   on the start screen
 (function(){
+  var CAP = 50;
   var cfg = {game: "", mode: function(){ return "all"; }, sheet: "bridge"};
   var set = {right: 0, total: 0};
   var URL = function(){ return (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : ""; };
@@ -17,7 +18,7 @@
   function text(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   function key(){ return "bq:" + cfg.game + ":" + cfg.mode(); }
   function setting(){ return "streak-" + String(cfg.mode()).toLowerCase().replace(/[^a-z0-9-]/g, "") + ":1"; }
-  function load(){ try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s.total === "number") return s; } catch(e){} return {right: 0, total: 0, streak: 0, best: 0, posted: 0}; }
+  function load(){ try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s.total === "number"){ s.streak = Math.min(CAP, s.streak || 0); s.best = Math.min(CAP, s.best || 0); return s; } } catch(e){} return {right: 0, total: 0, streak: 0, best: 0, posted: 0}; }
   function save(s){ try { localStorage.setItem(key(), JSON.stringify(s)); } catch(e){} }
   function pct(r, t){ return t ? Math.round(100 * r / t) + "%" : "–"; }
   function name(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
@@ -156,7 +157,7 @@
     var s = load(), msg = box.querySelector(".cb-msg"), lst = box.querySelector(".cb-list"), n = name().trim();
     function top(){ return call({action: "top", sheet: cfg.sheet, game: cfg.game, setting: setting()}).then(function(d){ lst.innerHTML = list(d && d.ok ? d.top : null, meKey()); }, function(){ lst.innerHTML = list(null); }); }
     if (s.best > (s.posted || 0) && n){
-      var b = Math.min(150, s.best);
+      var b = Math.min(CAP, s.best);
       call({action: "add", sheet: cfg.sheet, game: cfg.game, setting: setting(), name: n, score: b, right: b, wrong: 0})
         .then(function(d){
           if (d && d.ok){ s.posted = s.best; save(s); msg.className = "cb-msg okm"; msg.textContent = "New best streak posted as " + n + (d.rank > 0 ? ". You’re #" + d.rank + "." : "."); lst.innerHTML = list(d.top, meKey()); }
@@ -194,12 +195,14 @@
     answered: function(ok, info){
       var s = load();
       s.total++; set.total++;
-      if (ok){ s.right++; set.right++; s.streak++; if (s.streak > s.best) s.best = s.streak; }
+      // streaks stop at 50 (the set ends there too)
+      if (ok){ s.right++; set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
       else s.streak = 0;
       save(s); paint();
       if (!ok && info) review(info);
     },
     reviewing: function(){ return !!open; },
+    capped: function(){ return load().streak >= CAP; },
     endSet: endSet, startBoard: startBoard, renderMine: renderMine, refresh: paint
   };
 })();

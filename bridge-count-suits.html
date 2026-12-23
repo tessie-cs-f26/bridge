@@ -248,7 +248,7 @@ footer p{margin:.25rem 0}
       <li>For each deal, you’re asked about one suit at a time: spades, hearts, diamonds, then clubs.</li>
       <li>Add dummy’s cards in that suit to yours. For example, 4 spades in dummy and 3 in your hand make 7.</li>
       <li>Declarers count every suit before playing to the first trick. The opponents hold the rest: 13 minus your total.</li>
-      <li><strong>Sets of 12 questions (3 deals), no clock.</strong> If the last one is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 12 questions (3 deals), no clock.</strong> If the last one is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
     </ul>
   </details>
@@ -778,7 +778,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && attempted >= QN && !ok){
+    if (!dur && attempted >= QN && (!ok || (window.Quiz && Quiz.capped()))){
       overAt = performance.now(); state = "finishing";
       render(false);
       setTimeout(function(){ if (state === "finishing") finish(); }, 2000);

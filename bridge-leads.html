@@ -267,7 +267,7 @@ footer p{margin:.25rem 0}
       <li><strong>Against a suit, “4th best” setting:</strong> 4th best from length.</li>
       <li><strong>Notrump, no high card (four or more cards):</strong> 2nd from weakness (the 7 from 9-7-5-3), and 4th best is also accepted. From 10-9-x-x, lead the 10.</li>
       <li>Against a suit contract you won’t see the A without the K, since you’d rarely lead away from an ace.</li>
-      <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
       <li>Click a card, or type its rank (A, K, Q, J, T or 0 for the 10, 9 to 2).</li>
     </ul>
@@ -813,7 +813,7 @@ function plusOne(text, el){
     queue.shift(); queue.push(draw());
     typed = "";
     updateScore(); render(true);
-    if (!dur && (surv() ? !ok : attempted >= QN && !ok)){
+    if (!dur && (surv() ? !ok : attempted >= QN && (!ok || (window.Quiz && Quiz.capped())))){
       // the round ends (race: 10 answers; survival: the first miss); the clock stops now; show the last answer for 2 seconds before the results
       overAt = performance.now(); state = "finishing";
       render(false);
