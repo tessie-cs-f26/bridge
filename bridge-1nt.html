@@ -263,7 +263,8 @@ footer p{margin:.25rem 0}
       <li><strong>Jacoby transfers:</strong> with a 5-card or longer major (and no 4-card major to look for), bid the suit below it: 2♦︎ for hearts, 2♥︎ for spades. With 5-5 in the majors: weak (under 8 HCP), transfer to hearts and bid 2♠︎ next; game forcing (8+ HCP), transfer to spades and bid 3♥︎ next. With 6-5, do the same, treating the six as five (game forcing takes only 7+ HCP), and insist on the 6-card suit if partner tries to sign off in 3NT. Transfer with any strength.</li>
       <li><strong>Minor-suit transfers:</strong> with a 6-card or longer minor in an unbalanced hand (a singleton, a void, or a 7-card suit), bid 2♠︎ to transfer to clubs or 3♣︎ to transfer to diamonds. With 6-3-2-2, treat the hand as balanced and use the notrump raises.</li>
       <li><strong>Minor two-suiters, game forcing (10+ points):</strong> 5-5 or longer in the minors, bid 3♦︎. 3-1 in the majors with 5-4 in the minors, bid 3♥︎ (the short heart). 1-3 in the majors with 5-4 in the minors, bid 3♠︎ (the short spade).</li>
-      <li><strong>No major to show:</strong> 7 or fewer, pass. 8–9: 2NT. 10–15: 3NT. 16–17: 4NT. 18–19: 6NT. 20–21: 5NT. 22+: 7NT.</li>
+      <li><strong>No major to show:</strong> 7 or fewer, pass. 9: 2NT. 10–15: 3NT. 16–17: 4NT. 18–19: 6NT. 20–21: 5NT. 22+: 7NT.</li>
+      <li><strong>With exactly 8, check the scoring.</strong> At matchpoints, pass: invite with exactly 9. At IMPs, bid 2NT with a <em>good</em> 8, such as one with an ace, two 10s, or a long suit with two of the A, K and Q. Flat 4-3-3-3 or no ace or king is not good, so pass. For an in-between 8 at IMPs, either call is right.</li>
       <li>Click a level and a strain (or Pass). Keyboard: 1–7, then S, H, D, C or N; P to pass.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
@@ -358,7 +359,17 @@ function plusOne(text, el){
   function hcpOf(cards){ var h = 0; cards.forEach(function(c){ if (c[1] < 4) h += 4 - c[1]; }); return h; }
   function lensOf(cards){ var l = [0,0,0,0]; cards.forEach(function(c){ l[c[0]]++; }); return l; }
   function balanced(l){ var sh = l.slice().sort(function(a, b){ return b - a; }).join(""); return sh === "4333" || sh === "4432" || sh === "5332"; }
-  function answer(hcp, l){
+  // How good is an 8-point hand? "flat" 4-3-3-3 is never good. Good: an ace, two or more 10s,
+  // or a 5+ card suit with two of the A, K, Q. Poor: no ace or king. Anything else is a close call ("fair").
+  function rate8(hand, flat){
+    if (flat) return {r: "poor", why: "flat 4-3-3-3 shape is not a good 8"};
+    if (hand.some(function(x){ return x[0] === 0; })) return {r: "good", why: "an ace"};
+    if (hand.some(function(x){ return x.length >= 5 && x[1] <= 2; })) return {r: "good", why: "a strong long suit"};
+    if (hand.filter(function(x){ return x.indexOf(4) >= 0; }).length >= 2) return {r: "good", why: "useful 10s"};
+    if (!hand.some(function(x){ return x[0] <= 1; })) return {r: "poor", why: "no ace or king is not a good 8"};
+    return {r: "fair", why: ""};
+  }
+  function answer(hcp, l, hand, imps){
     // With a 6+ card major there is a guaranteed 8-card fit and this is the long trump hand,
     // so count long-hand shortness points (doubleton 1, singleton 2, void 3) instead of length points.
     var six = l[0] >= 6 || l[1] >= 6;
@@ -401,9 +412,18 @@ function plusOne(text, el){
       var dia = l[2] >= 6 && l[2] >= l[3];
       return {bid: dia ? "3♣" : "2♠", why: "A 6+ card minor in an unbalanced hand: transfer to it. " + (dia ? "3♣ asks partner to bid 3♦." : "2♠ asks partner to bid 3♣.")};
     }
-    var b, range;
+    var b, range, acc = null;
+    // inviting: exactly 9 at matchpoints; at IMPs a good 8 is enough too
+    if (pts === 8){
+      var lead = cnt + (four ? " with flat 4-3-3-3 shape, so ignore the 4-card major" : " and no 4-card major") + ". ";
+      if (!imps) return {bid: "Pass", why: lead + "At matchpoints, invite with exactly 9, so pass."};
+      var g = rate8(hand, flat);
+      if (g.r === "good") return {bid: "2NT", why: lead + "At IMPs, a good 8 is enough to invite, and this is a good 8 (" + g.why + "), so bid 2NT."};
+      if (g.r === "poor") return {bid: "Pass", why: lead + "At IMPs, you need a good 8 to invite, and " + g.why + ", so pass."};
+      return {bid: "2NT", acc: ["2NT", "Pass"], why: lead + "At IMPs, a good 8 is enough to invite. This one is a close call, so 2NT and pass are both fine."};
+    }
     if (pts <= 7){ b = "Pass"; range = "7 or fewer"; }
-    else if (pts <= 9){ b = "2NT"; range = "8 to 9 (invite)"; }
+    else if (pts === 9){ b = "2NT"; range = imps ? "a good 8 or 9 at IMPs (invite)" : "exactly 9 at matchpoints (invite)"; }
     else if (pts <= 15){ b = "3NT"; range = "10 to 15 (game)"; }
     else if (pts <= 17){ b = "4NT"; range = "16 to 17 (invite to slam)"; }
     else if (pts <= 19){ b = "6NT"; range = "18 to 19 (small slam)"; }
@@ -427,7 +447,7 @@ function plusOne(text, el){
     var hand = [[], [], [], []];
     south.forEach(function(c){ hand[c[0]].push(c[1]); });
     hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
-    var h = hcpOf(south), l = lensOf(south), a = answer(h, l);
+    var h = hcpOf(south), l = lensOf(south), imps = Math.random() < .5, a = answer(h, l, hand, imps);
     var big = "", line = [];
     hand.forEach(function(x, su){
       var ranks = x.map(function(r){ return RANKS[r]; });
@@ -435,12 +455,12 @@ function plusOne(text, el){
       line.push("<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
     });
     var auction = "<div class=\"auction\"><div><span>West</span><b>&nbsp;</b></div><div><span>North</span><b>1NT</b></div><div><span>East</span><b>Pass</b></div><div><span>South</span><b>?</b></div></div>";
-    return {q: line.join(" ") + " →", big: "<div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
-      ans: a.bid, alt: "", ansH: bidHTML(a.bid), val: a.bid, key: line.join(""), why: a.why};
+    return {q: (imps ? "IMPs: " : "MP: ") + line.join(" ") + " →", big: "<div class=\"vul\">Scoring: <b>" + (imps ? "IMPs" : "Matchpoints") + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
+      ans: a.bid, alt: "", ansH: bidHTML(a.bid), val: a.bid, acc: a.acc, key: (imps ? "I" : "M") + line.join(""), why: a.why};
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
-  function checkAnswer(t, cur){ return t === cur.ans; }
+  function checkAnswer(t, cur){ return cur.acc ? cur.acc.indexOf(t) >= 0 : t === cur.ans; }
   var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
   var MODE_NAMES = {all:"1NT responses"};
 
