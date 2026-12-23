@@ -261,7 +261,7 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>Doubleton:</strong> the top card. <strong>A-K:</strong> the A. Against notrump, A-K fourth leads the A or K, and A-K fifth or longer leads the A or 4th best.</li>
       <li><strong>Three cards:</strong> with a two-card sequence (10 or higher), always lead the top of the sequence (the K from KQ5, the J from KJ10). With no sequence against notrump, lead low from three to an honor, counting the 10 (the 8 from A98, the 3 from 1073), and the highest from three small (the 8 from 862). Against a suit, lead the lowest (from 9-8-x, the 9 is also accepted).</li>
-      <li><strong>Sequences (four or more cards):</strong> the top of a sequence (KQJ, QJ10, J109) or a broken sequence (KQ10, QJ9, J108, 1097), and the top of an interior sequence (the J from KJ10x, the 10 from K109x or A109x). A 9-8 isn’t high enough to count: from J984, lead 4th best (or the 8 with 3rd and low against a suit). Against a suit contract, also the top of two touching honors (the K from KQ73).</li>
+      <li><strong>Sequences (four or more cards):</strong> the top of a sequence (KQJ, QJ10, J109) or a broken sequence (KQ10, QJ9, J108, 1097; against notrump the Q from KQ109 is also fine), and the top of an interior sequence (the J from KJ10x, the 10 from K109x or A109x). A 9-8 isn’t high enough to count: from J984, lead 4th best (or the 8 with 3rd and low against a suit). Against a suit contract, also the top of two touching honors (the K from KQ73).</li>
       <li><strong>Against notrump:</strong> lead high only from a sequence or near-sequence. Otherwise lead 4th best from a holding with a high card (A, K, Q or J). From KQ73, lead the 3.</li>
       <li><strong>Against a suit, “3rd and low” setting:</strong> 3rd from even, low from odd.</li>
       <li><strong>Against a suit, “4th best” setting:</strong> 4th best from length.</li>
@@ -385,6 +385,7 @@ function plusOne(text, el){
     // four or more cards: sequences
     if (v[0] >= 10){
       if (v[1] === v[0] - 1 && v[2] === v[1] - 1) return {acc: [0], why: "Lead the top of a sequence."};
+      if (nt && v[0] === 13 && v[1] === 12 && v[2] === 10 && v[3] === 9) return {acc: [0, 1], why: "Lead the top of a broken sequence (the K). Against notrump the Q is also fine from K-Q-10-9: it asks partner to unblock the J."};
       if (v[1] === v[0] - 1 && v[2] === v[1] - 2) return {acc: [0], why: "Lead the top of a broken sequence."};
       if (v[0] >= 11 && v[1] >= 10 && v[2] === v[1] - 1 && v[1] < v[0] - 1) return {acc: [1], why: "Lead the top of an interior sequence."};
       if (v[1] === v[0] - 1 && !nt) return {acc: [0], why: "Against a suit contract, lead the top of touching honors."};
