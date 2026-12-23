@@ -269,11 +269,11 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>Partner’s 1NT</strong> shows 15–17 HCP (sometimes 14 with a long suit). East (on your right) then doubles or bids at the 2-level, and the game tells you what East’s call shows.</li>
       <li><strong>Points</strong> = HCP + length points (1 for each card past four in a suit). Weak is 0–7, invitational 8–9, game forcing 10+.</li>
-      <li><strong>Over a double:</strong> systems on, as if East had passed. 5+ hearts: 2♦︎ (transfer). 5+ spades: 2♥︎ (transfer). With 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades) is also right, since those are jumps. 5+ clubs: 2♠︎ (transfer). 5+ diamonds: 3♣︎ (transfer). With a balanced hand (5-3-3-2) and a 5-card minor: 2NT with 8–9 (redouble is also right); with 10+, 3NT or transfer to the minor.</li>
+      <li><strong>Over a double:</strong> systems on, as if East had passed. 5+ hearts: 2♦︎ (transfer). 5+ spades: 2♥︎ (transfer). With 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades) is also right, since those are jumps. 5+ clubs: 2♠︎ (transfer). 5+ diamonds: 3♣︎ (transfer). With a balanced hand (5-3-3-2) and a 5-card minor: 2NT with 8–9 (redouble is also right); with 10+, 3NT or transfer to the minor (5-4-2-2 counts as balanced for 3NT).</li>
       <li><strong>Over 2♣︎</strong> (whatever it shows): the same, and double is Stayman (redouble isn’t available, so 2NT shows the balanced 8–9).</li>
       <li><strong>Over 2♦︎, 2♥︎ or 2♠︎, when your suit outranks theirs:</strong> 0–7: bid 2 of your major to play. 8–9: 2NT (partner bids 3♣︎), then 3 of your major to invite. 10+: 3 of your major directly, game forcing.</li>
       <li><strong>When your suit does not outrank theirs:</strong> not a game hand (0–9): 2NT (partner bids 3♣︎), then pass with clubs or bid 3 of your suit, to play. 10+: 3 of your suit directly, game forcing.</li>
-      <li><strong>Also right over any 2-level overcall:</strong> with 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades), since it’s a jump. With a balanced hand, a 5-card minor and 10+ points, a jump to 3NT.</li>
+      <li><strong>Also right over any 2-level overcall:</strong> with 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades), since it’s a jump. With a balanced or 5-4-2-2 hand, a 5-card minor and 10+ points, a jump to 3NT.</li>
       <li>“Their suit” is the suit East bid, even when the bid is artificial. Your hand always has exactly one 5+ card suit, and never the suit East bid.</li>
       <li><strong>Sets of 10 questions, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
@@ -402,14 +402,14 @@ var LebGen = (function(){
       if (sh === "5332" && p <= 7) continue;
       if (su >= 2 && (L[0] >= 4 || L[1] >= 4)) continue;
       if (call !== "Dbl" && call !== "2♣" && su === bidSuit(call)) continue;
-      return {h: h, su: su, p: p, bal: sh === "5332"};
+      return {h: h, su: su, p: p, bal: sh === "5332", semi: sh === "5332" || sh === "5422"};
     }
   }
   function band(p){ return p <= 7 ? "weak" : p <= 9 ? "inv" : "gf"; }
   var BAND = {weak: "0–7 points, not enough for game", inv: "8–9 points, invitational", gf: "10+ points, game forcing"};
 
   // the right first call, and the reason
-  function firstCall(call, su, p, bal, len){
+  function firstCall(call, su, p, bal, len, semi){
     var b = band(p), S = SYM[su], why;
     if (call === "Dbl" || call === "2♣"){
       var sys = call === "Dbl" ? "Over a double, systems are on: respond as if they had passed." : "Over 2♣, systems are on and double is Stayman.";
@@ -423,7 +423,7 @@ var LebGen = (function(){
         return {bid: t, why: sys + " With 5+ " + NAME[su] + ", transfer with " + t + " (at any strength)."};
       }
       if (bal && b === "inv") return {bid: "2NT", alt: call === "Dbl" ? ["Rdbl"] : [], why: sys + " Balanced with a 5-card minor and 8–9 points: 2NT" + (call === "Dbl" ? " (or redouble)." : ".")};
-      if (bal && b === "gf"){ var tm2 = su === 3 ? "2♠" : "3♣"; return {bid: "3NT", alt: [tm2], why: sys + " Balanced with a 5-card minor and 10+ points: 3NT, or transfer to your " + NAME[su] + " with " + tm2 + "."}; }
+      if (semi && b === "gf"){ var tm2 = su === 3 ? "2♠" : "3♣"; return {bid: "3NT", alt: [tm2], why: sys + " " + (bal ? "Balanced" : "5-4-2-2") + " with a 5-card minor and 10+ points: 3NT, or transfer to your " + NAME[su] + " with " + tm2 + "."}; }
       var tm = su === 3 ? "2♠" : "3♣";
       return {bid: tm, why: sys + " With 5+ " + NAME[su] + ", transfer with " + tm + "."};
     }
@@ -432,7 +432,7 @@ var LebGen = (function(){
       var tx2 = su === 1 ? "4♦" : "4♥";
       r = {bid: r.bid, alt: (r.alt || []).concat([tx2]), why: r.why + " With 6+ " + NAME[su] + " and " + p + " points, a Texas transfer with " + tx2 + " also works: it’s a jump, so it’s on."};
     }
-    if (su >= 2 && bal && b2 === "gf") r = {bid: r.bid, alt: (r.alt || []).concat(["3NT"]), why: r.why + " Balanced with 10+ points, jumping to 3NT is fine too."};
+    if (su >= 2 && semi && b2 === "gf") r = {bid: r.bid, alt: (r.alt || []).concat(["3NT"]), why: r.why + " " + (bal ? "Balanced" : "5-4-2-2") + " with 10+ points, jumping to 3NT is fine too."};
     return r;
   }
   function lebFirst(call, su, p, bal){
@@ -457,7 +457,7 @@ var LebGen = (function(){
   function make(level){
     var pool = INTS;
     var it = pool[Math.floor(Math.random() * pool.length)], call = it[0], mean = it[1];
-    var y = yourHand(call), h = y.h, fc = firstCall(call, y.su, y.p, y.bal, h[y.su].length);
+    var y = yourHand(call), h = y.h, fc = firstCall(call, y.su, y.p, y.bal, h[y.su].length, y.semi);
     var note = "<div class=\"alert\">East’s " + bidH(call) + " shows " + mean + ". Partner’s 1NT is 15–17.</div>";
     var minBid = call === "Dbl" ? "1NT" : call;
     var lebo = call !== "Dbl" && call !== "2♣";
