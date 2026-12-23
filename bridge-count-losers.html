@@ -249,6 +249,7 @@ footer p{margin:.25rem 0}
       <li>For each deal, you’re asked about one suit at a time: spades, hearts, diamonds, then clubs. Declarer always holds the long trumps (either hand with a 4-4 fit).</li>
       <li><strong>Count from declarer’s hand.</strong> Each card you hold in the suit is a possible loser. Take one away for each trick your side’s high cards should win, in either hand.</li>
       <li><strong>Dummy’s extra cards don’t add losers:</strong> xxx in dummy opposite your singleton is 1 loser. A void in your hand is 0.</li>
+      <li><strong>Never count more than 4 losers in a suit,</strong> however long it is.</li>
       <li><strong>Don’t count ruffs in dummy:</strong> a singleton in dummy opposite your xxx is still 3 losers.</li>
       <li><strong>When it depends on a finesse or a break, either number is right.</strong> Type one of them. Dummy’s AQ opposite xx is 0 or 1; Kx opposite xx is 1 or 2; AKxx opposite Qxxx is 0 or 1.</li>
       <li><strong>When three counts are possible, give the most likely one.</strong> KJx opposite xxx could be 1, 2 or 3, so expect 2.</li>
@@ -404,7 +405,8 @@ function plusOne(text, el){
     (function rec(g, W, E, ways){
       if (g === groups.length){
         var p = ways * choose(26 - k, 13 - W.length) / choose(26, 13);
-        if (p){ var l = fewest([n, str(E), s, str(W)], S.length); dist[l] = (dist[l] || 0) + p; }
+        if (p){ var l = Math.min(4, fewest([n, str(E), s, str(W)], S.length)); // never more than 4 losers in a suit
+          dist[l] = (dist[l] || 0) + p; }
         return;
       }
       for (var j = 0; j <= groups[g].length; j++) rec(g + 1, W.concat(groups[g].slice(0, j)), E.concat(groups[g].slice(j)), ways * choose(groups[g].length, j));
@@ -453,6 +455,7 @@ function plusOne(text, el){
     if (r.note === "guess") return t + "you can finesse either opponent for the Q, so it’s a guess: 0 or 1 loser.";
     if (r.note === "wide") return t + "anywhere from " + r.span[0] + " to " + plural(r.span[r.span.length - 1]) + " (" + r.span.map(function(k){ return k + ": about " + Math.round(r.dist[k] * 100) + "%"; }).join(", ") + "). Expect " + plural(top) + ", the most likely.";
     var have = "you have " + n + (n === 1 ? " card" : " cards");
+    if (r.ok.length === 1 && top === 4 && n > 4) return t + have + ", but never count more than 4 losers in a suit: 4 losers.";
     if (r.ok.length === 1){
       var won = n - top;
       return t + have + (won > 0 ? ", and your side should win " + won + (won === 1 ? " trick" : " tricks") + " with them, so " : " and no trick coming, so ") + plural(top) + ".";
