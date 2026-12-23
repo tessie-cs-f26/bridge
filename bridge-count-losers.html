@@ -249,7 +249,7 @@ footer p{margin:.25rem 0}
       <li>For each deal, you’re asked about one suit at a time: spades, hearts, diamonds, then clubs. Declarer always holds the long trumps (either hand with a 4-4 fit).</li>
       <li><strong>Count from declarer’s hand.</strong> Each card you hold in the suit is a possible loser. Take one away for each trick your side’s high cards should win, in either hand.</li>
       <li><strong>Dummy’s extra cards don’t add losers:</strong> xxx in dummy opposite your singleton is 1 loser. A void in your hand is 0.</li>
-      <li><strong>Never count more than 4 losers in a suit,</strong> however long it is.</li>
+      <li><strong>In a side suit, ignore your 5th and longer cards.</strong> Only the first four can be losers: J opposite KQ8xx is 2. No suit ever has more than 4 losers.</li>
       <li><strong>Don’t count ruffs in dummy:</strong> a singleton in dummy opposite your xxx is still 3 losers.</li>
       <li><strong>When it depends on a finesse or a break, either number is right.</strong> Type one of them. Dummy’s AQ opposite xx is 0 or 1; Kx opposite xx is 1 or 2; AKxx opposite Qxxx is 0 or 1.</li>
       <li><strong>When three counts are possible, give the most likely one.</strong> KJx opposite xxx could be 1, 2 or 3, so expect 2.</li>
@@ -396,7 +396,8 @@ function plusOne(text, el){
     }
     return best;
   }
-  function lossDist(N, S){
+  // side: in a side suit only the first 4 rounds count, because a 5th or longer card is rarely a worry
+  function lossDist(N, S, side){
     var dist = {}; if (!S.length) return {0: 1};
     var ours = N.concat(S), k = 13 - ours.length, groups = [], cur = null;
     for (var r = 0; r < 13; r++){ if (ours.indexOf(r) >= 0){ cur = null; continue; } if (!cur){ cur = []; groups.push(cur); } cur.push(r); }
@@ -405,7 +406,7 @@ function plusOne(text, el){
     (function rec(g, W, E, ways){
       if (g === groups.length){
         var p = ways * choose(26 - k, 13 - W.length) / choose(26, 13);
-        if (p){ var l = Math.min(4, fewest([n, str(E), s, str(W)], S.length)); // never more than 4 losers in a suit
+        if (p){ var l = Math.min(4, fewest([n, str(E), s, str(W)], side ? Math.min(4, S.length) : S.length)); // never more than 4 losers in a suit
           dist[l] = (dist[l] || 0) + p; }
         return;
       }
@@ -414,8 +415,8 @@ function plusOne(text, el){
     return dist;
   }
   // loser counts that count as right: every count with at least a 1 in 5 chance
-  function suitLosers(N, S){
-    var dist = lossDist(N, S), ok = [], best = 0, i;
+  function suitLosers(N, S, side){
+    var dist = lossDist(N, S, side), ok = [], best = 0, i;
     for (i in dist){ if (dist[i] > (dist[best] || 0)) best = +i; if (dist[i] >= 0.2) ok.push(+i); }
     if (!ok.length) ok = [best];
     ok.sort(function(a, b){ return a - b; });
@@ -448,13 +449,14 @@ function plusOne(text, el){
     return pts >= 28 ? 5 : pts >= 23 ? 4 : 3;
   }
   function plural(n){ return n + (n === 1 ? " loser" : " losers"); }
-  function explain(sym, N, S, r){
+  function explain(sym, N, S, r, side){
     var t = sym + " " + holding(N) + " in dummy opposite " + holding(S) + ": ", n = S.length, top = r.ok[r.ok.length - 1];
     if (!n) return t + "you’re void, so 0 losers.";
     if (r.note === "qj") return t + "the A and K beat you, then your side’s Q-J is worth a trick: 2 losers.";
     if (r.note === "guess") return t + "you can finesse either opponent for the Q, so it’s a guess: 0 or 1 loser.";
     if (r.note === "wide") return t + "anywhere from " + r.span[0] + " to " + plural(r.span[r.span.length - 1]) + " (" + r.span.map(function(k){ return k + ": about " + Math.round(r.dist[k] * 100) + "%"; }).join(", ") + "). Expect " + plural(top) + ", the most likely.";
     var have = "you have " + n + (n === 1 ? " card" : " cards");
+    if (side && n > 4){ have += " (ignore the 5th" + (n > 5 ? " and longer" : "") + " in a side suit, so count 4)"; n = 4; }
     if (r.ok.length === 1 && top === 4 && n > 4) return t + have + ", but never count more than 4 losers in a suit: 4 losers.";
     if (r.ok.length === 1){
       var won = n - top;
@@ -478,10 +480,10 @@ function plusOne(text, el){
       var id = Math.random().toString(36).slice(2, 8);
       var contract = contractLevel(pts, tr) + "<span class=\"" + SUITS[tr][2] + "\">" + SUITS[tr][0] + "</span>";
       for (var su = 0; su < 4; su++){
-        var r = suitLosers(N[su], S[su]), sym = "<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>";
+        var r = suitLosers(N[su], S[su], su !== tr), sym = "<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>";
         pending.push({q: contract + ": " + sym + " " + holding(N[su]) + " / " + holding(S[su]) + " →",
           big: "<div class=\"contract\">Contract: <b>" + contract + "</b> by South</div><div class=\"askline\">How many " + sym + " " + SUIT_WORD[su] + " losers?</div>" + handHTML(N, "Dummy (North)", su) + handHTML(S, "Declarer (South)", su),
-          ans: r.ok.join(" or "), acc: r.ok, val: r.ok[0], key: id + su, why: explain(sym, N[su], S[su], r)});
+          ans: r.ok.join(" or "), acc: r.ok, val: r.ok[0], key: id + su, why: explain(sym, N[su], S[su], r, su !== tr)});
       }
     }
     return pending.shift();
