@@ -266,8 +266,8 @@ footer p{margin:.25rem 0}
       <li><strong>1NT or double?</strong> When a hand fits both, a double stopper or better in their suit (AK, AQ, KQ, KJx, AJx) bids 1NT, and a single stopper (Ax, A10, Kx, Qxx) doubles. AJ doubleton can do either. With 4-3-3-3 shape, always prefer 1NT.</li>
       <li><strong>Takeout double:</strong> HCP + shortness points in their suit (void 3, singleton 2, doubleton 1) is 13 or more, with at least 3 cards in each of the other three suits, and the hand doesn’t qualify for 1NT. In their suit, don’t count a singleton K, Q or J, or a doubleton Q or J without the A or K (Qx, Jx, QJ).</li>
       <li><strong>Power double:</strong> 18 HCP with a 5-card suit or that doesn’t fit 1NT, or 19+ HCP with any shape. Double, then bid your suit or notrump.</li>
-      <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 7 losers or fewer. With 6-5 or longer, use Michaels whenever the hand is good enough to overcall, even with more losers.</li>
-      <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 7 losers or fewer (6 if you’re vulnerable). With 6-5 or longer, use 2NT whenever the hand is good enough to overcall, even with more losers.</li>
+      <li><strong>Michaels (2 of their minor):</strong> over 1♣︎ or 1♦︎, 5-5 in the majors with 5 playing tricks (13 minus losers) not vulnerable, 6 vulnerable: Michaels usually stops at the 2-level. With 6-5 or longer, use Michaels whenever the hand is good enough to overcall, even with more losers.</li>
+      <li><strong>Unusual 2NT:</strong> over 1♥︎ or 1♠︎, 5-5 in the minors with 6 playing tricks not vulnerable, 7 vulnerable: 2NT forces partner to the 3-level. With 6-5 or longer, use 2NT whenever the hand is good enough to overcall, even with more losers.</li>
       <li><strong>Jump overcall:</strong> 0 to 9 HCP, not two aces, and a hand that would preempt in the Preempts game (losers, overbid by 2 vulnerable or 3 not, the length check, no side 4-card major), when that preempt skips a level.</li>
       <li>If more than one call fits, any of them is right, except that Michaels and the Unusual 2NT beat a one-suit overcall and a double: showing two suits is better. A two-suiter strong enough for a power double still doubles. If none fits, pass.</li>
       <li><strong>Losers:</strong> in each suit, look at the top three cards (fewer if the suit is shorter) and count each missing A, K or Q.</li>
@@ -838,10 +838,13 @@ function plusOne(text, el){
     if (two) add(bidStr2(2, best2), "two", "2" + SYM.charAt(best2) + ": " + hcp + " HCP (opening strength) and " + lens[best2] + " " + SNAME[best2] + (goodSuit(hand[best2]) ? " with a good suit (" + SYM.charAt(best2) + cardsHTML(hand[best2]) + ")" : ", and 15 to 17 HCP makes up for the suit") + ".");
 
     // Michaels over a minor: 5-5 in the majors, 7 losers or better
-    if (op >= 2 && lens[0] >= 5 && lens[1] >= 5 && L <= 7) add(bidStr2(2, op), "mich", "2" + SYM.charAt(op) + " (Michaels): " + lens[0] + "-" + lens[1] + " in the majors with " + L + " losers (7 or fewer).");
+    // two-suiters are judged like preempts: playing tricks = 13 − losers. Michaels usually stops at the 2-level,
+    // so it needs 5 tricks not vulnerable, 6 vulnerable; the Unusual 2NT forces the 3-level: 6 not vulnerable, 7 vulnerable.
+    var tricksPT = 13 - L, mNeed = vul ? 6 : 5;
+    if (op >= 2 && lens[0] >= 5 && lens[1] >= 5 && tricksPT >= mNeed) add(bidStr2(2, op), "mich", "2" + SYM.charAt(op) + " (Michaels): " + lens[0] + "-" + lens[1] + " in the majors with " + L + " losers, so " + tricksPT + " playing tricks. Michaels usually stops at the 2-level, so you need " + mNeed + (vul ? " (vulnerable)." : " (not vulnerable)."));
     // Unusual 2NT over a major: 5-5 in the minors, 7 losers or better (6 if vulnerable)
     var uMax = vul ? 6 : 7;
-    if (op <= 1 && lens[2] >= 5 && lens[3] >= 5 && L <= uMax) add("2NT", "unus", "2NT (Unusual): " + lens[2] + "-" + lens[3] + " in the minors with " + L + " losers (" + uMax + " or fewer" + (vul ? ", vulnerable" : "") + ").");
+    if (op <= 1 && lens[2] >= 5 && lens[3] >= 5 && L <= uMax) add("2NT", "unus", "2NT (Unusual): " + lens[2] + "-" + lens[3] + " in the minors with " + L + " losers, so " + (13 - L) + " playing tricks. 2NT forces partner to the 3-level, so you need " + (13 - uMax) + (vul ? " (vulnerable)." : " (not vulnerable)."));
 
     // jump overcall: a preempt, worked out as in the Preempts game (2nd seat), that is a jump
     var pre = null, su0 = 0;
