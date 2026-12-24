@@ -262,7 +262,10 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>Partner’s hand:</strong> balanced with 12 to 14 points and 1 to 3 cards in your major.</li>
       <li><strong>Total points</strong> = HCP + 1 for each card past the fourth in a suit.</li>
-      <li><strong>Good or bad?</strong> An ace is 2 controls and a king is 1. Two or more tens, or 4 or more controls, make a hand good. No tens and 2 or fewer controls make it bad. With an in-between 10 or 12, either call is right: lean up when vulnerable at IMPs, and be cautious otherwise.</li>
+      <li><strong>Good or bad?</strong> Adjust the total, then round any fraction up. An ace is 2 controls and a king is 1.
+        <br>−½ for each: 4-3-3-3 shape, no tens, 0 or 1 control.
+        <br>+½ for each: 4 or more controls, 2 or more tens in suits of 3 or more cards.
+        <br>A good 10 becomes 11, a bad 10 becomes 9, a good 12 becomes 13 and a bad 12 becomes 11. If you still have exactly 10 or 12, either call is right: lean up when vulnerable at IMPs, and be cautious otherwise.</li>
       <li><strong>Up to a bad 10, balanced:</strong> pass.</li>
       <li><strong>Up to a bad 10 with 5 cards in your major:</strong> rebid 2 of the major with no ace, or with a singleton or void. With an ace and no singleton, pass. With 6 or more, always rebid it.</li>
       <li><strong>Up to a bad 10 with 5-4 or longer in the majors:</strong> bid 2♥︎, never pass. With 6 spades and 4 hearts, 2♠︎ is fine too.</li>
@@ -773,12 +776,21 @@ function plusOne(text, el){
     return sh === "4441" && l[my] === 1 && !(my === 1 && oSuit !== 0 && l[0] === 4);
   }
   function plural(n, w){ return n + " " + w + (n === 1 ? "" : "s"); }
-  // good: 2+ tens or 4+ controls (ace 2, king 1). bad: no tens and 2 or fewer controls. Otherwise in between.
-  function quality(hand){
-    var c = 0, t = 0;
-    hand.forEach(function(x){ x.forEach(function(q){ if (q === 0) c += 2; if (q === 1) c++; if (q === 4) t++; }); });
-    var txt = plural(c, "control") + " and " + (t ? plural(t, "ten") : "no tens");
-    return {q: t >= 2 || c >= 4 ? "good" : (t === 0 && c <= 2 ? "bad" : "mid"), txt: txt};
+  // Good or bad: half a point off for 4-3-3-3, for no tens, and for 0 or 1 control (ace 2, king 1);
+  // half a point on for 4+ controls, and for 2+ tens that sit in suits of 3 or more cards.
+  // The total is rounded up, so a single half point off changes nothing.
+  function adjust(hand, pts){
+    var c = 0, t = 0, tLong = 0, parts = [], adj = 0;
+    hand.forEach(function(x){ x.forEach(function(q){ if (q === 0) c += 2; if (q === 1) c++; if (q === 4){ t++; if (x.length >= 3) tLong++; } }); });
+    function add(v, w){ adj += v; parts.push((v > 0 ? "+½" : "−½") + " for " + w); }
+    if (shapeOf(lensOf(hand)) === "4333") add(-0.5, "4-3-3-3 shape");
+    if (t === 0) add(-0.5, "no tens");
+    if (c <= 1) add(-0.5, c ? "only 1 control" : "no controls");
+    if (c >= 4) add(0.5, c + " controls");
+    if (tLong >= 2) add(0.5, tLong + " tens in suits of 3 or more cards");
+    var raw = pts + adj, v = Math.ceil(raw);
+    var txt = parts.length ? " Adjust: " + parts.join(", ") + ", which makes " + (raw === v ? v : Math.floor(raw) + "½, rounded up to " + v) + "." : "";
+    return {pts: v, txt: txt};
   }
   // every right call, the best one first; null when the rules don't cover the hand
   function nmfFor(hand, open, my, vul, imps){
@@ -786,11 +798,10 @@ function plusOne(text, el){
     var sh = shapeOf(lens), oSuit = SYM.indexOf(open.charAt(1)), M = SYM.charAt(my), n = lens[my], name = SNAME[my];
     var balanced = sh === "4333" || sh === "4432" || sh === "5332";
     var semi = sh === "5422" && n === 4 && (lens[2] === 5 || lens[3] === 5);   // 5-4-2-2 with a 5-card minor
-    var q = quality(hand), short1 = lens.some(function(l){ return l <= 1; }), ace = hand.some(function(x){ return x[0] === 0; });
+    var q = adjust(hand, pts), ap = q.pts, short1 = lens.some(function(l){ return l <= 1; }), ace = hand.some(function(x){ return x[0] === 0; });
     if (pts < 4) return null;
     if (oSuit === 1 && lens[1] >= 3) return null;        // a heart fit is a different problem
     var cnt = pts + " total points" + (lp ? " (" + hcp + " HCP + " + lp + " for length)" : "");
-    var qTxt = q.q === "mid" ? "in-between " + pts + " (" + q.txt + ")" : q.q + " " + pts + " (" + q.txt + ")";
 
     // what to do with a weak hand
     function poor(){
@@ -824,7 +835,7 @@ function plusOne(text, el){
       // 5-5 or longer with a game-forcing hand: jump to the lower suit
       var two = -1;
       for (var k = 0; k < 4; k++) if (k !== my && lens[k] >= 5) two = k;
-      var game4 = force && n >= 6 && pts >= 13 && pts <= 15;   // 6+ in the major and 13 to 15: just bid game
+      var game4 = force && n >= 6 && ap >= 13 && ap <= 15;   // 6+ in the major and 13 to 15: just bid game
       if (force && n >= 5 && two > my) return {acc: ["3" + SYM.charAt(two), "2♦"], code: "jump", jump: "3" + SYM.charAt(two),
         why: "With " + n + " " + name + " and " + lens[two] + " " + SNAME[two] + ", show both suits at once: jump to 3" + SYM.charAt(two) + ", the lower suit. It’s natural and forcing to game. 2♦ also forces to game, but it doesn’t tell partner about your second suit." + (game4 ? " Don’t settle for 4" + M + ": with 6-5 shape, slam is very possible." : "")};
       if (force && n >= 5 && two >= 0) return null;      // 6 hearts and 5 spades: the second suit is the higher one
@@ -832,39 +843,32 @@ function plusOne(text, el){
         why: "With " + n + " " + name + " and 13 to 15 points, you know where you’re going, so just bid 4" + M + ". 2♦ also gets you to game, but bidding it directly conceals more information from the defense."};
       if (n >= 5) return {acc: [art], code: force ? "gf" : "inv", why: "You have " + n + " " + name + " and want to find out about a fit, so bid " + says + "."};
       if (!balanced && !semi) return {acc: [art], code: force ? "gf" : "inv", why: "Your hand is unbalanced, so bid " + says + "."};
-      if (force && pts > 18) return {acc: [art], code: "gf", why: "You’re too strong for 3NT (12 to 18), so start with " + says + "."};
+      if (force && ap > 18) return {acc: [art], code: "gf", why: "You’re too strong for 3NT (12 to 18), so start with " + says + "."};
       if (semi) return {acc: [art, nt], code: force ? "gf" : "inv", why: "With 5-4-2-2 shape, either describe the hand with " + says + " or bid " + nt + "."};
       if (my === 1 && lens[0] >= 4) return {acc: [art], code: force ? "gf" : "inv", why: "You’re 4-4 in the majors, and partner’s 1NT could still have 4 spades, so look for the fit with " + says + "."};
-      if (!force && pts === 10) return {acc: [art, nt], code: "inv", why: "Good 10s invite with " + says + ". Balanced with only 4 " + name + ", 2NT is fine too."};
-      return {acc: [nt], code: force ? "nt3" : "nt2", why: "Balanced with only 4 " + name + ", you have no interest in a major-suit game, so bid " + nt + " (" + (force ? "a good 12 to 18" : "11 to a bad 12") + ")."};
+      if (!force && pts === 10) return {acc: [art, nt], code: "inv", why: "Invite with " + says + ". Balanced with only 4 " + name + ", 2NT is fine too."};
+      return {acc: [nt], code: force ? "nt3" : "nt2", why: "Balanced with only 4 " + name + ", you have no interest in a major-suit game, so bid " + nt + " (" + (force ? "enough for game, up to 18" : "an invitation") + ")."};
     }
-    var r, head = "You have " + cnt + ". ";
+    var r, head = "You have " + cnt + "." + q.txt + " ";
     function both(lo, hi, what){
       if (!lo || !hi) return null;
       var up = vul && imps, a = up ? hi : lo, b = up ? lo : hi, acc = a.acc.slice();
       b.acc.forEach(function(x){ if (acc.indexOf(x) < 0) acc.push(x); });
       if (lo.code === "dfit"){
         acc = lo.acc.slice();
-        return {acc: acc, code: "dfit", why: head + lo.why + " With an " + qTxt + ", you may treat it as an invitation instead: 2♣ is still the bid, but don’t pass 2♦."};
+        return {acc: acc, code: "dfit", why: head + lo.why + " With an in-between " + ap + ", you may treat it as an invitation instead: 2♣ is still the bid, but don’t pass 2♦."};
       }
-      return {acc: acc, code: a.code, why: head + "It’s an " + qTxt + ", so " + what + " are both fine. " +
+      return {acc: acc, code: a.code, why: head + "An in-between " + ap + " can go either way, so " + what + " are both fine. " +
         (up ? "Vulnerable at IMPs, a close game is worth bidding, so lean toward the stronger call. " : (imps ? "Not vulnerable, " : "At matchpoints, ") + "lean toward the cautious call. ") +
         "Cautious: " + lo.why + " Stronger: " + hi.why};
     }
     var gfCall = strong(true);
-    if (pts > 11 && !gfCall) return null;
-    if (pts < 10){ r = poor(); if (r) r.why = head + "That’s not enough to invite game. " + r.why; }
-    else if (pts === 10){
-      if (q.q === "bad"){ r = poor(); if (r) r.why = head + "It’s a " + qTxt + ", not enough to invite. " + r.why; }
-      else if (q.q === "good"){ r = strong(false); r.why = head + "It’s a " + qTxt + ", enough to invite. " + r.why; }
-      else r = both(poor(), strong(false), "signing off and inviting");
-    }
-    else if (pts === 11){ r = strong(false); r.why = head + "That’s enough to invite game. " + r.why; }
-    else if (pts === 12){
-      if (q.q === "bad"){ r = strong(false); r.why = head + "It’s a " + qTxt + ", enough to invite but not to force game. " + r.why; }
-      else if (q.q === "good"){ r = strong(true); r.why = head + "It’s a " + qTxt + ", enough for game. " + r.why; }
-      else r = both(strong(false), strong(true), "inviting and forcing to game");
-    }
+    if (ap > 11 && !gfCall) return null;
+    // after adjusting: up to 9 signs off, 11 invites, 13 or more forces to game; 10 and 12 are in between
+    if (ap <= 9){ r = poor(); if (r) r.why = head + "That’s not enough to invite game. " + r.why; }
+    else if (ap === 10) r = both(poor(), strong(false), "signing off and inviting");
+    else if (ap === 11){ r = strong(false); r.why = head + "That’s enough to invite game. " + r.why; }
+    else if (ap === 12) r = both(strong(false), strong(true), "inviting and forcing to game");
     else { r = strong(true); r.why = head + "That’s enough for game. " + r.why; }
     // 2♦ counts as right with 5-5 or a 6-card major, but a popup points out the better bid
     if (r && gfCall && gfCall.jump && r.acc.indexOf(gfCall.jump) >= 0) r.tips = {"2♦": {better: gfCall.jump, why: gfCall.why}};
