@@ -58,6 +58,7 @@
     ".qz-sum span{display:flex; flex-direction:column; align-items:center}" +
     ".qz-sum b{font-size:1.5rem}" +
     ".qz-sum small{color:var(--muted)}" +
+    ".bb:disabled{opacity:.28; cursor:default}" +
     "#timefill{display:none}";
   document.head.appendChild(css);
 
@@ -193,7 +194,31 @@
     paint();
   }
 
+  // ----- legal bids: a bid must be higher than the last one in the auction shown with the problem;
+  // a double needs the last bid to be an opponent's (East or West, and not already doubled) -----
+  var lastFor = null, last = null;
+  function lastBid(html){
+    if (html === lastFor) return last;
+    lastFor = html; last = null;
+    var d = document.createElement("div"); d.innerHTML = String(html || "");
+    var a = d.querySelector(".rb-auction, .auction"); if (!a) return last;
+    var heads = Array.from(a.querySelectorAll("span")).filter(function(s){ return s.parentNode === a; }).map(function(s){ return s.textContent.trim(); });
+    Array.from(a.querySelectorAll("b")).forEach(function(b, i){
+      var m = b.textContent.replace(/\uFE0E/g, "").trim().match(/^([1-7])(♣|♦|♥|♠|NT)$/);
+      if (m) last = {val: value(m[0]), opp: /^(East|West)$/.test(heads.length ? heads[i % 4] : (b.parentNode.querySelector("span") || b).textContent.trim())};
+    });
+    return last;
+  }
+  function value(b){ return +b.charAt(0) * 5 + ["♣", "♦", "♥", "♠", "NT"].indexOf(b.slice(1)); }
+  function legal(html, b){
+    if (b === "Pass") return true;
+    var l = lastBid(html);
+    if (b === "X") return !!(l && l.opp);
+    return !l || value(b) > l.val;
+  }
+
   window.Quiz = {
+    legal: legal,
     init: function(o){
       cfg.game = o.game; if (o.mode) cfg.mode = o.mode; if (o.sheet) cfg.sheet = o.sheet;
       // no more race or survival choice: every game is sets of 10

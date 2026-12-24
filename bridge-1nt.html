@@ -330,7 +330,7 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
-<script src="quiz.js?v=2"></script>
+<script src="quiz.js?v=4"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -863,22 +863,25 @@ function plusOne(text, el){
   }
 
   var selLevel = "", selStrain = "";
+  // a bid that isn't higher than the auction so far is greyed out and ignored
+  function canBid(b){ return !window.Quiz || !queue[0] || Quiz.legal(queue[0].big, b); }
+  function off(no){ return no ? " disabled" : ""; }
   function bidBox(){
     var h = "<div class=\"bidbox\"><div class=\"bb-row\">";
-    for (var l = 1; l <= 7; l++) h += "<button type=\"button\" class=\"bb lv" + (selLevel === String(l) ? " on" : "") + "\" data-lv=\"" + l + "\">" + l + "</button>";
+    for (var l = 1; l <= 7; l++) h += "<button type=\"button\" class=\"bb lv" + (selLevel === String(l) ? " on" : "") + "\" data-lv=\"" + l + "\"" + off(!canBid(l + (selStrain || "NT"))) + ">" + l + "</button>";
     h += "</div><div class=\"bb-row\">";
     [["♣","grn"],["♦","org"],["♥","red"],["♠","blk"],["NT",""]].forEach(function(st){
-      h += "<button type=\"button\" class=\"bb st " + st[1] + (selStrain === st[0] ? " on" : "") + "\" data-st=\"" + st[0] + "\">" + st[0] + (st[0].length === 1 ? "\uFE0E" : "") + "</button>";
+      h += "<button type=\"button\" class=\"bb st " + st[1] + (selStrain === st[0] ? " on" : "") + "\" data-st=\"" + st[0] + "\"" + off(!canBid((selLevel || "7") + st[0])) + ">" + st[0] + (st[0].length === 1 ? "\uFE0E" : "") + "</button>";
     });
     return h + "<button type=\"button\" class=\"bb pass\" data-pass=\"1\">Pass</button></div></div>";
   }
   function bid(b){
-    if (state !== "playing") return;
+    if (state !== "playing" || !canBid(b)) return;
     selLevel = ""; selStrain = "";
     typed = b; submit();
   }
-  function pickLevel(l){ if (state !== "playing") return; selLevel = String(l); if (selStrain) bid(selLevel + selStrain); else render(false); }
-  function pickStrain(st){ if (state !== "playing") return; selStrain = st; if (selLevel) bid(selLevel + selStrain); else render(false); }
+  function pickLevel(l){ if (state !== "playing" || !canBid(l + (selStrain || "NT"))) return; selLevel = String(l); if (selStrain) bid(selLevel + selStrain); else render(false); }
+  function pickStrain(st){ if (state !== "playing" || !canBid((selLevel || "7") + st)) return; selStrain = st; if (selLevel) bid(selLevel + selStrain); else render(false); }
   els.board.addEventListener("click", function(e){
     var b = e.target.closest(".bb"); if (!b) return;
     if (b.dataset.lv) pickLevel(b.dataset.lv);
