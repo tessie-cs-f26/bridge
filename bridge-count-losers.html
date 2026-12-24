@@ -251,7 +251,7 @@ footer p{margin:.25rem 0}
       <li><strong>Dummy’s extra cards don’t add losers:</strong> xxx in dummy opposite your singleton is 1 loser. A void in your hand is 0.</li>
       <li><strong>In a side suit, ignore your 5th and longer cards.</strong> Only the first four can be losers: J opposite KQ8xx is 2. No suit ever has more than 4 losers.</li>
       <li><strong>Don’t count ruffs in dummy:</strong> a singleton in dummy opposite your xxx is still 3 losers.</li>
-      <li><strong>When it depends on a finesse or a break, either number is right.</strong> Type one of them. Dummy’s AQ opposite xx is 0 or 1; Kx opposite xx is 1 or 2; AKxx opposite Qxxx is 0 or 1.</li>
+      <li><strong>When it depends on a finesse or a break, either number is right.</strong> Type one of them. Dummy’s AQ opposite xx is 0 or 1; Kx opposite xx is 1 or 2; AKxx opposite Qxxx is 0 or 1. With 8 cards missing the ace and jack, such as Kxxx opposite Qxxx, 1 or 2 is right.</li>
       <li><strong>When three counts are possible, give the most likely one.</strong> KJx opposite xxx could be 1, 2 or 3, so expect 2.</li>
       <li>Sure things have one answer: AKx opposite xx is 0, Ax opposite Kx is 0, Axx opposite xxx is 2, QJx opposite xxx is 2.</li>
       <li><strong>Sets of 12 questions (3 deals), no clock.</strong> If the last one is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -430,6 +430,8 @@ function plusOne(text, el){
     // two-way finesse for the Q (KJx opposite A10x): perfect play always finds it, a real declarer has to guess
     var jh = has(N, 3) ? N : S, th = jh === N ? S : N;
     if (ok.length === 1 && ok[0] === 0 && has(all, 0) && has(all, 1) && has(all, 3) && !has(all, 2) && has(th, 4) && (has(jh, 0) || has(jh, 1)) && (has(th, 0) || has(th, 1)) && Math.min(N.length, S.length) >= 3 && all.length <= 9){ ok = [0, 1]; note = "guess"; }
+    // 8 cards missing just the A and J of the honors: the J is a guess, so 1 or 2 (3 or more cards in declarer's hand)
+    if (all.length === 8 && S.length >= 3 && !has(all, 0) && has(all, 1) && has(all, 2) && !has(all, 3) && ok.length === 1 && ok[0] <= 2){ ok = [1, 2]; note = "aj"; }
     return {ok: ok, dist: dist, note: note, span: span};
   }
 
@@ -454,6 +456,7 @@ function plusOne(text, el){
     if (!n) return t + "you’re void, so 0 losers.";
     if (r.note === "qj") return t + "the A and K beat you, then your side’s Q-J is worth a trick: 2 losers.";
     if (r.note === "guess") return t + "you can finesse either opponent for the Q, so it’s a guess: 0 or 1 loser.";
+    if (r.note === "aj") return t + "you have 8 cards missing the A and J. The A beats you, and the J may too, depending on the break and your guess: 1 or 2 losers. Either count is right.";
     if (r.note === "wide") return t + "anywhere from " + r.span[0] + " to " + plural(r.span[r.span.length - 1]) + " (" + r.span.map(function(k){ return k + ": about " + Math.round(r.dist[k] * 100) + "%"; }).join(", ") + "). Expect " + plural(top) + ", the most likely.";
     var have = "you have " + n + (n === 1 ? " card" : " cards");
     if (side && n > 4){ have += " (ignore the 5th" + (n > 5 ? " and longer" : "") + " in a side suit, so count 4)"; n = 4; }
