@@ -93,6 +93,9 @@ footer a{color:inherit}
 .cats button[aria-pressed="true"]{background:var(--ink); border-color:var(--ink); color:var(--paper)}
 .cats button:focus-visible{outline:3px solid #e9b414; outline-offset:2px}
 @media (prefers-reduced-motion: reduce){ .cats button{transition:none} .cats button:hover{transform:none} }
+.book-pct{display:flex; align-items:center; gap:.6rem; margin:.5rem 0 0; font-size:.85rem; font-weight:700}
+.book-pct i{flex:1; max-width:13rem; height:.5rem; border-radius:999px; background:var(--line); overflow:hidden}
+.book-pct i::before{content:""; display:block; height:100%; width:var(--p); background:var(--gold); border-radius:999px}
 .cat-hide{display:none !important}
 .cats-one .section{display:none}
 </style>
@@ -358,6 +361,31 @@ footer a{color:inherit}
         pbTail(p, spec, r.name);
       }).catch(function(){ p.remove(); });
   });
+})();
+</script>
+<script>
+// how much of each book has been finished on this device: [saved place, pages in the book]
+(function(){
+  var BOOKS = {
+    "overcall-practice.html": ["ocp-read", 948],
+    "takeout-doubles.html": ["tdp-read", 664],
+    "card-play-technique.html": ["cpt-read", 235],
+    "modern-defensive-thinking.html": ["mdt1", 140]
+  };
+  function show(){
+    Object.keys(BOOKS).forEach(function(href){
+      var a = document.querySelector('a.game[href="' + href + '"]'), n = 0, all = BOOKS[href][1]; if (!a) return;
+      try { n = Object.keys((JSON.parse(localStorage.getItem(BOOKS[href][0]) || "{}") || {}).read || {}).length; } catch(e){}
+      n = Math.min(n, all);
+      // never round up to 100, or down to 0 once started
+      var pct = n === all ? 100 : n ? Math.max(1, Math.floor(100 * n / all)) : 0;
+      var p = a.querySelector(".book-pct");
+      if (!p){ p = document.createElement("div"); p.className = "book-pct"; p.innerHTML = '<i aria-hidden="true"></i><span></span>'; a.querySelector("h2").parentNode.appendChild(p); }
+      p.firstChild.style.setProperty("--p", pct + "%"); p.lastChild.textContent = pct + "% complete";
+    });
+  }
+  show();
+  window.addEventListener("pageshow", show); // coming back from a book
 })();
 </script>
 <script>
