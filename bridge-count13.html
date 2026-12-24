@@ -78,6 +78,17 @@ footer{margin-top:1.8rem; padding-top:.8rem; border-top:1px solid var(--line); c
 .plus1{position:absolute; font-size:1.6rem; font-weight:700; line-height:1; color:var(--good, #1f8456); pointer-events:none; white-space:nowrap; animation:plusUp .9s ease-out forwards}
 @keyframes plusUp{0%{opacity:0; transform:translateY(.4rem) scale(.8)} 20%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-1.6rem) scale(1)}}
 @media (prefers-reduced-motion: reduce){ .plus1{animation:none} }
+.voice{margin:1rem 0 0; text-align:center}
+.vswitch{font:inherit; font-weight:700; color:var(--ink); background:var(--field,#fff); border:1.5px solid var(--line,#ccc); border-radius:999px; padding:.55rem 1.1rem; cursor:pointer}
+.vswitch b{margin-left:.35rem; color:var(--muted,#666)}
+.vswitch[aria-checked="true"]{border-color:var(--good,#1f8456); box-shadow:0 0 0 1px var(--good,#1f8456) inset}
+.vswitch[aria-checked="true"] b{color:var(--good,#1f8456)}
+.vswitch:disabled{opacity:.6; cursor:default}
+.vswitch:focus-visible{outline:3px solid #e9b414; outline-offset:2px}
+.vmeter{width:12rem; max-width:80%; height:.5rem; margin:.6rem auto 0; border-radius:999px; background:var(--line,#ddd); overflow:hidden}
+.vmeter i{display:block; height:100%; width:0; background:var(--good,#1f8456)}
+.vmsg{margin:.5rem 0 0; min-height:1.4em; color:var(--muted,#666); font-size:.95rem}
+.vmsg b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -96,6 +107,7 @@ footer{margin-top:1.8rem; padding-top:.8rem; border-top:1px solid var(--line); c
     <ul>
       <li>A bridge hand has 13 cards. Three of its suit lengths appear, one after another, and you supply the fourth (0 to 7).</li>
       <li>Click a number or type it. The numbers appear 0.3 seconds apart, and the ? appears 0.3 seconds after the third. A right answer within 0.2 seconds of the ? scores 10 points; each extra 0.2 seconds costs 1 point, down to 1. A wrong answer scores 0. The next problem comes 2 seconds after you answer. (These timings match BBO’s Counting Game.)</li>
+      <li><strong>Answer by voice:</strong> turn it on and say the number, zero to seven. The clock stops when you start speaking, not when the computer has worked out the word. If it says it didn’t catch you, say it again. It works best somewhere quiet. Your voice never leaves this device and isn’t saved. Rounds answered only by voice have their own class board.</li>
       <li>10 problems per round, so the best possible score is 100.</li>
     </ul>
   </details>
@@ -103,6 +115,12 @@ footer{margin-top:1.8rem; padding-top:.8rem; border-top:1px solid var(--line); c
   <div class="status">
     <div><span class="big" id="count">0</span><span class="lbl"> / 10</span><div class="lbl">problem</div></div>
     <div style="text-align:right"><span class="big" id="score">0</span><div class="lbl">points</div></div>
+  </div>
+
+  <div class="voice" id="voiceBox">
+    <button type="button" class="vswitch" id="voiceBtn" role="switch" aria-checked="false"><span aria-hidden="true">🎤</span> Answer by voice <b id="voiceState">Off</b></button>
+    <div class="vmeter" id="voiceMeter" hidden><i id="voiceBar"></i></div>
+    <p class="vmsg" id="voiceMsg" role="status"></p>
   </div>
 
   <section id="readyView" class="center">
@@ -129,11 +147,12 @@ footer{margin-top:1.8rem; padding-top:.8rem; border-top:1px solid var(--line); c
     <p style="margin-top:1.2rem"><button type="button" class="primary" id="againBtn">Play again</button></p>
   </section>
 
-  <footer><p>Type 0–7 or click a number. Enter starts a new round.</p></footer>
+  <footer><p>Type 0–7, click a number, or answer by voice. Enter starts a new round.</p></footer>
 </div>
 
 <script src="scores-config.js"></script>
 <script src="sfx.js?v=3"></script>
+<script src="voice-digits.js?v=1"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -153,7 +172,12 @@ function plusOne(text, el){
   // timings match BBO's Counting Game: numbers at 0.3, 0.6 and 0.9 s, the ? at 1.2 s, 2 s pause after each answer
   var N = 10, REVEAL = 300, PAUSE = 2000;
   var $ = function(id){ return document.getElementById(id); };
-  var GAME_ID = "count-13", SETTING = "pts-all:10";
+  var GAME_ID = "count-13";
+  var mic = null, typed = false;                                   // mic: the open microphone; typed: this round had a clicked or typed answer
+  function byVoice(){ return !!mic && !typed; }
+  function SETTING(){ return byVoice() ? "pts-voice:10" : "pts-all:10"; }
+  function bestKey(){ return byVoice() ? "count13:bestvoice" : "count13:best"; }
+  function boardName(){ return byVoice() ? "Class top 5 by voice" : "Class top 5"; }
   var state = "ready", n = 0, score = 0, right = 0, cur = null, shownAt = 0, timers = [];
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
 
@@ -174,7 +198,7 @@ function plusOne(text, el){
   function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
 
   function start(){
-    clearTimers(); state = "playing"; n = 0; score = 0; right = 0;
+    clearTimers(); $("voiceBtn").disabled = true; if (mic) vmsg("Say the missing number."); state = "playing"; n = 0; score = 0; right = 0; typed = false;
     $("score").textContent = "0"; $("readyView").hidden = true; $("overView").hidden = true; $("playView").hidden = false;
     next();
   }
@@ -191,9 +215,11 @@ function plusOne(text, el){
     });
     timers.push(setTimeout(function(){ $("b3").textContent = "?"; shownAt = performance.now(); setPad(true); }, REVEAL * 4));
   }
-  function answer(v){
+  // at: when a spoken answer began, for the clock
+  function answer(v, at){
     if (state !== "playing" || !shownAt) return;
-    var ms = performance.now() - shownAt; shownAt = 0; setPad(false);
+    if (at == null) typed = true;
+    var ms = Math.max(0, (at == null ? performance.now() : at) - shownAt); shownAt = 0; setPad(false);
     var ok = v === cur.ans, pts = ok ? points(ms) : 0;
     if (window.Sfx) Sfx.play(ok);
     score += pts; if (ok){ right++; plusOne("+" + pts, $("score")); }
@@ -204,7 +230,7 @@ function plusOne(text, el){
     timers.push(setTimeout(function(){ if (n >= N) finish(); else next(); }, PAUSE));
   }
   function finish(){
-    state = "over"; $("playView").hidden = true; $("overView").hidden = false;
+    state = "over"; $("voiceBtn").disabled = false; if (mic) vmsg(typed ? "This round had typed answers, so it counts on the regular board." : ""); $("playView").hidden = true; $("overView").hidden = false;
     $("fScore").textContent = score;
     var best = myList()[0], rank = addMine(score);
     $("fNote").textContent = "points out of 100" + (best == null || score > best.s ? " · new personal best!" : "");
@@ -213,17 +239,17 @@ function plusOne(text, el){
   }
 
   // ----- personal bests (this device) -----
-  function myList(){ try { var a = JSON.parse(localStorage.getItem("count13:best") || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function myList(){ try { var a = JSON.parse(localStorage.getItem(bestKey()) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
   function addMine(s){
     var l = myList(), e = {s: s, t: Date.now()}; l.push(e);
     l.sort(function(a, b){ return (b.s - a.s) || (b.t - a.t); }); l = l.slice(0, 10);
-    try { localStorage.setItem("count13:best", JSON.stringify(l)); } catch(err){}
+    try { localStorage.setItem(bestKey(), JSON.stringify(l)); } catch(err){}
     return l.indexOf(e);
   }
   function renderMine(box, hi){
     var l = myList();
     if (!l.length){ box.innerHTML = ""; return; }
-    box.innerHTML = "<h3>Your best scores</h3><ol>" + l.map(function(r, i){
+    box.innerHTML = "<h3>Your best scores" + (byVoice() ? " by voice" : "") + "</h3><ol>" + l.map(function(r, i){
       return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"n\">" + new Date(r.t).toLocaleDateString(undefined, {month: "short", day: "numeric"}) + "</span><span class=\"s\">" + r.s + " pts</span></li>";
     }).join("") + "</ol>";
   }
@@ -245,19 +271,19 @@ function plusOne(text, el){
   }
   function startBoard(){
     var box = $("cbStart"); if (!URL){ box.hidden = true; return; }
-    call({action: "top", sheet: "bridge", game: GAME_ID, setting: SETTING}).then(function(d){
+    call({action: "top", sheet: "bridge", game: GAME_ID, setting: SETTING()}).then(function(d){
       if (!d || !d.ok){ box.hidden = true; return; }
-      box.hidden = false; box.innerHTML = "<h3>Class top 5</h3>" + listHTML(d.top);
+      box.hidden = false; box.innerHTML = "<h3>" + boardName() + "</h3>" + listHTML(d.top);
     }).catch(function(){ box.hidden = true; });
   }
   function classBoard(){
     var box = $("classBoard"); if (!URL){ box.hidden = true; return; }
     box.hidden = false;
-    var canPost = score > 0;
-    box.innerHTML = "<h3>Class top 5</h3>" + (canPost ? "<div class=\"save-row\" id=\"cbRow\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" : "") +
+    var canPost = score > 0, setting = SETTING(), title = boardName();   // kept, in case voice is switched off before posting
+    box.innerHTML = "<h3>" + title + "</h3>" + (canPost ? "<div class=\"save-row\" id=\"cbRow\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" : "") +
       "<div class=\"cbmsg\" id=\"cbMsg\"></div><div id=\"cbList\"><p class=\"note\">Loading the class list…</p></div>";
     var list = $("cbList"), msg = $("cbMsg"), posted = false;
-    call({action: "top", sheet: "bridge", game: GAME_ID, setting: SETTING}).then(function(d){ if (!posted) list.innerHTML = d && d.ok ? listHTML(d.top) : "<p class=\"note\">Couldn’t reach the class leaderboard.</p>"; }).catch(function(){});
+    call({action: "top", sheet: "bridge", game: GAME_ID, setting: setting}).then(function(d){ if (!posted) list.innerHTML = d && d.ok ? listHTML(d.top) : "<p class=\"note\">Couldn’t reach the class leaderboard.</p>"; }).catch(function(){});
     if (!canPost) return;
     var input = $("cbName"), btn = $("cbPost");
     input.value = savedName();
@@ -265,7 +291,7 @@ function plusOne(text, el){
       if (posted) return;
       var name = input.value.trim(); if (!name){ input.focus(); return; }
       btn.disabled = true; msg.className = "cbmsg"; msg.textContent = "Posting…";
-      call({action: "add", sheet: "bridge", game: GAME_ID, setting: SETTING, name: name, score: score, right: right, wrong: N - right}).then(function(d){
+      call({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: score, right: right, wrong: N - right}).then(function(d){
         if (d && d.ok){
           posted = true; try { localStorage.setItem("trivia:name", name); } catch(e){}
           $("cbRow").remove(); msg.className = "cbmsg okm";
@@ -291,6 +317,38 @@ function plusOne(text, el){
     input.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); post(); } });
     if (input.value.trim()) post(); // auto-submit with the saved name
   }
+
+  // ----- voice -----
+  function vmsg(h){ $("voiceMsg").innerHTML = h; }
+  function heard(w){
+    if (state !== "playing"){
+      vmsg(w.digit == null ? "Heard something, but not a number. Try again." : "Heard <b>" + w.digit + "</b>. " + (w.digit > 7 ? "Answers go from 0 to 7." : "It’s working. Press Start when you’re ready."));
+      return;
+    }
+    if (!shownAt || w.at < shownAt - 300) return;                  // between problems, or too early
+    if (w.digit == null) vmsg("Didn’t catch that. Say it again.");
+    else if (w.digit > 7) vmsg("Heard <b>" + w.digit + "</b>. Answers go from 0 to 7, so say it again.");
+    else { vmsg("Heard <b>" + w.digit + "</b>."); answer(w.digit, w.at); }
+  }
+  function showVoice(on, txt){
+    typed = false; $("voiceBtn").setAttribute("aria-checked", on ? "true" : "false"); $("voiceState").textContent = on ? "On" : "Off"; $("voiceMeter").hidden = !on; vmsg(txt || "");
+    if (state !== "playing"){ renderMine($("myStart"), -1); startBoard(); }
+  }
+  function voiceOff(txt){ if (mic){ mic.stop(); mic = null; } showVoice(false, txt); }
+  $("voiceBtn").addEventListener("click", function(){
+    var b = $("voiceBtn"); b.blur();
+    if (state === "playing") return;
+    if (mic){ voiceOff(); return; }
+    if (!window.VoiceDigits){ vmsg("Voice isn’t available here."); return; }
+    b.disabled = true; vmsg("Allow the microphone if your browser asks…");
+    VoiceDigits.open({onWord: heard, onLevel: function(l){ $("voiceBar").style.width = Math.min(100, Math.max(0, 100 + 28 * Math.log10(l + 1e-6) + 20)) + "%"; }}).then(function(m){
+      b.disabled = false; mic = m; showVoice(true, "Say a number from zero to seven to test it.");
+    }, function(e){
+      b.disabled = false;
+      showVoice(false, e && e.name === "NotAllowedError" ? "The microphone is blocked. Allow it for this site in your browser, then try again." : e && e.name === "NotFoundError" ? "No microphone was found." : "Voice couldn’t start in this browser. Try Chrome, Edge or Safari.");
+    });
+  });
+  window.addEventListener("pagehide", function(){ if (mic) voiceOff(); });
 
   // ----- input -----
   buildPad();
