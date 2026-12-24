@@ -269,6 +269,8 @@ footer p{margin:.25rem 0}
       <li><strong>Up to a bad 10 with a known 8-card diamond fit</strong> (partner opened 1♦︎ and you have 4 diamonds and an unbalanced hand, or 5 or more diamonds with any shape; if partner didn’t open 1♦︎, you need 6): bid 2♣︎, then pass partner’s forced 2♦︎. With only 4 diamonds and a balanced hand, 1NT is fine. Partner’s 1♦︎ must be 4 or more here, because with 4-4-3-2 partner would have raised your major.</li>
       <li><strong>2♣︎, a good 10 to a bad 12, any shape:</strong> artificial. Partner must bid 2♦︎, and your next bid invites game.</li>
       <li><strong>2♦︎, a good 12 or more, any shape:</strong> artificial and forcing to game.</li>
+      <li><strong>5-5 or longer with a good 12 or more:</strong> jump to 3 of your lower suit. It’s natural and forcing to game. 2♦︎ counts as right too, but the jump is better because it shows both suits. After 1♠︎, that’s 3♥︎, 3♦︎ or 3♣︎; after 1♥︎, 3♦︎ or 3♣︎.</li>
+      <li><strong>6 or more cards in your major with 13 to 15 points:</strong> bid 4 of the major. 2♦︎ counts as right too, but going straight to game is better because it conceals more information from the defense.</li>
       <li><strong>No interest in a major-suit game</strong> (balanced, with 4 cards in your major and not 4-4 in the majors): bid 2NT with 11 to a bad 12, and 3NT with a good 12 to 18.</li>
       <li><strong>4-4 in the majors:</strong> partner’s 1NT could have 4 spades, so go through 2♣︎ or 2♦︎ instead of bidding notrump.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -330,7 +332,7 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
-<script src="quiz.js?v=2"></script>
+<script src="quiz.js?v=3"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -819,6 +821,15 @@ function plusOne(text, el){
     // inviting (force = false) or forcing to game (force = true)
     function strong(force){
       var art = force ? "2♦" : "2♣", nt = force ? "3NT" : "2NT", says = force ? "2♦ (artificial, forcing to game)" : "2♣ (artificial, a relay to 2♦ and then an invitation)";
+      // 5-5 or longer with a game-forcing hand: jump to the lower suit
+      var two = -1;
+      for (var k = 0; k < 4; k++) if (k !== my && lens[k] >= 5) two = k;
+      var game4 = force && n >= 6 && pts >= 13 && pts <= 15;   // 6+ in the major and 13 to 15: just bid game
+      if (force && n >= 5 && two > my) return {acc: ["3" + SYM.charAt(two), "2♦"].concat(game4 ? ["4" + M] : []), code: "jump", jump: "3" + SYM.charAt(two),
+        why: "With " + n + " " + name + " and " + lens[two] + " " + SNAME[two] + ", show both suits at once: jump to 3" + SYM.charAt(two) + ", the lower suit. It’s natural and forcing to game. 2♦ also forces to game, but it doesn’t tell partner about your second suit." + (game4 ? " With " + n + " " + name + ", 4" + M + " is fine too." : "")};
+      if (force && n >= 5 && two >= 0) return null;      // 6 hearts and 5 spades: the second suit is the higher one
+      if (game4) return {acc: ["4" + M, "2♦"], code: "game4", jump: "4" + M,
+        why: "With " + n + " " + name + " and 13 to 15 points, you know where you’re going, so just bid 4" + M + ". 2♦ also gets you to game, but bidding it directly conceals more information from the defense."};
       if (n >= 5) return {acc: [art], code: force ? "gf" : "inv", why: "You have " + n + " " + name + " and want to find out about a fit, so bid " + says + "."};
       if (!balanced && !semi) return {acc: [art], code: force ? "gf" : "inv", why: "Your hand is unbalanced, so bid " + says + "."};
       if (force && pts > 18) return {acc: [art], code: "gf", why: "You’re too strong for 3NT (12 to 18), so start with " + says + "."};
@@ -840,6 +851,8 @@ function plusOne(text, el){
         (up ? "Vulnerable at IMPs, a close game is worth bidding, so lean toward the stronger call. " : (imps ? "Not vulnerable, " : "At matchpoints, ") + "lean toward the cautious call. ") +
         "Cautious: " + lo.why + " Stronger: " + hi.why};
     }
+    var gfCall = strong(true);
+    if (pts > 11 && !gfCall) return null;
     if (pts < 10){ r = poor(); if (r) r.why = head + "That’s not enough to invite game. " + r.why; }
     else if (pts === 10){
       if (q.q === "bad"){ r = poor(); if (r) r.why = head + "It’s a " + qTxt + ", not enough to invite. " + r.why; }
@@ -853,10 +866,12 @@ function plusOne(text, el){
       else r = both(strong(false), strong(true), "inviting and forcing to game");
     }
     else { r = strong(true); r.why = head + "That’s enough for game. " + r.why; }
+    // 2♦ counts as right with 5-5 or a 6-card major, but a popup points out the better bid
+    if (r && gfCall && gfCall.jump && r.acc.indexOf(gfCall.jump) >= 0) r.tips = {"2♦": {better: gfCall.jump, why: gfCall.why}};
     return r;
   }
 
-  var TARGETS = ["pass", "pass", "major", "major", "major", "dfit", "inv", "inv", "inv", "nt2", "nt2", "gf", "gf", "gf", "nt3", "nt3"];
+  var TARGETS = ["pass", "pass", "major", "major", "major", "dfit", "inv", "inv", "inv", "nt2", "nt2", "gf", "gf", "gf", "jump", "game4", "nt3", "nt3"];
   function dealNMF(){
     for (;;){
       var cards = [];
@@ -893,7 +908,7 @@ function plusOne(text, el){
     var score = d.imps ? SCORING[0] : SCORING[1];
     return {q: bidHTML(d.open) + " " + bidHTML(resp) + " 1NT: " + line.join(" ") + " (" + (VULS2[d.vi][1] ? "vul" : "not vul") + ", " + score + ") →",
       big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b> · <b>" + score + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + hcpOf(d.hand) + " HCP</div></div>" + auction,
-      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], key: d.open + resp + line.join("") + d.vi + score, why: a.why};
+      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + resp + line.join("") + d.vi + score, why: a.why};
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
@@ -1272,7 +1287,8 @@ function plusOne(text, el){
     }
     done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
     if (window.Sfx) Sfx.play(ok);
-    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, given: bidHTML(typed), ans: cur.ansAll || bidHTML(cur.ans), why: cur.why});
+    var tip = ok && cur.tips && cur.tips[typed];
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, given: bidHTML(typed), ans: tip ? bidHTML(tip.better) : cur.ansAll || bidHTML(cur.ans), why: tip ? tip.why : cur.why, tip: !!tip});
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());

@@ -8,6 +8,7 @@
 //   Quiz.newSet()                    when a set starts
 //   Quiz.answered(ok, info)          after each answer; on a miss the review card opens.
 //                                    info: {q: problem HTML, given, ans (HTML, optional), why}
+//                                    with info.tip on a right answer, the card opens to show a better one (ans)
 //   Quiz.endSet(els)                 on the results screen
 //   Quiz.renderMine(box) / Quiz.startBoard(box)   on the start screen
 (function(){
@@ -38,6 +39,7 @@
     ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px}" +
     ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:calc(100vh - 24px); overflow:auto; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
     ".qz-card h3{margin:0 0 .5rem; font-size:1.1rem; color:var(--bad,#c33)}" +
+    ".qz-card.tip{border-top-color:var(--good,#185)} .qz-card.tip h3{color:var(--good,#185)}" +
     ".qz-prob{font-size:1.6rem; line-height:1.25; display:flex; flex-direction:column; align-items:center; gap:.3rem; margin:.2rem 0 .6rem}" +
     ".qz-prob .hand{font-size:1em}" +
     ".qz-ans{font-size:1.05rem; margin:.3rem 0; text-align:center}" +
@@ -90,8 +92,8 @@
   }
   function review(info){
     var back = document.createElement("div"); back.className = "qz-back";
-    back.innerHTML = "<div class=\"qz-card\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Review\">" +
-      "<h3>Not quite</h3><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
+    back.innerHTML = "<div class=\"qz-card" + (info.tip ? " tip" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Review\">" +
+      "<h3>" + (info.tip ? "Right, but there’s a better bid" : "Not quite") + "</h3><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
       "<div class=\"qz-ans\"></div>" + (info.why ? "<div class=\"qz-why\">" + info.why + "</div>" : "") +
       "<div class=\"qz-acts\"><button type=\"button\" class=\"qz-flag\">⚑ Flag this answer</button>" +
       "<span class=\"qz-hint\">Enter or Space for the next hand</span><button type=\"button\" class=\"qz-next\">Next →</button></div>" +
@@ -100,7 +102,8 @@
     document.body.appendChild(back);
     var ansBox = back.querySelector(".qz-ans");
     function fillAns(){
-      if (info.ans != null) ansBox.innerHTML = "Your answer: <s>" + info.given + "</s> · <span class=\"ok\">Right answer: " + info.ans + "</span>";
+      if (info.tip) ansBox.innerHTML = "Your answer: " + info.given + " ✓ · <span class=\"ok\">Better: " + info.ans + "</span>";
+      else if (info.ans != null) ansBox.innerHTML = "Your answer: <s>" + info.given + "</s> · <span class=\"ok\">Right answer: " + info.ans + "</span>";
       else {
         // row games: copy the "your answer → right answer" line the game just drew
         var a = document.querySelector(".row.done.fresh .a");
@@ -205,7 +208,7 @@
       if (ok){ set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
       else s.streak = 0;
       save(s); paint();
-      if (!ok && info) review(info);
+      if (info && (!ok || info.tip)) review(info);
     },
     reviewing: function(){ return !!open; },
     capped: function(){ return load().streak >= CAP; },
