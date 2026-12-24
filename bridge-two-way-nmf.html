@@ -897,7 +897,7 @@ function plusOne(text, el){
   }
 
   // Hands come as they would at the table: partner's 12 to 14 first, then your 13 from the other cards.
-  // The only exception: 1 question in 50 is a slam notrump hand, which would otherwise almost never come up.
+  // The only exception: 1 question in 100 is a slam notrump hand, which would otherwise almost never come up.
   var BIG = ["nt4", "nt4", "nt4", "nt4", "nt6", "nt6", "nt5", "nt7"];
   // slam hands: deal your hand first, then find partner a matching 12 to 14
   function dealBig(want){
@@ -945,7 +945,7 @@ function plusOne(text, el){
     }
   }
   function makeProblem(){
-    var d = Math.random() < 0.02 ? dealBig(BIG[Math.floor(Math.random() * BIG.length)]) : dealNMF();
+    var d = Math.random() < 0.01 ? dealBig(BIG[Math.floor(Math.random() * BIG.length)]) : dealNMF();
     var a = d.a, resp = "1" + SYM.charAt(d.my), big = "", line = [];
     d.hand.forEach(function(x, s2){
       var ranks = x.map(function(q){ return RANKS[q]; });
