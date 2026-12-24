@@ -158,21 +158,6 @@ footer a{color:inherit}
       <span><h2>Acting Over 1 of a Suit</h2><p>The opponent on your right opens one of a suit. Overcall, double, 1NT, Michaels, the Unusual 2NT, a jump overcall, or pass?</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-    <li><a class="game" href="overcall-practice.html">
-      <span class="icon" aria-hidden="true">2♦︎</span>
-      <span><h2>Overcall Practice</h2><p>Password required. Read the book one hand to a page. Bid each hand, then see what the expert says.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
-    <li><a class="game" href="takeout-doubles.html">
-      <span class="icon" aria-hidden="true">X</span>
-      <span><h2>Takeout Doubles Practice</h2><p>Password required. Read the book one hand to a page. Double, bid or pass, then see what the expert says.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
-    <li><a class="game" href="passed-hand-bidding.html">
-      <span class="icon" aria-hidden="true">3rd</span>
-      <span><h2>Passed Hand Bidding</h2><p>Password required. Read the book one hand to a page. Open in third or fourth seat, answer with Drury, then see what the expert says.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
   </ul>
   <h2 class="section">Bidding conventions</h2>
   <ul class="games">
@@ -219,11 +204,6 @@ footer a{color:inherit}
       <span><h2>Suit Combinations</h2><p>140 suit combinations from Truscott’s list in seven levels of 20: finesses, safety plays and handling the opening lead. Score 19 to unlock the next level.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
-    <li><a class="game" href="card-play-technique.html">
-      <span class="icon" aria-hidden="true">♥︎Q</span>
-      <span><h2>Card Play Technique</h2><p>Password required. Read about declarer play and defense, then try each chapter’s exercises and compare your play with the experts’ answer.</p></span>
-      <span class="arrow" aria-hidden="true">→</span>
-    </a></li>
   </ul>
   <h2 class="section">Defense</h2>
   <ul class="games">
@@ -237,9 +217,33 @@ footer a{color:inherit}
       <span><h2>Count Partner’s Points</h2><p>You’re defending a notrump contract. Count dummy’s points and yours, use declarer’s 1NT or 2NT range, and work out partner’s range.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
+  </ul>
+
+  <h2 class="section">Books</h2>
+  <ul class="games">
+    <li><a class="game" href="overcall-practice.html">
+      <span class="icon" aria-hidden="true">2♦︎</span>
+      <span><h2>The Complete Book on Overcalls</h2><p><b>by Mike Lawrence</b></p><p>One hand to a page. Bid each hand, then see what the expert says. Password required.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
+    <li><a class="game" href="takeout-doubles.html">
+      <span class="icon" aria-hidden="true">X</span>
+      <span><h2>The Complete Book on Takeout Doubles</h2><p><b>by Mike Lawrence</b></p><p>One hand to a page. Double, bid or pass, then see what the expert says. Password required.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
+    <li><a class="game" href="passed-hand-bidding.html">
+      <span class="icon" aria-hidden="true">3rd</span>
+      <span><h2>The Complete Guide to Passed Hand Bidding</h2><p><b>by Mike Lawrence</b></p><p>One hand to a page. Open in third or fourth seat, answer with Drury, then see what the expert says. Password required.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
+    <li><a class="game" href="card-play-technique.html">
+      <span class="icon" aria-hidden="true">♥︎Q</span>
+      <span><h2>Card Play Technique</h2><p><b>by Victor Mollo and Nico Gardener</b></p><p>Declarer play and defense, one hand to a page. Try each chapter’s exercises, then compare your play with the experts’ answer. Password required.</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
     <li><a class="game" href="modern-defensive-thinking.html">
       <span class="icon" aria-hidden="true">4th</span>
-      <span><h2>Modern Defensive Thinking</h2><p>Password required. Read about leads, signals and defensive plans, then defend 45 hands one decision at a time.</p></span>
+      <span><h2>Modern Defensive Thinking</h2><p><b>by Adam Parrish</b></p><p>Leads, signals and defensive plans, then 45 hands to defend one decision at a time. Password required.</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
   </ul>
@@ -436,7 +440,7 @@ footer a{color:inherit}
     while (n && !(n.matches("h2.section")) && (n.matches("ul.games") || n.matches("h3.subsection"))){ els.push(n); n = n.nextElementSibling; }
     return {name: h.textContent.trim(), els: els};
   });
-  var ICONS = {"Pre-algebra": "🧮", "Algebra": "📈", "Level 7 Math": "🔢", "Quiz bowl": "🔔", "Probability and strategy": "🎲",
+  var ICONS = {"Books": "📚", "Pre-algebra": "🧮", "Algebra": "📈", "Level 7 Math": "🔢", "Quiz bowl": "🔔", "Probability and strategy": "🎲",
     "General knowledge": "💡", "Science": "🔬", "History": "🏛️", "Literature": "📚", "Mythology & Religion": "⚡", "Geography": "🌍", "Arts": "🎨", "Sports": "🏅",
     "Bidding": "🗣️", "Bidding conventions": "📘", "Declarer play": "🃏", "Defense": "🛡️", "All": "⭐"};
   var bar = document.createElement("nav");
