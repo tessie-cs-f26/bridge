@@ -1,6 +1,6 @@
 // Shared quiz layer for the bridge games: sets of 10 (no clock). The upper right corner shows the
-// current streak with the all-time personal record in small type below it (both saved on this device); this run's
-// percentage is shown but never saved. Also a review card after every miss (the hand, the right answer
+// current streak, which starts at 0 each time the page opens, with the all-time personal record (saved on this
+// device) in small type below it; this run's percentage is shown but never saved. Also a review card after every miss (the hand, the right answer
 // and why, with a Next button), a way to flag an answer for the teacher, and a class board of best streaks.
 //
 // A game calls:
@@ -20,8 +20,10 @@
   function text(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   function key(){ return "bq:" + cfg.game + ":" + cfg.mode(); }
   function setting(){ return "streak-" + String(cfg.mode()).toLowerCase().replace(/[^a-z0-9-]/g, "") + ":1"; }
-  function load(){ try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s === "object") return {streak: Math.min(CAP, s.streak || 0), best: Math.min(CAP, s.best || 0), posted: s.posted || 0}; } catch(e){} return {streak: 0, best: 0, posted: 0}; }
-  function save(s){ try { localStorage.setItem(key(), JSON.stringify(s)); } catch(e){} }
+  // the current streak lives only as long as the page is open (one per mode); the record is saved on this device
+  var live = {};
+  function load(){ var now = live[key()] || 0; try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s === "object") return {streak: now, best: Math.min(CAP, s.best || 0), posted: s.posted || 0}; } catch(e){} return {streak: now, best: 0, posted: 0}; }
+  function save(s){ live[key()] = s.streak; try { localStorage.setItem(key(), JSON.stringify({best: s.best, posted: s.posted})); } catch(e){} }
   function pct(r, t){ return t ? Math.round(100 * r / t) + "%" : "–"; }
   function name(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
   function device(){ try { return localStorage.getItem("tessie:device") || ""; } catch(e){ return ""; } }
@@ -147,7 +149,7 @@
     if (o && o.best){
       o.best.className = "";
       o.best.innerHTML = "<div class=\"qz-sum\"><span><b>" + pct(set.right, set.total) + "</b><small>this run</small></span>" +
-        "<span><b>" + s.best + "</b><small>longest streak</small></span>" +
+        "<span><b>" + s.best + "</b><small>personal record</small></span>" +
         "<span><b>" + s.streak + "</b><small>current streak</small></span></div>";
     }
     if (o && o.lbOver) o.lbOver.innerHTML = "";
@@ -193,7 +195,7 @@
   function renderMine(box){
     if (!box) return;
     var s = load();
-    box.innerHTML = s.best ? "<h3>Your streaks on this device</h3><div class=\"qz-sum\"><span><b>" + s.best + "</b><small>longest streak</small></span><span><b>" + s.streak + "</b><small>current streak</small></span></div>"
+    box.innerHTML = s.best ? "<h3>Your personal record on this device</h3><div class=\"qz-sum\"><span><b>" + s.best + "</b><small>in a row</small></span></div>"
       : "<p class=\"lb-note\">Sets of 10. After a miss you’ll see the right answer and why. Your longest streak is saved on this device.</p>";
     paint();
   }
