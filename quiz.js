@@ -241,6 +241,7 @@
       if (info && (!ok || info.tip)) review(info);
     },
     reviewing: function(){ return !!open; },
+    streak: function(){ return load().streak; },
     capped: function(){ return load().streak >= CAP; },
     endSet: endSet, startBoard: startBoard, renderMine: renderMine, refresh: paint
   };

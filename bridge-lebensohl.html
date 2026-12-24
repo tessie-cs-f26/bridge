@@ -324,8 +324,8 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
-<script src="sfx.js"></script>
-<script src="quiz.js?v=5"></script>
+<script src="sfx.js?v=2"></script>
+<script src="quiz.js?v=6"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -906,9 +906,9 @@ var LebGen = (function(){
     if (last) overAt = performance.now(); // the race clock stops at the last answer
     lockTimer = setTimeout(function(){
       if (state !== "playing") return;
+      if (window.Sfx) Sfx.play(ok);
       if (last){ finish(); return; }
       done.push({p: cur, ok: ok});
-      if (window.Sfx) Sfx.play(ok);
       if (done.length > 3) done.shift();
       cur = newProblem();
       locked = false;
