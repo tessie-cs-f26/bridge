@@ -35,6 +35,7 @@
   css.textContent =
     ".qz-strip{display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem 1.1rem; margin:.7rem 0 0; font-size:.9rem; color:var(--muted)}" +
     ".qz-strip b{color:var(--ink); font-weight:700}" +
+    ".qz-gold{color:#b27a00} .qz-cherry{color:#c8143f} @media (prefers-color-scheme:dark){ .qz-gold{color:#f2c230} .qz-cherry{color:#ff5c82} }" +
     ".qz-cur{font-size:1rem; color:var(--muted); margin-top:.15rem} .qz-cur b{color:var(--ink); font-weight:700} .qz-cur .hot{color:var(--good)}" +
     ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px}" +
     ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:calc(100vh - 24px); overflow:auto; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
@@ -72,9 +73,13 @@
     }
     var s = load();
     var big = document.getElementById("right"), lbl = document.getElementById("tried");
-    if (big) big.textContent = s.best;
+    if (big){
+      // 25 in a row is gold, 50 in a row is cherry (the menu colors the game the same way)
+      big.textContent = s.best;
+      big.classList.toggle("qz-gold", s.best >= 25 && s.best < CAP); big.classList.toggle("qz-cherry", s.best >= CAP);
+    }
     if (lbl){
-      lbl.textContent = "longest streak";
+      lbl.textContent = "longest streak" + (s.best >= CAP ? " 🍒" : s.best >= 25 ? " ⭐" : "");
       var cur = document.getElementById("qzCur");
       if (!cur){ cur = document.createElement("span"); cur.id = "qzCur"; cur.className = "qz-cur"; lbl.parentNode.insertBefore(cur, lbl.nextSibling); }
       cur.innerHTML = "current streak: <b class=\"" + (s.streak && s.streak >= s.best ? "hot" : "") + "\">" + s.streak + "</b>";

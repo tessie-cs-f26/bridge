@@ -61,9 +61,15 @@ h1 span{color:var(--gold)}
   box-shadow:0 3px 0 var(--line);
 }
 .game.dev{opacity:.5; filter:grayscale(1)}
-/* you (on this device) have hit the 50 streak cap on this game */
-.game.maxed{background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 32%, var(--field)), color-mix(in srgb, var(--gold) 12%, var(--field))); border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
-.game.maxed .champ b{color:inherit}
+/* your longest streak on this device: 25 in a row turns the game gold, 50 in a row (the cap) turns it cherry */
+.game.gold{background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 32%, var(--field)), color-mix(in srgb, var(--gold) 12%, var(--field))); border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
+.game.gold .champ b{color:inherit}
+.game.cherry, .game.cherry:hover{background:linear-gradient(135deg, #d81e4a, #a50d34); border-color:#7d0826; box-shadow:0 3px 0 #7d0826; color:#fff}
+.game.cherry:hover{filter:brightness(1.08)}
+.game.cherry p, .game.cherry .champ, .game.cherry .champ b, .game.cherry .arrow{color:#fff; opacity:1}
+.game.cherry .icon{background:#fff; color:#a50d34}
+.medal{margin-left:.35rem; font-size:.95em}
+.game.cherry .medal{display:inline-block; background:#fff; border-radius:999px; padding:0 .28em; font-size:.85em; line-height:1.5}
 .game.dev:hover{opacity:.75}
 .game:hover{border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
 .game:focus-visible{outline:3px solid var(--gold); outline-offset:2px}
@@ -367,7 +373,13 @@ footer a{color:inherit}
     var spec = LOCAL[a.getAttribute("href")];
     if (spec && spec[0] === "streak"){
       var mine = null; try { mine = JSON.parse(localStorage.getItem(spec[1]) || "null"); } catch(e){}
-      if (mine && mine.best >= 50) a.classList.add("maxed");
+      var best = mine && mine.best || 0;
+      if (best >= 25){
+        a.classList.add(best >= 50 ? "cherry" : "gold");
+        var md = document.createElement("span"); md.className = "medal"; md.setAttribute("role", "img");
+        md.textContent = best >= 50 ? "🍒" : "⭐"; md.setAttribute("aria-label", best >= 50 ? "Cherry: 50 in a row" : "Gold: 25 in a row");
+        a.querySelector("h2").appendChild(md);
+      }
     }
     getTop(g[0], g[1]).then(function(d){
         if (!d || !d.ok || !d.top.length){ p.textContent = "🏆 No champion yet"; pbTail(p, spec); return; }
