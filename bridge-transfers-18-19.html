@@ -263,11 +263,15 @@ footer p{margin:.25rem 0}
       <li><strong>Partner’s hand:</strong> balanced with 18 or 19 points and fewer than 4 cards in your major.</li>
       <li><strong>Total points</strong> = HCP + 1 for each card past the fourth in a suit.</li>
       <li><strong>The transfers:</strong> 3♣︎ shows diamonds, 3♦︎ shows hearts, 3♥︎ shows spades, and 3♠︎ shows clubs. Except for 3♠︎, you bid the suit just below the one you mean.</li>
-      <li><strong>An unbid 4-card major:</strong> transfer to it.</li>
+      <li><strong>4-4 in the majors:</strong> transfer to the one you haven’t bid.</li>
       <li><strong>5 or more cards in your own major:</strong> transfer to it.</li>
-      <li><strong>5 or more cards in a minor and an unbalanced hand:</strong> transfer to it. A 5-4-2-2 hand counts as balanced.</li>
-      <li><strong>Two suits to show:</strong> majors come first. After 1♠︎ with 5 spades and 4 or more hearts, 3♦︎ shows both majors, because with 4-4 you would have responded 1♥︎.</li>
-      <li><strong>No interest in a suit contract:</strong> 3NT with 7 to 13, 4NT with 14 (invites 6NT), 6NT with 15 to 17, 5NT with 18 (invites 7NT), 7NT with 19 or more. With fewer than 7, pass.</li>
+      <li><strong>5 or more cards in a minor and an unbalanced hand:</strong> transfer to it, even if the minor is longer than your major. Partner already knows about 4 cards in your major. A 5-4-2-2 hand counts as balanced.</li>
+      <li><strong>5 spades with 4 or 5 hearts:</strong> always 3♦︎, to show the hearts.</li>
+      <li><strong>5 hearts with 4 spades:</strong> 3♦︎, then bid 3♠︎ next.</li>
+      <li><strong>6-4 in the majors:</strong> transfer to the 4-card major, then rebid your 6-card one. Transferring to the 6-card major counts as right too.</li>
+      <li><strong>5 of your major and 5 diamonds:</strong> 3♣︎, the transfer to diamonds, then rebid your major.</li>
+      <li><strong>5 of your major and 5 clubs:</strong> transfer to your major, then bid clubs. 3♠︎, the transfer to clubs, counts as right too.</li>
+      <li><strong>No interest in a suit contract:</strong> 3NT with 7 to 13 (at IMPs, 6 is enough), 4NT with 14 (invites 6NT), 6NT with 15 to 17, 5NT with 18 (invites 7NT), 7NT with 19 or more. With less, pass.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your longest streak is in the upper right, with your current streak below it. Only streaks are saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
       <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
@@ -769,7 +773,7 @@ function plusOne(text, el){
     return l[2] > l[3] ? 2 : 3;
   }
   // every right call, the best one first; null when the rules don't cover the hand
-  function xferFor(hand, open, my){
+  function xferFor(hand, open, my, imps){
     var lens = lensOf(hand), hcp = hcpOf(hand), lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var sh = shapeOf(lens), oSuit = SYM.indexOf(open.charAt(1)), other = 1 - my, n = lens[my], name = SNAME[my];
     if (pts < 4 || (oSuit === 1 && lens[1] >= 3)) return null;      // a heart fit is a different problem
@@ -779,31 +783,41 @@ function plusOne(text, el){
     function show(s){ return XFER[s] + ", the transfer to " + SNAME[s]; }
     function tip(b, better, w){ var o = {}; o[b] = {better: better, why: head + w}; return o; }
     var unbid = oSuit !== other && lens[other] >= 4;
+    var game = imps ? 6 : 7;                                        // the fewest points that go on to 3NT
     if (unbid && n >= 5){
-      if (my === 0){
-        if (n >= 6 && lens[1] === 4) return {acc: [XFER[0], XFER[1]], code: "own", why: head + "With " + n + " spades, bid " + show(0) + ". You also have 4 hearts, so " + show(1) + ", is fine too."};
-        var w = "With " + n + " spades and " + lens[1] + " hearts, bid " + show(1) + ". It shows both majors: with only 4-4 you would have responded 1♥, so partner knows you have 5 or more spades.";
-        return {acc: [XFER[1], XFER[0]], code: "unbid", why: head + w, tips: tip(XFER[0], XFER[1], w + " " + XFER[0] + " shows only the spades.")};
+      var o = lens[other], own = SNAME[my], oth = SNAME[other];
+      // 6-4 (or longer): the other major first, then rebid your own; your own major counts as right with a popup
+      if (n >= 6 && !(my === 0 && o >= 5)){
+        var w6 = "With " + n + " " + own + " and " + o + " " + oth + ", bid " + show(other) + ", and plan to bid your " + own + " next. That tells partner about both suits.";
+        return {acc: [XFER[other], XFER[my]], code: "majors", why: head + w6, tips: tip(XFER[my], XFER[other], w6)};
       }
-      return n >= 6 ? {acc: [XFER[1], XFER[0]], code: "own", why: head + "With " + n + " hearts, bid " + show(1) + ". You also have " + lens[0] + " spades, so " + show(0) + ", is fine too."}
-        : {acc: [XFER[0], XFER[1]], code: "unbid", why: head + "With 4 spades partner hasn’t heard about, bid " + show(0) + ". You also have 5 hearts, so " + show(1) + ", is fine too."};
+      if (my === 0) return {acc: [XFER[1]], code: "majors", why: head + "With " + n + " spades and " + o + " hearts, bid " + show(1) + ". You could have a big heart fit, and 3♥ would show only the spades."};
+      return {acc: [XFER[1]], code: "majors", why: head + "With 5 hearts and 4 spades, bid " + show(1) + ", and plan to bid 3♠ next."};
     }
     if (unbid){
-      if (pts < 7) return null;                                      // weak and 4-4: not covered by these rules
+      if (pts < game) return null;                                   // weak and 4-4: not covered by these rules
       var wu = "You have 4 " + SNAME[other] + " that partner hasn’t heard about, and partner could have 4 too. Bid " + show(other) + ".";
       if (minor >= 0 && !flat) return {acc: [XFER[other], XFER[minor]], code: "unbid", why: head + wu, tips: tip(XFER[minor], XFER[other], wu + " Look for the major-suit fit before showing your " + SNAME[minor] + ".")};
       return {acc: [XFER[other]], code: "unbid", why: head + wu};
     }
     if (n >= 5){
+      if (minor === 2){
+        var wd = "With " + n + " " + name + " and " + lens[2] + " diamonds, bid " + show(2) + ", and plan to bid your " + name + " next.";
+        return n >= 6 ? {acc: [XFER[2], XFER[my]], code: "two", why: head + wd, tips: tip(XFER[my], XFER[2], wd)} : {acc: [XFER[2]], code: "two", why: head + wd};
+      }
+      if (minor === 3){
+        var wc = "With " + n + " " + name + " and " + lens[3] + " clubs, bid " + show(my) + ", and plan to bid your clubs next.";
+        return {acc: [XFER[my], XFER[3]], code: "two", why: head + wc, tips: tip(XFER[3], XFER[my], wc)};
+      }
       var wo = "You have " + n + " " + name + ", more than the 4 you promised, and partner could have 3. Bid " + show(my) + "." + (pts < 7 ? " With a weak hand you can pass when partner bids 3" + SYM.charAt(my) + "." : "");
-      if (minor >= 0) return {acc: [XFER[my], XFER[minor]], code: "own", why: head + wo, tips: tip(XFER[minor], XFER[my], wo + " Look for the major-suit fit before showing your " + SNAME[minor] + ".")};
       return {acc: [XFER[my]], code: "own", why: head + wo};
     }
-    if (minor >= 0 && !flat) return {acc: [XFER[minor]], code: "minor", why: head + "Your hand is unbalanced with " + lens[minor] + " " + SNAME[minor] + ", so bid " + show(minor) + "."};
+    if (minor >= 0 && !flat) return {acc: [XFER[minor]], code: "minor", why: head + "Your hand is unbalanced with " + lens[minor] + " " + SNAME[minor] + ", so bid " + show(minor) + ". Partner already knows about your 4 " + name + "."};
     if (!flat && pts >= 14) return null;                             // 4-4-4-1 and slam values: not covered by these rules
     var sum = " Partner has 18 or 19, so your side has " + (pts + 18) + " or " + (pts + 19) + ".", no = "You have no interest in a suit contract. ";
     var b, c, w2;
-    if (pts <= 6){ b = "Pass"; c = "pass"; w2 = "With fewer than 7, pass."; }
+    if (pts < game){ b = "Pass"; c = "pass"; w2 = pts === 6 ? "With 6 at matchpoints, pass. (At IMPs, 6 is enough for 3NT.)" : "With fewer than 6, pass."; }
+    else if (pts === 6){ b = "3NT"; c = "nt3"; w2 = "With 6 at IMPs, bid 3NT. (At matchpoints, pass.)"; }
     else if (pts <= 13){ b = "3NT"; c = "nt3"; w2 = "With 7 to 13, bid 3NT."; }
     else if (pts === 14){ b = "4NT"; c = "nt4"; w2 = "With 14, bid 4NT to invite 6NT."; }
     else if (pts <= 17){ b = "6NT"; c = "nt6"; w2 = "With 15 to 17, bid 6NT."; }
@@ -814,7 +828,7 @@ function plusOne(text, el){
     return {acc: acc, code: c, why: head + no + w2 + sum};
   }
 
-  var TARGETS = ["pass", "nt3", "nt3", "nt3", "nt4", "nt4", "nt6", "nt6", "nt5", "nt7", "unbid", "unbid", "unbid", "own", "own", "own", "own", "minor", "minor", "minor", "minor"];
+  var TARGETS = ["pass", "nt3", "nt3", "nt3", "nt4", "nt4", "nt6", "nt6", "nt5", "nt7", "unbid", "unbid", "majors", "majors", "majors", "own", "own", "two", "two", "minor", "minor", "minor"];
   function dealXfer(want){
     for (;;){
       var cards = [];
@@ -839,9 +853,9 @@ function plusOne(text, el){
       if (!r || !/^1[♥♠]$/.test(r.acc[0])) continue;
       var my = SYM.indexOf(r.acc[0].charAt(1));
       if (p[my] > 3) continue;                                       // partner would have raised
-      var a = xferFor(hand, open, my);
+      var imps = Math.random() < 0.5, a = xferFor(hand, open, my, imps);
       if (!a || (want && a.code !== want)) continue;
-      return {hand: hand, p: p, open: open, my: my, vi: vi, imps: Math.random() < 0.5, a: a};
+      return {hand: hand, p: p, open: open, my: my, vi: vi, imps: imps, a: a};
     }
   }
   function makeProblem(){
