@@ -1,5 +1,6 @@
 // Sound effects for the bridge games: a short ding when you're right, a buzz when you're wrong,
-// and a little tune each time your streak reaches a multiple of 5 (5, 10, 15, ...).
+// a little tune each time your streak reaches a multiple of 5, a melody at 25, a longer one at 50,
+// and an arcade-style power-down when a streak of 10 or more ends.
 // A small speaker button (bottom right) mutes them; the choice is remembered on this device for every bridge game.
 (function(){
   var KEY = "bridge:mute", ctx = null, muted = false;
@@ -26,11 +27,46 @@
     [523.25, 659.25, 783.99, 1046.5].forEach(function(f, i){ tone(f, i * 0.11, 0.24, "triangle", 0.17); });
     [783.99, 1046.5, 1318.5].forEach(function(f){ tone(f, 0.48, 0.65, "triangle", 0.1); });
   }
-  // the game counts the answer right after it asks for a sound, so wait for that before checking the streak
-  function rightOrTune(){
+  // plays a melody: notes are [MIDI number or 0 for a rest, length in beats]
+  function song(notes, beat, type, vol){
+    var t = 0;
+    notes.forEach(function(n){
+      if (n[0]) [].concat(n[0]).forEach(function(m){ tone(440 * Math.pow(2, (m - 69) / 12), t, n[1] * beat * 1.15, type, vol); });
+      t += n[1] * beat;
+    });
+  }
+  // 25 in a row: about two and a half seconds
+  function gold(){
+    if (muted) return;
+    song([[67,1],[72,1],[76,1],[79,2],[76,1],[81,2],[79,1],[83,1],[86,2],[[76,79,84],5]], 0.14, "square", 0.045);
+    song([[48,3],[55,3],[53,3],[55,3],[[36,48],5]], 0.14, "triangle", 0.16);
+  }
+  // 50 in a row: a longer victory march with a climb at the end, about five and a half seconds
+  function cherry(){
+    if (muted) return;
+    song([[72,1.5],[72,0.5],[79,2],[76,1],[79,1],[84,2],[81,1.5],[79,0.5],[77,2],[81,1],[84,1],[86,2],
+          [79,1],[83,1],[86,1],[88,1],[91,2],[86,1],[88,1],[[79,84,88],2],[0,0.5],[[84,88,91],0.5],[[84,88,91,96],5]], 0.17, "square", 0.04);
+    song([[48,2],[55,2],[52,2],[55,2],[53,2],[57,2],[53,2],[50,2],[55,2],[59,2],[55,2],[43,2],[48,3],[[36,48],5]], 0.17, "triangle", 0.15);
+  }
+  // a streak of 10 or more ends: an arcade-style power-down, a wobble that slides down and slows, then two thumps
+  function lost(){
+    if (muted) return;
+    var a = ac(); if (!a) return;
+    var o = a.createOscillator(), g = a.createGain(), w = a.createOscillator(), d = a.createGain(), t = a.currentTime;
+    o.type = "square"; o.frequency.setValueAtTime(740, t); o.frequency.exponentialRampToValueAtTime(85, t + 1.35);
+    w.type = "triangle"; w.frequency.setValueAtTime(15, t); w.frequency.linearRampToValueAtTime(5, t + 1.35);
+    d.gain.setValueAtTime(130, t); d.gain.linearRampToValueAtTime(18, t + 1.35);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.1, t + 0.02); g.gain.setValueAtTime(0.1, t + 1.1); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.4);
+    w.connect(d); d.connect(o.frequency); o.connect(g); g.connect(a.destination);
+    o.start(t); w.start(t); o.stop(t + 1.45); w.stop(t + 1.45);
+    tone(98, 1.5, 0.16, "square", 0.08); tone(65, 1.72, 0.4, "square", 0.08);
+  }
+  // some games count the answer right after they ask for a sound, so wait for that before checking the streak
+  function play(ok){
     setTimeout(function(){
-      var s = window.Quiz && Quiz.streak ? Quiz.streak() : 0;
-      if (s > 0 && s % 5 === 0) tune(); else right();
+      var q = window.Quiz || {}, up = q.reached ? q.reached() : 0;
+      if (!ok) return (q.lost && q.lost() >= 10) ? lost() : wrong();
+      if (up === 50) cherry(); else if (up === 25) gold(); else if (up && up % 5 === 0) tune(); else right();
     }, 0);
   }
   function wrong(){ if (muted) return; tone(140, 0, 0.32, "sawtooth", 0.09); tone(146, 0, 0.32, "square", 0.05); }
@@ -51,5 +87,5 @@
     document.body.appendChild(btn); paint();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton); else addButton();
-  window.Sfx = { play: function(ok){ ok ? rightOrTune() : wrong(); }, right: right, tune: tune, wrong: wrong };
+  window.Sfx = { play: play, right: right, tune: tune, gold: gold, cherry: cherry, lost: lost, wrong: wrong };
 })();

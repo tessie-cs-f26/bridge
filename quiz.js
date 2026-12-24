@@ -14,7 +14,7 @@
 (function(){
   var CAP = 50;
   var cfg = {game: "", mode: function(){ return "all"; }, sheet: "bridge"};
-  var set = {right: 0, total: 0};
+  var set = {right: 0, total: 0}, reached = 0, lost = 0;
   var URL = function(){ return (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : ""; };
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
   function text(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
@@ -232,16 +232,19 @@
     },
     newSet: function(){ set = {right: 0, total: 0}; paint(); },
     answered: function(ok, info){
-      var s = load();
+      var s = load(), before = s.streak;
       set.total++;
       // streaks stop at 50 (the set ends there too)
       if (ok){ set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
       else s.streak = 0;
+      reached = s.streak > before ? s.streak : 0; lost = ok ? 0 : before;
       save(s); paint();
       if (info && (!ok || info.tip)) review(info);
     },
     reviewing: function(){ return !!open; },
-    streak: function(){ return load().streak; },
+    // for the sounds: the streak the last answer just reached (0 if it didn't go up), and the streak the last miss ended
+    reached: function(){ return reached; },
+    lost: function(){ return lost; },
     capped: function(){ return load().streak >= CAP; },
     endSet: endSet, startBoard: startBoard, renderMine: renderMine, refresh: paint
   };
