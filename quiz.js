@@ -89,7 +89,7 @@
     strip.innerHTML = "<span>This run: <b>" + pct(set.right, set.total) + "</b> right (" + set.right + " of " + set.total + ")</span>";
   }
 
-  // ----- a problem split into the columns of the teacher's Flags sheet: the hand, its HCP, and the auction with the scoring and vulnerability -----
+  // ----- a problem split into the columns of the teacher's Flags sheet: the hand, its HCP (left blank when two hands are shown), and the auction with the scoring and vulnerability -----
   function parts(html){
     var d = document.createElement("div"); d.innerHTML = String(html || "");
     function clean(s){ return s.replace(/\uFE0E/g, "").replace(/\s+/g, " ").trim(); }
@@ -109,7 +109,7 @@
     d.querySelectorAll("div, p, li, tr, table").forEach(function(x){ x.insertAdjacentText("beforebegin", " · "); x.insertAdjacentText("afterend", " · "); });
     d.querySelectorAll("td, th, span").forEach(function(x){ x.insertAdjacentText("afterend", " "); });
     var rest = clean(d.textContent).replace(/ ([.,?])/g, "$1").replace(/( ·)+(?= ·)/g, "").replace(/^( ?· )+|( ·)+ ?$/g, "").trim();
-    return hands.length ? {hand: shown.join("  /  "), hcp: hcp.join(" and "), auction: [rest].concat(auc).filter(Boolean).map(function(x){ return x.replace(/\.+$/, ""); }).join(". ").replace(/\?\. /g, "? ")} : {hand: rest, hcp: "", auction: auc.join(". ")};
+    return hands.length ? {hand: shown.join("  /  "), hcp: hands.length === 1 ? hcp.join("") : "", auction: [rest].concat(auc).filter(Boolean).map(function(x){ return x.replace(/\.+$/, ""); }).join(". ").replace(/\?\. /g, "? ")} : {hand: rest, hcp: "", auction: auc.join(". ")};
   }
 
   // ----- the review card after a miss -----
