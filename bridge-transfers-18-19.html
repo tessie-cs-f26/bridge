@@ -764,14 +764,6 @@ function plusOne(text, el){
   function lensOf(hand){ return hand.map(function(x){ return x.length; }); }
   function shapeOf(lens){ return lens.slice().sort(function(a, b){ return b - a; }).join(""); }
   function isBal(sh){ return sh === "4333" || sh === "4432" || sh === "5332"; }
-  // the suit a balanced 18-19 opens
-  function openOf(l){
-    var m = Math.max.apply(null, l);
-    if (m >= 5) return l.indexOf(m);
-    if (l[2] === 4) return 2;
-    if (l[3] === 4) return 3;
-    return l[2] > l[3] ? 2 : 3;
-  }
   // every right call, the best one first; null when the rules don't cover the hand
   function xferFor(hand, open, my, imps){
     var lens = lensOf(hand), hcp = hcpOf(hand), lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
@@ -828,38 +820,48 @@ function plusOne(text, el){
     return {acc: acc, code: c, why: head + no + w2 + sum};
   }
 
-  var TARGETS = ["pass", "nt3", "nt3", "nt3", "nt4", "nt4", "nt6", "nt6", "nt5", "nt7", "unbid", "unbid", "majors", "majors", "majors", "own", "own", "two", "two", "minor", "minor", "minor"];
+  // Hands come as they would at the table: partner's 18 or 19 first, then your 13 from the other cards.
+  // The only exception: 1 question in 50 is a slam notrump hand, which would otherwise almost never come up.
+  var BIG = ["nt4", "nt4", "nt4", "nt6", "nt6", "nt6", "nt5", "nt7"];
   function dealXfer(want){
     for (;;){
       var cards = [];
       for (var i = 0; i < 52; i++) cards.push(i);
-      function draw13(from, upto){ for (var k = from; k < from + 13; k++){ var j = k + Math.floor(Math.random() * (upto - k)), t = cards[k]; cards[k] = cards[j]; cards[j] = t; } }
-      draw13(0, 52);
-      var hand = [[], [], [], []];
-      cards.slice(0, 13).forEach(function(c){ hand[Math.floor(c / 13)].push(c % 13); });
-      var l = lensOf(hand), h = hcpOf(hand);
-      if ((l[0] < 4 && l[1] < 4) || h > 21) continue;               // partner needs up to 19 of the 40 HCP
-      hand.forEach(function(x){ x.sort(function(a, b){ return a - b; }); });
-      // partner's shape: a balanced 13 from the other cards
-      var p, ok = false;
-      for (var tr = 0; tr < 20 && !ok; tr++){
-        draw13(13, 52); p = [0, 0, 0, 0];
-        cards.slice(13, 26).forEach(function(c){ p[Math.floor(c / 13)]++; });
-        ok = isBal(shapeOf(p));
+      function take(from){                                           // 13 random cards from those not dealt yet
+        for (var k = from; k < from + 13; k++){ var j = k + Math.floor(Math.random() * (52 - k)), t = cards[k]; cards[k] = cards[j]; cards[j] = t; }
+        var h = [[], [], [], []];
+        cards.slice(from, from + 13).forEach(function(c){ h[Math.floor(c / 13)].push(c % 13); });
+        h.forEach(function(x){ x.sort(function(a, b){ return a - b; }); });
+        return h;
       }
-      if (!ok) continue;
-      var os = openOf(p); if (os === 0) continue;
-      var open = "1" + SYM.charAt(os), vi = Math.floor(Math.random() * 4), r = respondTo(open, hand, VULS2[vi][1]);
+      function opens(h){                                             // balanced, 18 or 19 points, and opens 1♣, 1♦ or 1♥
+        var l = lensOf(h), pts = hcpOf(h) + l.reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0);
+        if (pts < 18 || pts > 19 || !isBal(shapeOf(l))) return "";
+        var b = analyze(h).bid; return /^1[♣♦♥]$/.test(b) ? b : "";
+      }
+      var north, hand, open = "";
+      if (want){                                                     // slam hands: your hand first, then a matching partner
+        hand = take(0);
+        var l = lensOf(hand), h = hcpOf(hand);
+        if (h < 13 || h > 22 || Math.max(l[0], l[1]) !== 4 || Math.min.apply(null, l) < 2) continue;
+        for (var tr = 0; tr < 80 && !open; tr++){ north = take(13); open = opens(north); }
+        if (!open) continue;
+      } else {
+        north = take(0); open = opens(north);
+        if (!open) continue;
+        hand = take(13);
+      }
+      var vi = Math.floor(Math.random() * 4), r = respondTo(open, hand, VULS2[vi][1]);
       if (!r || !/^1[♥♠]$/.test(r.acc[0])) continue;
-      var my = SYM.indexOf(r.acc[0].charAt(1));
+      var my = SYM.indexOf(r.acc[0].charAt(1)), p = lensOf(north);
       if (p[my] > 3) continue;                                       // partner would have raised
       var imps = Math.random() < 0.5, a = xferFor(hand, open, my, imps);
       if (!a || (want && a.code !== want)) continue;
-      return {hand: hand, p: p, open: open, my: my, vi: vi, imps: imps, a: a};
+      return {hand: hand, north: north, p: p, open: open, my: my, vi: vi, imps: imps, a: a};
     }
   }
   function makeProblem(){
-    var d = dealXfer(TARGETS[Math.floor(Math.random() * TARGETS.length)]);
+    var d = dealXfer(Math.random() < 0.02 ? BIG[Math.floor(Math.random() * BIG.length)] : "");
     var a = d.a, resp = "1" + SYM.charAt(d.my), big = "", line = [];
     d.hand.forEach(function(x, s2){
       var ranks = x.map(function(q){ return RANKS[q]; });

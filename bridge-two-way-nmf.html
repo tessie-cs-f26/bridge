@@ -274,7 +274,7 @@ footer p{margin:.25rem 0}
       <li><strong>2♦︎, a good 12 or more, any shape:</strong> artificial and forcing to game.</li>
       <li><strong>5-5 or longer with a good 12 or more:</strong> jump to 3 of your lower suit. It’s natural and forcing to game. 2♦︎ counts as right too, but the jump is better because it shows both suits. After 1♠︎, that’s 3♥︎, 3♦︎ or 3♣︎; after 1♥︎, 3♦︎ or 3♣︎.</li>
       <li><strong>6 or more cards in your major with 13 to 15 points and no other 5-card suit:</strong> bid 4 of the major. With 6-5, jump to the lower suit instead, because slam is very possible. 2♦︎ counts as right too, but going straight to game is better because it conceals more information from the defense.</li>
-      <li><strong>No interest in a major-suit game</strong> (balanced, with 4 cards in your major and not 4-4 in the majors): bid 2NT with 11 to a bad 12, and 3NT with a good 12 to 18.</li>
+      <li><strong>No interest in a major-suit game</strong> (balanced, with 4 cards in your major and not 4-4 in the majors): bid 2NT with 11 to a bad 12, and 3NT with a good 12 to 18. With slam values: 4NT with 19 or 20 (invites 6NT), 6NT with 21 or 22, 5NT with 23 or 24 (invites 7NT), 7NT with 25 or more.</li>
       <li><strong>4-4 in the majors:</strong> partner’s 1NT could have 4 spades, so go through 2♣︎ or 2♦︎ instead of bidding notrump.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your longest streak is in the upper right, with your current streak below it. Only streaks are saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
@@ -844,9 +844,13 @@ function plusOne(text, el){
         why: "With " + n + " " + name + " and 13 to 15 points, you know where you’re going, so just bid 4" + M + ". 2♦ also gets you to game, but bidding it directly conceals more information from the defense."};
       if (n >= 5) return {acc: [art], code: force ? "gf" : "inv", why: "You have " + n + " " + name + " and want to find out about a fit, so bid " + says + "."};
       if (!balanced && !semi) return {acc: [art], code: force ? "gf" : "inv", why: "Your hand is unbalanced, so bid " + says + "."};
-      if (force && ap > 18) return {acc: [art], code: "gf", why: "You’re too strong for 3NT (12 to 18), so start with " + says + "."};
+      // 19 or more: slam bids in notrump
+      var big = force && ap > 18 ? (ap <= 20 ? ["4NT", "nt4", "invites 6NT with 19 or 20"] : ap <= 22 ? ["6NT", "nt6", "is right with 21 or 22"] :
+        ap <= 24 ? ["5NT", "nt5", "invites 7NT with 23 or 24"] : ["7NT", "nt7", "is right with 25 or more"]) : null;
+      if (big) nt = big[0];
       if (semi) return {acc: [art, nt], code: force ? "gf" : "inv", why: "With 5-4-2-2 shape, either describe the hand with " + says + " or bid " + nt + "."};
       if (my === 1 && lens[0] >= 4) return {acc: [art], code: force ? "gf" : "inv", why: "You’re 4-4 in the majors, and partner’s 1NT could still have 4 spades, so look for the fit with " + says + "."};
+      if (big) return {acc: [nt], code: big[1], why: "Balanced with only 4 " + name + ", you have no interest in a suit contract. " + nt + " " + big[2] + ". Partner has 12 to 14."};
       if (!force && pts === 10) return {acc: [art, nt], code: "inv", why: "Invite with " + says + ". Balanced with only 4 " + name + ", 2NT is fine too."};
       return {acc: [nt], code: force ? "nt3" : "nt2", why: "Balanced with only 4 " + name + ", you have no interest in a major-suit game, so bid " + nt + " (" + (force ? "enough for game, up to 18" : "an invitation") + ")."};
     }
@@ -876,7 +880,33 @@ function plusOne(text, el){
     return r;
   }
 
-  var TARGETS = ["pass", "pass", "major", "major", "major", "dfit", "inv", "inv", "inv", "nt2", "nt2", "gf", "gf", "gf", "jump", "game4", "nt3", "nt3"];
+  // Hands come as they would at the table: partner's 12 to 14 first, then your 13 from the other cards.
+  // The only exception: 1 question in 50 is a slam notrump hand, which would otherwise almost never come up.
+  var BIG = ["nt4", "nt4", "nt4", "nt4", "nt6", "nt6", "nt5", "nt7"];
+  // slam hands: deal your hand first, then find partner a matching 12 to 14
+  function dealBig(want){
+    for (;;){
+      var cards = [];
+      for (var i = 0; i < 52; i++) cards.push(i);
+      function draw13(from){ for (var k = from; k < from + 13; k++){ var j = k + Math.floor(Math.random() * (52 - k)), t = cards[k]; cards[k] = cards[j]; cards[j] = t; } }
+      function take(from){ var h = [[], [], [], []]; cards.slice(from, from + 13).forEach(function(c){ h[Math.floor(c / 13)].push(c % 13); }); h.forEach(function(x){ x.sort(function(a, b){ return a - b; }); }); return h; }
+      draw13(0);
+      var hand = take(0), l = lensOf(hand), h = hcpOf(hand);
+      if (h < 18 || h > 28 || Math.max(l[0], l[1]) !== 4 || Math.min.apply(null, l) < 2) continue;
+      for (var tr = 0; tr < 60; tr++){
+        draw13(13);
+        var north = take(13), nh = hcpOf(north); if (nh < 11 || nh > 14) continue;
+        var a = analyze(north); if (!/^1[♣♦♥]$/.test(a.bid)) continue;
+        var vi = Math.floor(Math.random() * 4), r = respondTo(a.bid, hand, VULS2[vi][1]);
+        if (!r || !/^1[♥♠]$/.test(r.acc[0])) continue;
+        var my = SYM.indexOf(r.acc[0].charAt(1));
+        if (!rebids1NT(north, a.bid, my)) continue;
+        var imps = Math.random() < 0.5, ans = nmfFor(hand, a.bid, my, VULS2[vi][1], imps);
+        if (ans && ans.code === want) return {hand: hand, north: north, open: a.bid, my: my, vi: vi, imps: imps, a: ans};
+        break;
+      }
+    }
+  }
   function dealNMF(){
     for (;;){
       var cards = [];
@@ -899,8 +929,7 @@ function plusOne(text, el){
     }
   }
   function makeProblem(){
-    var want = TARGETS[Math.floor(Math.random() * TARGETS.length)], d, tries = 0;
-    do { d = dealNMF(); tries++; } while (d.a.code !== want && tries < 600);
+    var d = Math.random() < 0.02 ? dealBig(BIG[Math.floor(Math.random() * BIG.length)]) : dealNMF();
     var a = d.a, resp = "1" + SYM.charAt(d.my), big = "", line = [];
     d.hand.forEach(function(x, s2){
       var ranks = x.map(function(q){ return RANKS[q]; });
