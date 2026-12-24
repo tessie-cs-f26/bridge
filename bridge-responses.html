@@ -272,7 +272,7 @@ footer p{margin:.25rem 0}
       <li><strong>Invitational jump shift over a major:</strong> with fewer than 3-card support, 10–12 points and a 6-card suit ranking below partner’s, jump in it (1♠︎–3♣︎, 1♥︎–3♦︎).</li>
       <li><strong>Rosie’s responses (Michael Rosenberg’s rules).</strong> With 0–5 points and no ace, passing is never wrong, but Rosie responds anyway: with an ace; with a 5-card major you can bid at the 1-level (bid it); with 6 hearts over 1♠︎ (bid 1NT); with a void after a first-seat 1♥︎ or 1♠︎; with 4-card support for partner’s major; with 3-card support for partner’s major when not vulnerable (1NT, or 1♠︎ over 1♥︎ with 4 spades); over 1♦︎ vulnerable with a singleton or void diamond; over 1♣︎ with a singleton or void club; over 1♣︎ vulnerable with a doubleton club.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
-      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
+      <li>Your longest streak is in the upper right, with your current streak below it. Only streaks are saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
     </ul>
   </details>
 
@@ -287,7 +287,7 @@ footer p{margin:.25rem 0}
 
   <div class="stats">
     <div class="stat"><span class="big" id="time">60</span><span class="lbl" id="tlbl">seconds left</span></div>
-    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">points</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">longest streak</span></div>
   </div>
   <div class="timebar"><div id="timefill"></div></div>
 
@@ -335,11 +335,11 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
-<script src="quiz.js"></script>
+<script src="quiz.js?v=2"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
-  el = el || document.getElementById("right");
+  el = el || document.getElementById("qzCur") || document.getElementById("right");
   if (!el) return;
   var par = el.parentNode;
   if (getComputedStyle(par).position === "static") par.style.position = "relative";
@@ -1010,7 +1010,7 @@ function plusOne(text, el){
     els.fill.style.transform = "scaleX(" + frac + ")";
     els.fill.classList.toggle("low", ms <= 10000 && state === "playing");
   }
-  function updateScore(){ els.right.textContent = fmtScore(score()); els.tried.textContent = attempted ? "points · " + tally() : "points"; if (!dur) setTimeDisplay(0); }
+  function updateScore(){ if (window.Quiz) Quiz.refresh(); if (!dur) setTimeDisplay(0); }
 
   // ----- restart guard -----
   // Restarting a race twice within 2 minutes pauses this game for 2 minutes

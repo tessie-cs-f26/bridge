@@ -267,7 +267,7 @@ footer p{margin:.25rem 0}
       <li><strong>With exactly 8, check the scoring.</strong> At matchpoints, pass: invite with exactly 9. At IMPs, bid 2NT with a <em>good</em> 8, such as one with an ace, two 10s, or a long suit with two of the A, K and Q. Flat 4-3-3-3 or no ace or king is not good, so pass. For an in-between 8 at IMPs, either call is right.</li>
       <li>Click a level and a strain (or Pass). Keyboard: 1–7, then S, H, D, C or N; P to pass.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
-      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
+      <li>Your longest streak is in the upper right, with your current streak below it. Only streaks are saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
     </ul>
   </details>
 
@@ -282,7 +282,7 @@ footer p{margin:.25rem 0}
 
   <div class="stats">
     <div class="stat"><span class="big" id="time">60</span><span class="lbl" id="tlbl">seconds left</span></div>
-    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">points</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">longest streak</span></div>
   </div>
   <div class="timebar"><div id="timefill"></div></div>
 
@@ -330,11 +330,11 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
-<script src="quiz.js"></script>
+<script src="quiz.js?v=2"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
-  el = el || document.getElementById("right");
+  el = el || document.getElementById("qzCur") || document.getElementById("right");
   if (!el) return;
   var par = el.parentNode;
   if (getComputedStyle(par).position === "static") par.style.position = "relative";
@@ -708,7 +708,7 @@ function plusOne(text, el){
     els.fill.style.transform = "scaleX(" + frac + ")";
     els.fill.classList.toggle("low", ms <= 10000 && state === "playing");
   }
-  function updateScore(){ els.right.textContent = fmtScore(score()); els.tried.textContent = attempted ? "points · " + tally() : "points"; if (!dur) setTimeDisplay(0); }
+  function updateScore(){ if (window.Quiz) Quiz.refresh(); if (!dur) setTimeDisplay(0); }
 
   // ----- restart guard -----
   // Restarting a race twice within 2 minutes pauses this game for 2 minutes

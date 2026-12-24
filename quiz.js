@@ -1,5 +1,6 @@
-// Shared quiz layer for the bridge games: sets of 10 (no clock), this set's percentage, an all-time
-// percentage and streaks saved on this device, a review card after every miss (the hand, the right answer
+// Shared quiz layer for the bridge games: sets of 10 (no clock). The upper right corner shows the longest
+// streak with the current streak right below it (both saved on this device); this run's percentage is shown
+// but never saved. Also a review card after every miss (the hand, the right answer
 // and why, with a Next button), a way to flag an answer for the teacher, and a class board of best streaks.
 //
 // A game calls:
@@ -18,7 +19,7 @@
   function text(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
   function key(){ return "bq:" + cfg.game + ":" + cfg.mode(); }
   function setting(){ return "streak-" + String(cfg.mode()).toLowerCase().replace(/[^a-z0-9-]/g, "") + ":1"; }
-  function load(){ try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s.total === "number"){ s.streak = Math.min(CAP, s.streak || 0); s.best = Math.min(CAP, s.best || 0); return s; } } catch(e){} return {right: 0, total: 0, streak: 0, best: 0, posted: 0}; }
+  function load(){ try { var s = JSON.parse(localStorage.getItem(key()) || "null"); if (s && typeof s === "object") return {streak: Math.min(CAP, s.streak || 0), best: Math.min(CAP, s.best || 0), posted: s.posted || 0}; } catch(e){} return {streak: 0, best: 0, posted: 0}; }
   function save(s){ try { localStorage.setItem(key(), JSON.stringify(s)); } catch(e){} }
   function pct(r, t){ return t ? Math.round(100 * r / t) + "%" : "–"; }
   function name(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
@@ -33,7 +34,7 @@
   css.textContent =
     ".qz-strip{display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem 1.1rem; margin:.7rem 0 0; font-size:.9rem; color:var(--muted)}" +
     ".qz-strip b{color:var(--ink); font-weight:700}" +
-    ".qz-strip .hot{color:var(--good)}" +
+    ".qz-cur{font-size:1rem; color:var(--muted); margin-top:.15rem} .qz-cur b{color:var(--ink); font-weight:700} .qz-cur .hot{color:var(--good)}" +
     ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px}" +
     ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:calc(100vh - 24px); overflow:auto; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
     ".qz-card h3{margin:0 0 .5rem; font-size:1.1rem; color:var(--bad,#c33)}" +
@@ -58,18 +59,24 @@
     "#timefill{display:none}";
   document.head.appendChild(css);
 
-  // ----- the stats strip under the counters -----
+  // ----- the corner (longest streak, then the current one) and the line under the counters (this run's percentage) -----
   var strip = null;
   function paint(){
+    if (!cfg.game) return;
     if (!strip){
       var st = document.querySelector(".stats"); if (!st) return;
       strip = document.createElement("div"); strip.className = "qz-strip"; st.parentNode.insertBefore(strip, st.nextSibling);
     }
     var s = load();
-    strip.innerHTML = "<span>This set: <b>" + set.right + "/" + set.total + "</b> (" + pct(set.right, set.total) + ")</span>" +
-      "<span>All-time: <b>" + pct(s.right, s.total) + "</b> of " + s.total + "</span>" +
-      "<span>Streak: <b class=\"" + (s.streak && s.streak >= s.best ? "hot" : "") + "\">" + s.streak + "</b></span>" +
-      "<span>Best streak: <b>" + s.best + "</b></span>";
+    var big = document.getElementById("right"), lbl = document.getElementById("tried");
+    if (big) big.textContent = s.best;
+    if (lbl){
+      lbl.textContent = "longest streak";
+      var cur = document.getElementById("qzCur");
+      if (!cur){ cur = document.createElement("span"); cur.id = "qzCur"; cur.className = "qz-cur"; lbl.parentNode.insertBefore(cur, lbl.nextSibling); }
+      cur.innerHTML = "current streak: <b class=\"" + (s.streak && s.streak >= s.best ? "hot" : "") + "\">" + s.streak + "</b>";
+    }
+    strip.innerHTML = "<span>This run: <b>" + pct(set.right, set.total) + "</b> right (" + set.right + " of " + set.total + ")</span>";
   }
 
   // ----- the review card after a miss -----
@@ -131,10 +138,9 @@
     var s = load();
     if (o && o.best){
       o.best.className = "";
-      o.best.innerHTML = "<div class=\"qz-sum\"><span><b>" + pct(set.right, set.total) + "</b><small>this set</small></span>" +
-        "<span><b>" + pct(s.right, s.total) + "</b><small>all-time (" + s.total + ")</small></span>" +
-        "<span><b>" + s.streak + "</b><small>current streak</small></span>" +
-        "<span><b>" + s.best + "</b><small>best streak</small></span></div>";
+      o.best.innerHTML = "<div class=\"qz-sum\"><span><b>" + pct(set.right, set.total) + "</b><small>this run</small></span>" +
+        "<span><b>" + s.best + "</b><small>longest streak</small></span>" +
+        "<span><b>" + s.streak + "</b><small>current streak</small></span></div>";
     }
     if (o && o.lbOver) o.lbOver.innerHTML = "";
     if (o && o.title) o.title.textContent = set.right === set.total ? "Perfect set!" : "Set done!";
@@ -153,18 +159,18 @@
   function classBoard(box){
     if (!URL()){ box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = "<h3>Class best streaks</h3><div class=\"cb-msg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading…</p></div>";
+    box.innerHTML = "<h3>Class longest streaks</h3><div class=\"cb-msg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading…</p></div>";
     var s = load(), msg = box.querySelector(".cb-msg"), lst = box.querySelector(".cb-list"), n = name().trim();
     function top(){ return call({action: "top", sheet: cfg.sheet, game: cfg.game, setting: setting()}).then(function(d){ lst.innerHTML = list(d && d.ok ? d.top : null, meKey()); }, function(){ lst.innerHTML = list(null); }); }
     if (s.best > (s.posted || 0) && n){
       var b = Math.min(CAP, s.best);
       call({action: "add", sheet: cfg.sheet, game: cfg.game, setting: setting(), name: n, score: b, right: b, wrong: 0})
         .then(function(d){
-          if (d && d.ok){ s.posted = s.best; save(s); msg.className = "cb-msg okm"; msg.textContent = "New best streak posted as " + n + (d.rank > 0 ? ". You’re #" + d.rank + "." : "."); lst.innerHTML = list(d.top, meKey()); }
+          if (d && d.ok){ s.posted = s.best; save(s); msg.className = "cb-msg okm"; msg.textContent = "New longest streak posted as " + n + (d.rank > 0 ? ". You’re #" + d.rank + "." : "."); lst.innerHTML = list(d.top, meKey()); }
           else { msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "Your streak couldn’t be posted."; top(); }
         }, function(){ top(); });
     } else {
-      if (s.best > (s.posted || 0) && !n){ msg.className = "cb-msg"; msg.textContent = "Save your name on the bridge games page to post your best streak."; }
+      if (s.best > (s.posted || 0) && !n){ msg.className = "cb-msg"; msg.textContent = "Save your name on the bridge games page to post your longest streak."; }
       top();
     }
   }
@@ -173,14 +179,14 @@
     if (!URL()){ box.hidden = true; return; }
     call({action: "top", sheet: cfg.sheet, game: cfg.game, setting: setting()}).then(function(d){
       if (!d || !d.ok || !d.top){ box.hidden = true; return; }
-      box.hidden = false; box.innerHTML = "<h3>Class best streaks</h3>" + list(d.top, meKey());
+      box.hidden = false; box.innerHTML = "<h3>Class longest streaks</h3>" + list(d.top, meKey());
     }, function(){ box.hidden = true; });
   }
   function renderMine(box){
     if (!box) return;
     var s = load();
-    box.innerHTML = s.total ? "<h3>Your stats on this device</h3><div class=\"qz-sum\"><span><b>" + pct(s.right, s.total) + "</b><small>right, all-time (" + s.total + ")</small></span><span><b>" + s.streak + "</b><small>current streak</small></span><span><b>" + s.best + "</b><small>best streak</small></span></div>"
-      : "<p class=\"lb-note\">Sets of 10. After a miss you’ll see the right answer and why. Your percentage and streaks are saved on this device.</p>";
+    box.innerHTML = s.best ? "<h3>Your streaks on this device</h3><div class=\"qz-sum\"><span><b>" + s.best + "</b><small>longest streak</small></span><span><b>" + s.streak + "</b><small>current streak</small></span></div>"
+      : "<p class=\"lb-note\">Sets of 10. After a miss you’ll see the right answer and why. Your longest streak is saved on this device.</p>";
     paint();
   }
 
@@ -194,9 +200,9 @@
     newSet: function(){ set = {right: 0, total: 0}; paint(); },
     answered: function(ok, info){
       var s = load();
-      s.total++; set.total++;
+      set.total++;
       // streaks stop at 50 (the set ends there too)
-      if (ok){ s.right++; set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
+      if (ok){ set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
       else s.streak = 0;
       save(s); paint();
       if (!ok && info) review(info);

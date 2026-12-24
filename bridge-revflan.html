@@ -273,7 +273,7 @@ footer p{margin:.25rem 0}
       <li><strong>After opener’s 3♣︎ (asks you to describe):</strong> weak: 3 of a major with extra length; otherwise 3♦︎ with 4–6, 3NT with 6–8. Invitational: 3♥︎ or 3♠︎ with a good suit (2 of the top 3 or 3 of the top 5 honors); otherwise 3♦︎ with 9, or 10 with 3+ queens and jacks; 3NT with 10–11.</li>
       <li><strong>Opener’s rebids:</strong> 2♥︎, 2♠︎ and 3NT are to play; 3♥︎ and 3♠︎ are natural game invitations, except that after a 2♠︎ response 3♥︎ is to play (no room for both, and playing in hearts takes priority); 3♣︎ asks responder to describe; 3♦︎ is game forcing with 6+ cards in the minor opened; 2NT is a signoff in the minor or a slam try in a major.</li>
       <li><strong>Sets of 10 questions, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
-      <li>Your percentage for the set and all-time, your current streak and your best streak are saved on this device. The class board shows everyone’s best streak.</li>
+      <li>Your longest streak is in the upper right, with your current streak below it. Only streaks are saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
     </ul>
   </details>
 
@@ -289,7 +289,7 @@ footer p{margin:.25rem 0}
 
   <div class="stats">
     <div class="stat"><span class="big" id="time">2:00</span><span class="lbl" id="tlbl">time left</span></div>
-    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">points</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">longest streak</span></div>
   </div>
   <div class="timebar"><div id="timefill"></div></div>
 
@@ -332,11 +332,11 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js"></script>
-<script src="quiz.js"></script>
+<script src="quiz.js?v=2"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
-  el = el || document.getElementById("right");
+  el = el || document.getElementById("qzCur") || document.getElementById("right");
   if (!el) return;
   var par = el.parentNode;
   if (getComputedStyle(par).position === "static") par.style.position = "relative";
@@ -742,7 +742,7 @@ var FlanGen = (function(){
     els.fill.style.transform = "scaleX(" + Math.max(0, ms / (dur * 1000)) + ")";
     els.fill.classList.toggle("low", ms <= 15000 && state === "playing");
   }
-  function updateScore(){ els.right.textContent = fmtScore(score()); els.tried.textContent = attempted ? "points · " + tally() : "points"; if (!dur) setTimeDisplay(0); }
+  function updateScore(){ if (window.Quiz) Quiz.refresh(); if (!dur) setTimeDisplay(0); }
 
   // ----- restart guard -----
   // Restarting a race twice within 2 minutes pauses this game for 2 minutes
