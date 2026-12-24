@@ -270,7 +270,7 @@ footer p{margin:.25rem 0}
       <li><strong>2♣︎, a good 10 to a bad 12, any shape:</strong> artificial. Partner must bid 2♦︎, and your next bid invites game.</li>
       <li><strong>2♦︎, a good 12 or more, any shape:</strong> artificial and forcing to game.</li>
       <li><strong>5-5 or longer with a good 12 or more:</strong> jump to 3 of your lower suit. It’s natural and forcing to game. 2♦︎ counts as right too, but the jump is better because it shows both suits. After 1♠︎, that’s 3♥︎, 3♦︎ or 3♣︎; after 1♥︎, 3♦︎ or 3♣︎.</li>
-      <li><strong>6 or more cards in your major with 13 to 15 points:</strong> bid 4 of the major. 2♦︎ counts as right too, but going straight to game is better because it conceals more information from the defense.</li>
+      <li><strong>6 or more cards in your major with 13 to 15 points and no other 5-card suit:</strong> bid 4 of the major. With 6-5, jump to the lower suit instead, because slam is very possible. 2♦︎ counts as right too, but going straight to game is better because it conceals more information from the defense.</li>
       <li><strong>No interest in a major-suit game</strong> (balanced, with 4 cards in your major and not 4-4 in the majors): bid 2NT with 11 to a bad 12, and 3NT with a good 12 to 18.</li>
       <li><strong>4-4 in the majors:</strong> partner’s 1NT could have 4 spades, so go through 2♣︎ or 2♦︎ instead of bidding notrump.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -825,8 +825,8 @@ function plusOne(text, el){
       var two = -1;
       for (var k = 0; k < 4; k++) if (k !== my && lens[k] >= 5) two = k;
       var game4 = force && n >= 6 && pts >= 13 && pts <= 15;   // 6+ in the major and 13 to 15: just bid game
-      if (force && n >= 5 && two > my) return {acc: ["3" + SYM.charAt(two), "2♦"].concat(game4 ? ["4" + M] : []), code: "jump", jump: "3" + SYM.charAt(two),
-        why: "With " + n + " " + name + " and " + lens[two] + " " + SNAME[two] + ", show both suits at once: jump to 3" + SYM.charAt(two) + ", the lower suit. It’s natural and forcing to game. 2♦ also forces to game, but it doesn’t tell partner about your second suit." + (game4 ? " With " + n + " " + name + ", 4" + M + " is fine too." : "")};
+      if (force && n >= 5 && two > my) return {acc: ["3" + SYM.charAt(two), "2♦"], code: "jump", jump: "3" + SYM.charAt(two),
+        why: "With " + n + " " + name + " and " + lens[two] + " " + SNAME[two] + ", show both suits at once: jump to 3" + SYM.charAt(two) + ", the lower suit. It’s natural and forcing to game. 2♦ also forces to game, but it doesn’t tell partner about your second suit." + (game4 ? " Don’t settle for 4" + M + ": with 6-5 shape, slam is very possible." : "")};
       if (force && n >= 5 && two >= 0) return null;      // 6 hearts and 5 spades: the second suit is the higher one
       if (game4) return {acc: ["4" + M, "2♦"], code: "game4", jump: "4" + M,
         why: "With " + n + " " + name + " and 13 to 15 points, you know where you’re going, so just bid 4" + M + ". 2♦ also gets you to game, but bidding it directly conceals more information from the defense."};
