@@ -39,8 +39,9 @@
     ".qz-strip b{color:var(--ink); font-weight:700}" +
     ".qz-gold, .qz-cur .qz-gold{color:#b27a00} .qz-cherry, .qz-cur .qz-cherry{color:#c8143f} @media (prefers-color-scheme:dark){ .qz-gold, .qz-cur .qz-gold{color:#f2c230} .qz-cherry, .qz-cur .qz-cherry{color:#ff5c82} }" +
     ".qz-cur{font-size:.85rem; color:var(--muted); margin-top:.15rem} .qz-cur b{color:var(--ink); font-weight:700}" +
-    ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px}" +
-    ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:calc(100vh - 24px); overflow:auto; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
+    ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px 12px calc(20px + env(safe-area-inset-bottom, 0px))}" +
+    ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:100%; display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
+    ".qz-body{overflow:auto; min-height:0; flex:0 1 auto; -webkit-overflow-scrolling:touch}" +
     ".qz-card h3{margin:0 0 .5rem; font-size:1.1rem; color:var(--bad,#c33)}" +
     ".qz-card.tip{border-top-color:var(--good,#185)} .qz-card.tip h3{color:var(--good,#185)}" +
     ".qz-prob{font-size:1.6rem; line-height:1.25; display:flex; flex-direction:column; align-items:center; gap:.3rem; margin:.2rem 0 .6rem}" +
@@ -48,8 +49,8 @@
     ".qz-ans{font-size:1.05rem; margin:.3rem 0; text-align:center}" +
     ".qz-ans s{color:var(--bad,#c33)} .qz-ans .fix, .qz-ans .ok{color:var(--good,#185); font-weight:700; margin-left:.4em}" +
     ".qz-why{font-size:.95rem; line-height:1.5; background:var(--field,#f6f6f6); border:1.5px solid var(--line,#ddd); border-radius:10px; padding:.6rem .75rem; margin:.6rem 0 0}" +
-    ".qz-acts{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between; margin-top:.9rem}" +
-    ".qz-next{font:inherit; font-weight:700; font-size:1.05rem; color:#fff; background:var(--rod,#36c); border:0; border-radius:999px; padding:.65rem 1.6rem; cursor:pointer}" +
+    ".qz-acts{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between; margin-top:.9rem; flex:none}" +
+    ".qz-next, .qz-flag{touch-action:manipulation} .qz-next{font:inherit; font-weight:700; font-size:1.05rem; color:#fff; background:var(--rod,#36c); border:0; border-radius:999px; padding:.65rem 1.6rem; cursor:pointer}" +
     ".qz-flag{font:inherit; font-size:.88rem; color:var(--muted,#666); background:none; border:1.5px solid var(--line,#ccc); border-radius:999px; padding:.4rem .9rem; cursor:pointer}" +
     ".qz-flagbox{margin-top:.7rem; display:flex; flex-direction:column; gap:.45rem}" +
     ".qz-flagbox textarea{font:inherit; font-size:.92rem; padding:.5rem .65rem; border:1.5px solid var(--line,#ccc); border-radius:10px; background:var(--field,#fff); color:var(--ink,#111); min-height:3.6em}" +
@@ -100,12 +101,12 @@
   function review(info){
     var back = document.createElement("div"); back.className = "qz-back";
     back.innerHTML = "<div class=\"qz-card" + (info.tip ? " tip" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Review\">" +
-      "<h3>" + (info.tip ? "Right, but there’s a better bid" : "Not quite") + "</h3><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
+      "<h3>" + (info.tip ? "Right, but there’s a better bid" : "Not quite") + "</h3><div class=\"qz-body\"><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
       "<div class=\"qz-ans\"></div>" + (info.why ? "<div class=\"qz-why\">" + info.why + "</div>" : "") +
-      "<div class=\"qz-acts\"><button type=\"button\" class=\"qz-flag\">⚑ Flag this answer</button>" +
-      "<span class=\"qz-hint\">Enter or Space for the next hand</span><button type=\"button\" class=\"qz-next\">Next →</button></div>" +
       "<div class=\"qz-flagbox\" hidden><textarea maxlength=\"500\" placeholder=\"What looks wrong? (optional) Your teacher will check it.\"></textarea>" +
-      "<div class=\"row2\"><button type=\"button\" class=\"qz-next qz-send\" style=\"font-size:.9rem;padding:.45rem 1.1rem\">Send to teacher</button><span class=\"msg\"></span></div></div></div>";
+      "<div class=\"row2\"><button type=\"button\" class=\"qz-next qz-send\" style=\"font-size:.9rem;padding:.45rem 1.1rem\">Send to teacher</button><span class=\"msg\"></span></div></div></div>" +
+      "<div class=\"qz-acts\"><button type=\"button\" class=\"qz-flag\">⚑ Flag this answer</button>" +
+      "<span class=\"qz-hint\">Enter or Space for the next hand</span><button type=\"button\" class=\"qz-next\">Next →</button></div></div>";
     document.body.appendChild(back);
     var ansBox = back.querySelector(".qz-ans");
     function fillAns(){
@@ -122,7 +123,7 @@
     setTimeout(fillAns, 0);
     var next = back.querySelector(".qz-next:not(.qz-send)"), flagBtn = back.querySelector(".qz-flag"), box = back.querySelector(".qz-flagbox");
     next.addEventListener("click", close);
-    flagBtn.addEventListener("click", function(){ box.hidden = false; flagBtn.disabled = true; box.querySelector("textarea").focus(); });
+    flagBtn.addEventListener("click", function(){ box.hidden = false; flagBtn.disabled = true; box.scrollIntoView({block: "nearest"}); box.querySelector("textarea").focus(); });
     back.querySelector(".qz-send").addEventListener("click", function(){
       var send = this, msg = box.querySelector(".msg");
       if (!URL()){ msg.textContent = "Flagging isn’t set up here."; return; }

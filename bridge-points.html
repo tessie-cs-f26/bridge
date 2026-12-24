@@ -306,7 +306,7 @@ footer p{margin:.25rem 0}
 
 <script src="scores-config.js"></script>
 <script src="sfx.js?v=3"></script>
-<script src="quiz.js?v=9"></script>
+<script src="quiz.js?v=10"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -372,7 +372,7 @@ function plusOne(text, el){
       line.push("<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
     });
     var total = hcp + extra, kind = fit ? "SP" : "LP";
-    var bid = "1<span class=\"" + SUITS[opened][2] + "\">" + SUITS[opened][0] + "</span>";
+    var bid = !support ? "" : "1<span class=\"" + SUITS[opened][2] + "\">" + SUITS[opened][0] + "</span>";
     var auction = support ? "<div class=\"auction\"><div><span>West</span><b>&nbsp;</b></div><div><span>North</span><b>" + bid + "</b></div><div><span>East</span><b>Pass</b></div><div><span>South</span><b>?</b></div></div>" : "";
     var why = (support ? "Partner opened 1" + SUITS[opened][1].slice(0, -1).replace(/^./, function(c){ return c.toUpperCase(); }) + ". You have " + hand[opened].length + " " + SUITS[opened][1] + " + partner’s 5 = " + (hand[opened].length + 5) +
         (fit ? ", a fit, so count support points instead of length points. " : ", not a fit, so count length points as usual. ") : "") +
