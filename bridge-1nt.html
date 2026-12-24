@@ -278,6 +278,9 @@ footer p{margin:.25rem 0}
         <button type="button" data-v="survival" aria-pressed="false" data-locked="1" disabled title="Get 10 out of 10 in Race to 10 to unlock Survival">🔒 Survival</button>
       </div>
     </div>
+    <div class="seg"><span class="seg-name">Scoring</span><div class="seg-btns" data-setting="scoring" role="group" aria-label="Scoring">
+      <button type="button" data-v="imps" aria-pressed="true">IMPs</button><button type="button" data-v="both" aria-pressed="false">IMPs and matchpoints</button>
+    </div></div>
   </div>
 
   <div class="stats">
@@ -369,6 +372,8 @@ function plusOne(text, el){
     if (!hand.some(function(x){ return x[0] <= 1; })) return {r: "poor", why: "no ace or king is not a good 8"};
     return {r: "fair", why: ""};
   }
+  var scoring = "imps";                                            // "imps" (the default) or "both"; remembered, and shared with the other games
+  try { if (localStorage.getItem("bridge:scoring") === "both") scoring = "both"; } catch(e){}
   function answer(hcp, l, hand, imps){
     // With a 6+ card major there is a guaranteed 8-card fit and this is the long trump hand,
     // so count long-hand shortness points (doubleton 1, singleton 2, void 3) instead of length points.
@@ -447,7 +452,7 @@ function plusOne(text, el){
     var hand = [[], [], [], []];
     south.forEach(function(c){ hand[c[0]].push(c[1]); });
     hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
-    var h = hcpOf(south), l = lensOf(south), imps = Math.random() < .5, a = answer(h, l, hand, imps);
+    var h = hcpOf(south), l = lensOf(south), imps = scoring === "imps" || Math.random() < .5, a = answer(h, l, hand, imps);
     var big = "", line = [];
     hand.forEach(function(x, su){
       var ranks = x.map(function(r){ return RANKS[r]; });
@@ -935,12 +940,13 @@ function plusOne(text, el){
   }
 
   // Settings
+  document.querySelectorAll('.seg-btns[data-setting="scoring"] button').forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-v") === scoring ? "true" : "false"); });
   document.querySelectorAll(".seg-btns").forEach(function(group){
     group.addEventListener("click", function(e){
       var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
       var setting = group.getAttribute("data-setting");
       var v = btn.getAttribute("data-v");
-      if (setting === "mode") mode = v; else if (setting === "fmt") fmt = v; else dur = parseInt(v, 10);
+      if (setting === "mode") mode = v; else if (setting === "fmt") fmt = v; else if (setting === "scoring"){ scoring = v; try { localStorage.setItem("bridge:scoring", v); } catch(e){} } else dur = parseInt(v, 10);
       group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
       btn.blur();
       reset();
