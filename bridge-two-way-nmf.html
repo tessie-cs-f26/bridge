@@ -269,7 +269,7 @@ footer p{margin:.25rem 0}
       <li><strong>Up to a bad 10, balanced:</strong> pass.</li>
       <li><strong>Up to a bad 10 with 5 cards in your major:</strong> rebid 2 of the major with no ace, or with a singleton or void. With an ace and no singleton, pass. With 6 or more, always rebid it.</li>
       <li><strong>Up to a bad 10 with 5-4 or longer in the majors:</strong> bid 2♥︎, never pass. With 6 spades and 4 hearts, 2♠︎ is fine too.</li>
-      <li><strong>Up to a bad 10 with a known 8-card diamond fit</strong> (partner opened 1♦︎ and you have 4 diamonds and an unbalanced hand, or 5 or more diamonds with any shape; if partner didn’t open 1♦︎, you need 6): bid 2♣︎, then pass partner’s forced 2♦︎. With only 4 diamonds and a balanced hand, 1NT is fine. Partner’s 1♦︎ must be 4 or more here, because with 4-4-3-2 partner would have raised your major.</li>
+      <li><strong>Up to a bad 10 with a known 8-card diamond fit</strong> (partner opened 1♦︎ and you have 4 diamonds and an unbalanced hand, or 5 or more diamonds with any shape; if partner didn’t open 1♦︎, you need 6): bid 2♣︎, then pass partner’s forced 2♦︎. With only 4 diamonds and a balanced hand, 1NT is fine. If you have 5 cards in your major but at most one of its A, K, Q and J, bailing out in 2♦︎ counts as right too, even with 5-4-2-2 shape. Partner’s 1♦︎ must be 4 or more here, because with 4-4-3-2 partner would have raised your major.</li>
       <li><strong>2♣︎, a good 10 to a bad 12, any shape:</strong> artificial. Partner must bid 2♦︎, and your next bid invites game.</li>
       <li><strong>2♦︎, a good 12 or more, any shape:</strong> artificial and forcing to game.</li>
       <li><strong>5-5 or longer with a good 12 or more:</strong> jump to 3 of your lower suit. It’s natural and forcing to game. 2♦︎ counts as right too, but the jump is better because it shows both suits. After 1♠︎, that’s 3♥︎, 3♦︎ or 3♣︎; after 1♥︎, 3♦︎ or 3♣︎.</li>
@@ -824,6 +824,12 @@ function plusOne(text, el){
         why: "Your " + d + " diamonds and partner’s " + dMin + " or more make a known 8-card fit. Bid 2♣, which forces partner to bid 2♦, and pass."};
       if (n >= 6) return {acc: ["2" + M], code: "major", why: "You have " + n + " " + name + ", so sign off in 2" + M + "."};
       if (n === 5){
+        // 5-4-2-2 with 4 diamonds opposite 1♦ and a bad major (at most one of A, K, Q, J): 2♦ by way of 2♣ is fine too
+        if (oSuit === 2 && d === 4 && hand[my].filter(function(x){ return x <= 3; }).length <= 1){
+          var dt = " Your " + name + " are weak and you have a known diamond fit, so you can also bail out in 2♦: bid 2♣ and pass partner’s forced 2♦.";
+          return !ace ? {acc: ["2" + M, "2♣"], code: "major", why: "You have 5 " + name + " and no ace, so sign off in 2" + M + "." + dt}
+            : {acc: ["Pass", "2♣"], code: "pass", why: "You have 5 " + name + ", but with an ace and no singleton, you can leave partner in 1NT." + dt};
+        }
         if (!ace || short1) return {acc: ["2" + M], code: "major", why: "You have 5 " + name + " and " + (short1 ? "a singleton or void" : "no ace") + ", so sign off in 2" + M + "."};
         return {acc: ["Pass"], code: "pass", why: "You have 5 " + name + ", but with an ace and no singleton, leave partner in 1NT."};
       }
