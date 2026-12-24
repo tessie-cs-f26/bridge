@@ -264,7 +264,8 @@ footer p{margin:.25rem 0}
       <li><strong>Total points</strong> = HCP + 1 for each card past the fourth in a suit.</li>
       <li><strong>Good or bad?</strong> Adjust the total, then round any fraction up. An ace is 2 controls and a king is 1. Expect about 3 controls for every 10 HCP: 2 with 5 to 8 HCP, 3 with 9 to 11, 4 with 12 to 14, 5 with 15 to 18.
         <br>−½ for each: 4-3-3-3 shape, no tens, 2 or more controls fewer than expected.
-        <br>+½ for each: 2 or more controls more than expected, 2 or more tens in suits of 3 or more cards.
+        <br>+⅓ for each control more than expected.
+        <br>+⅓ for 2 tens in suits of 3 or more cards, or +⅔ for 3 or 4 of them.
         <br>A good 10 becomes 11, a bad 10 becomes 9, a good 12 becomes 13 and a bad 12 becomes 11. If you still have exactly 10 or 12, either call is right: lean up when vulnerable at IMPs, and be cautious otherwise.</li>
       <li><strong>Up to a bad 10, balanced:</strong> pass.</li>
       <li><strong>Up to a bad 10 with 5 cards in your major:</strong> rebid 2 of the major with no ace, or with a singleton or void. With an ace and no singleton, pass. With 6 or more, always rebid it.</li>
@@ -782,20 +783,23 @@ function plusOne(text, el){
   }
   function plural(n, w){ return n + " " + w + (n === 1 ? "" : "s"); }
   // Good or bad: half a point off for 4-3-3-3, for no tens, and for 2 or more controls (ace 2, king 1) below what
-  // the HCP lead you to expect (3 per 10 HCP, rounded to a whole number); half a point on for 2 or more above that, and for 2+ tens that sit in suits of 3 or more cards.
-  // The total is rounded up, so a single half point off changes nothing.
+  // the HCP lead you to expect (3 per 10 HCP, rounded to a whole number); a third of a point on for each control above that;
+  // a third on for 2 tens in suits of 3 or more cards, two thirds for 3 or 4 of them. The total is rounded up.
+  // Counted in sixths of a point, so the arithmetic is exact.
+  var SIXTHS = ["", "⅙", "⅓", "½", "⅔", "⅚"];
+  function frac(s){ var w = Math.floor(s / 6), f = SIXTHS[s % 6]; return (w || !f ? w : "") + f; }
   function adjust(hand, pts){
     var c = 0, t = 0, tLong = 0, parts = [], adj = 0;
     hand.forEach(function(x){ x.forEach(function(q){ if (q === 0) c += 2; if (q === 1) c++; if (q === 4){ t++; if (x.length >= 3) tLong++; } }); });
-    function add(v, w){ adj += v; parts.push((v > 0 ? "+½" : "−½") + " for " + w); }
-    if (shapeOf(lensOf(hand)) === "4333") add(-0.5, "4-3-3-3 shape");
-    if (t === 0) add(-0.5, "no tens");
+    function add(s, w){ adj += s; parts.push((s > 0 ? "+" : "−") + frac(Math.abs(s)) + " for " + w); }
+    if (shapeOf(lensOf(hand)) === "4333") add(-3, "4-3-3-3 shape");
+    if (t === 0) add(-3, "no tens");
     var hcp = hcpOf(hand), want = Math.floor((3 * hcp + 5) / 10), exp = " (" + hcp + " HCP usually has about " + want + ")";
-    if (c <= want - 2) add(-0.5, (c ? "only " + plural(c, "control") : "no controls") + exp);
-    if (c >= want + 2) add(0.5, plural(c, "control") + exp);
-    if (tLong >= 2) add(0.5, tLong + " tens in suits of 3 or more cards");
-    var raw = pts + adj, v = Math.ceil(raw);
-    var txt = parts.length ? " Adjust: " + parts.join(", ") + ", which makes " + (raw === v ? v : Math.floor(raw) + "½, rounded up to " + v) + "." : "";
+    if (c <= want - 2) add(-3, (c ? "only " + plural(c, "control") : "no controls") + exp);
+    if (c > want) add(2 * (c - want), plural(c, "control") + exp);
+    if (tLong >= 2) add(tLong === 2 ? 2 : 4, tLong + " tens in suits of 3 or more cards");
+    var raw = 6 * pts + adj, v = Math.ceil(raw / 6);
+    var txt = parts.length ? " Adjust: " + parts.join(", ") + ", which makes " + (raw % 6 ? frac(raw) + ", rounded up to " + v : v) + "." : "";
     return {pts: v, txt: txt};
   }
   // every right call, the best one first; null when the rules don't cover the hand
