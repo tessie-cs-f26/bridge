@@ -89,6 +89,29 @@
     strip.innerHTML = "<span>This run: <b>" + pct(set.right, set.total) + "</b> right (" + set.right + " of " + set.total + ")</span>";
   }
 
+  // ----- a problem split into the columns of the teacher's Flags sheet: the hand, its HCP, and the auction with the scoring and vulnerability -----
+  function parts(html){
+    var d = document.createElement("div"); d.innerHTML = String(html || "");
+    function clean(s){ return s.replace(/\uFE0E/g, "").replace(/\s+/g, " ").trim(); }
+    var hands = Array.from(d.querySelectorAll(".hand")), hcp = [], shown = hands.map(function(h){
+      var line = h.querySelector(".hcpline"), suits = Array.from(h.children).filter(function(s){ return /^\s*[♠♥♦♣]/.test(s.textContent); }).map(function(s){ return clean(s.textContent).replace(/^([♠♥♦♣]) ?/, "$1"); });
+      var txt = suits.join("  ") || clean(h.textContent);
+      var m = line && line.textContent.match(/(\d+) HCP/), cards = suits.join(" ").replace(/[♠♥♦♣—]/g, " ").trim().split(/\s+/).filter(Boolean);
+      if (m) hcp.push(m[1]); else if (suits.length === 4 && cards.length === 13) hcp.push(cards.reduce(function(n, c){ return n + ({A: 4, K: 3, Q: 2, J: 1}[c] || 0); }, 0));
+      h.remove(); return txt;
+    });
+    var auc = Array.from(d.querySelectorAll(".rb-auction, .auction")).map(function(a){
+      var heads = Array.from(a.querySelectorAll("span")).filter(function(s){ return s.parentNode === a || (s.parentNode.parentNode === a && s.parentNode.tagName === "DIV"); }).map(function(s){ return clean(s.textContent); });
+      var calls = Array.from(a.querySelectorAll("b")).map(function(b, i){ var c = clean(b.textContent); return c ? (heads[i % heads.length] || "") + " " + c : ""; }).filter(Boolean).join(", ");
+      a.remove(); return calls;
+    });
+    // keep separate lines and table cells from running together
+    d.querySelectorAll("div, p, li, tr, table").forEach(function(x){ x.insertAdjacentText("beforebegin", " · "); x.insertAdjacentText("afterend", " · "); });
+    d.querySelectorAll("td, th, span").forEach(function(x){ x.insertAdjacentText("afterend", " "); });
+    var rest = clean(d.textContent).replace(/ ([.,?])/g, "$1").replace(/( ·)+(?= ·)/g, "").replace(/^( ?· )+|( ·)+ ?$/g, "").trim();
+    return hands.length ? {hand: shown.join("  /  "), hcp: hcp.join(" and "), auction: [rest].concat(auc).filter(Boolean).map(function(x){ return x.replace(/\.+$/, ""); }).join(". ").replace(/\?\. /g, "? ")} : {hand: rest, hcp: "", auction: auc.join(". ")};
+  }
+
   // ----- the review card after a miss -----
   var open = null;
   function close(){
@@ -128,8 +151,12 @@
       var send = this, msg = box.querySelector(".msg");
       if (!URL()){ msg.textContent = "Flagging isn’t set up here."; return; }
       send.disabled = true; msg.textContent = "Sending…";
+      var pr = parts(info.q), said = ansBox.querySelector("s"), right = ansBox.querySelector(".ok");
+      var plain = function(h){ return text(h).replace(/\uFE0E/g, ""); };
+      var mine = said ? plain(said.innerHTML) : info.given != null ? plain(info.given) : plain(ansBox.innerHTML).replace(/^Your answer: /, "");
       call({action: "flag", game: cfg.game, mode: cfg.mode(), name: name(), device: device(),
-        problem: text(info.q).slice(0, 900), answer: text(ansBox.innerHTML).slice(0, 300), why: text(info.why).slice(0, 900),
+        problem: text(info.q).slice(0, 900), hand: pr.hand.slice(0, 500), hcp: String(pr.hcp).slice(0, 20), auction: pr.auction.slice(0, 500),
+        mine: mine.slice(0, 150), right: right ? plain(right.innerHTML).replace(/^(Right answer|Better): /, "").slice(0, 150) : "", answer: text(ansBox.innerHTML).slice(0, 300), why: text(info.why).slice(0, 900),
         note: box.querySelector("textarea").value.slice(0, 500)})
         .then(function(d){ if (d && d.ok){ msg.textContent = "Sent. Thanks! Your teacher will take a look."; box.querySelector("textarea").disabled = true; } else { send.disabled = false; msg.textContent = (d && d.error) || "That didn’t send. Try again."; } })
         .catch(function(){ send.disabled = false; msg.textContent = "Couldn’t reach the server. Try again."; });
@@ -225,6 +252,7 @@
   }
 
   window.Quiz = {
+    parts: parts,
     legal: legal,
     init: function(o){
       cfg.game = o.game; if (o.mode) cfg.mode = o.mode; if (o.sheet) cfg.sheet = o.sheet;
