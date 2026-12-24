@@ -279,6 +279,9 @@ footer p{margin:.25rem 0}
   </details>
 
   <div class="settings">
+    <div class="seg"><span class="seg-name">Scoring</span><div class="seg-btns" data-setting="scoring" role="group" aria-label="Scoring">
+      <button type="button" data-v="imps" aria-pressed="true">IMPs</button><button type="button" data-v="both" aria-pressed="false">IMPs and matchpoints</button>
+    </div></div>
   </div>
 
   <div class="stats">
@@ -759,6 +762,8 @@ function plusOne(text, el){
   var SYM = "♠♥♦♣", SNAME = ["spades", "hearts", "diamonds", "clubs"];
   var VULS2 = [["Neither side vulnerable", false], ["Both sides vulnerable", true], ["Favorable", false], ["Unfavorable", true]];
   var SCORING = ["IMPs", "Matchpoints"];
+  var scoring = "imps";                                            // "imps" (the default) or "both"; the choice is remembered
+  try { if (localStorage.getItem("bridge:scoring") === "both") scoring = "both"; } catch(e){}
   var XFER = ["3♥", "3♦", "3♣", "3♠"];     // the bid that shows spades, hearts, diamonds, clubs
   function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += HCP[RANKS[q]] || 0; }); }); return n; }
   function lensOf(hand){ return hand.map(function(x){ return x.length; }); }
@@ -855,7 +860,7 @@ function plusOne(text, el){
       if (!r || !/^1[♥♠]$/.test(r.acc[0])) continue;
       var my = SYM.indexOf(r.acc[0].charAt(1)), p = lensOf(north);
       if (p[my] > 3) continue;                                       // partner would have raised
-      var imps = Math.random() < 0.5, a = xferFor(hand, open, my, imps);
+      var imps = scoring === "imps" || Math.random() < 0.5, a = xferFor(hand, open, my, imps);
       if (!a || (want && a.code !== want)) continue;
       return {hand: hand, north: north, p: p, open: open, my: my, vi: vi, imps: imps, a: a};
     }
@@ -1355,12 +1360,13 @@ function plusOne(text, el){
   }
 
   // Settings
+  document.querySelectorAll('.seg-btns[data-setting="scoring"] button').forEach(function(b){ b.setAttribute("aria-pressed", b.getAttribute("data-v") === scoring ? "true" : "false"); });
   document.querySelectorAll(".seg-btns").forEach(function(group){
     group.addEventListener("click", function(e){
       var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
       var setting = group.getAttribute("data-setting");
       var v = btn.getAttribute("data-v");
-      if (setting === "mode") mode = v; else dur = parseInt(v, 10);
+      if (setting === "mode") mode = v; else if (setting === "scoring"){ scoring = v; try { localStorage.setItem("bridge:scoring", v); } catch(e){} } else dur = parseInt(v, 10);
       group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
       btn.blur();
       reset();
