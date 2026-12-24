@@ -273,7 +273,7 @@ footer p{margin:.25rem 0}
       <li><strong>2♣︎, a good 10 to a bad 12, any shape:</strong> artificial. Partner must bid 2♦︎, and your next bid invites game.</li>
       <li><strong>2♦︎, a good 12 or more, any shape:</strong> artificial and forcing to game.</li>
       <li><strong>5-5 or longer with a good 12 or more:</strong> jump to 3 of your lower suit. It’s natural and forcing to game. 2♦︎ counts as right too, but the jump is better because it shows both suits. After 1♠︎, that’s 3♥︎, 3♦︎ or 3♣︎; after 1♥︎, 3♦︎ or 3♣︎.</li>
-      <li><strong>6 or more cards in your major with 13 to 15 points and no other 5-card suit:</strong> bid 4 of the major. With 6-5, jump to the lower suit instead, because slam is very possible. 2♦︎ counts as right too, but going straight to game is better because it conceals more information from the defense.</li>
+      <li><strong>6 or more cards in your major with 12 to 15 points and no other 5-card suit:</strong> bid 4 of the major. With 6-5, jump to the lower suit instead, because slam is very possible. With 13 to 15, 2♦︎ counts as right too, but going straight to game is better because it conceals more information from the defense.</li>
       <li><strong>No interest in a major-suit game</strong> (balanced, with 4 cards in your major and not 4-4 in the majors): bid 2NT with 11 to a bad 12, and 3NT with a good 12 to 18. With slam values: 4NT with 19 or 20 (invites 6NT), 6NT with 21 or 22, 5NT with 23 or 24 (invites 7NT), 7NT with 25 or more.</li>
       <li><strong>4-4 in the majors:</strong> partner’s 1NT could have 4 spades, so go through 2♣︎ or 2♦︎ instead of bidding notrump.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -877,6 +877,9 @@ function plusOne(text, el){
     if (ap <= 9){ r = poor(); if (r) r.why = head + "That’s not enough to invite game. " + r.why; }
     else if (ap === 10) r = both(poor(), strong(false), "signing off and inviting");
     else if (ap === 11){ r = strong(false); r.why = head + "That’s enough to invite game. " + r.why; }
+    // a 6-card major (and no other 5-card suit) with 12: just bid game, no invitation and no 2♦
+    else if (ap === 12 && n >= 6 && lens.filter(function(l){ return l >= 5; }).length === 1) r = {acc: ["4" + M], code: "game4",
+      why: head + "With " + n + " " + name + " and 12 points, don’t invite: bid 4" + M + ". The long suit is worth extra tricks, and bidding game directly conceals more information from the defense than 2♦."};
     else if (ap === 12) r = both(strong(false), strong(true), "inviting and forcing to game");
     else { r = strong(true); r.why = head + "That’s enough for game. " + r.why; }
     // 2♦ counts as right with 5-5 or a 6-card major, but a popup points out the better bid
