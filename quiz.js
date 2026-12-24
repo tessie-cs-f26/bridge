@@ -1,6 +1,6 @@
-// Shared quiz layer for the bridge games: sets of 10 (no clock). The upper right corner shows the longest
-// streak with the current streak right below it (both saved on this device); this run's percentage is shown
-// but never saved. Also a review card after every miss (the hand, the right answer
+// Shared quiz layer for the bridge games: sets of 10 (no clock). The upper right corner shows the
+// current streak with the all-time personal record in small type below it (both saved on this device); this run's
+// percentage is shown but never saved. Also a review card after every miss (the hand, the right answer
 // and why, with a Next button), a way to flag an answer for the teacher, and a class board of best streaks.
 //
 // A game calls:
@@ -35,8 +35,8 @@
   css.textContent =
     ".qz-strip{display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem 1.1rem; margin:.7rem 0 0; font-size:.9rem; color:var(--muted)}" +
     ".qz-strip b{color:var(--ink); font-weight:700}" +
-    ".qz-gold{color:#b27a00} .qz-cherry{color:#c8143f} @media (prefers-color-scheme:dark){ .qz-gold{color:#f2c230} .qz-cherry{color:#ff5c82} }" +
-    ".qz-cur{font-size:1rem; color:var(--muted); margin-top:.15rem} .qz-cur b{color:var(--ink); font-weight:700} .qz-cur .hot{color:var(--good)}" +
+    ".qz-gold, .qz-cur .qz-gold{color:#b27a00} .qz-cherry, .qz-cur .qz-cherry{color:#c8143f} @media (prefers-color-scheme:dark){ .qz-gold, .qz-cur .qz-gold{color:#f2c230} .qz-cherry, .qz-cur .qz-cherry{color:#ff5c82} }" +
+    ".qz-cur{font-size:.85rem; color:var(--muted); margin-top:.15rem} .qz-cur b{color:var(--ink); font-weight:700}" +
     ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px}" +
     ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:calc(100vh - 24px); overflow:auto; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
     ".qz-card h3{margin:0 0 .5rem; font-size:1.1rem; color:var(--bad,#c33)}" +
@@ -63,7 +63,7 @@
     "#timefill{display:none}";
   document.head.appendChild(css);
 
-  // ----- the corner (longest streak, then the current one) and the line under the counters (this run's percentage) -----
+  // ----- the corner (current streak, then the personal record) and the line under the counters (this run's percentage) -----
   var strip = null;
   function paint(){
     if (!cfg.game) return;
@@ -73,16 +73,15 @@
     }
     var s = load();
     var big = document.getElementById("right"), lbl = document.getElementById("tried");
-    if (big){
-      // 25 in a row is gold, 50 in a row is cherry (the menu colors the game the same way)
-      big.textContent = s.best;
-      big.classList.toggle("qz-gold", s.best >= 25 && s.best < CAP); big.classList.toggle("qz-cherry", s.best >= CAP);
-    }
+    // 25 in a row is gold, 50 in a row is cherry (the menu colors the game the same way)
+    function medal(el, n){ el.classList.toggle("qz-gold", n >= 25 && n < CAP); el.classList.toggle("qz-cherry", n >= CAP); }
+    if (big){ big.textContent = s.streak; medal(big, s.streak); }
     if (lbl){
-      lbl.textContent = "longest streak" + (s.best >= CAP ? " 🍒" : s.best >= 25 ? " ⭐" : "");
-      var cur = document.getElementById("qzCur");
-      if (!cur){ cur = document.createElement("span"); cur.id = "qzCur"; cur.className = "qz-cur"; lbl.parentNode.insertBefore(cur, lbl.nextSibling); }
-      cur.innerHTML = "current streak: <b class=\"" + (s.streak && s.streak >= s.best ? "hot" : "") + "\">" + s.streak + "</b>";
+      lbl.textContent = "current streak";
+      var rec = document.getElementById("qzBest");
+      if (!rec){ rec = document.createElement("span"); rec.id = "qzBest"; rec.className = "qz-cur"; lbl.parentNode.insertBefore(rec, lbl.nextSibling); }
+      rec.innerHTML = "personal record: <b>" + s.best + "</b>" + (s.best >= CAP ? " 🍒" : s.best >= 25 ? " ⭐" : "");
+      medal(rec.querySelector("b"), s.best);
     }
     strip.innerHTML = "<span>This run: <b>" + pct(set.right, set.total) + "</b> right (" + set.right + " of " + set.total + ")</span>";
   }
