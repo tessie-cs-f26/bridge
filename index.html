@@ -169,6 +169,11 @@ footer a{color:inherit}
       <span><h2>Responding to 1 of a Suit</h2><p>Partner opens one of a suit. Raise, 1NT, 2/1, or a new suit?</p></span>
       <span class="arrow" aria-hidden="true">→</span>
     </a></li>
+    <li><a class="game" href="bridge-after-double.html">
+      <span class="icon" aria-hidden="true">XX</span>
+      <span><h2>Responding After a Double</h2><p>Partner opens one of a suit and they double for takeout. Redouble, raise, bid a suit, bid notrump, or pass?</p></span>
+      <span class="arrow" aria-hidden="true">→</span>
+    </a></li>
     <li><a class="game" href="bridge-preempts.html">
       <span class="icon" aria-hidden="true">3♥︎</span>
       <span><h2>Preempts</h2><p>A weak hand with a long suit: count losers, check the vulnerability and seat, and preempt (or pass).</p></span>
@@ -316,6 +321,7 @@ footer a{color:inherit}
     "bridge-two-way-nmf.html": ["two-way-nmf", "streak-all:1"],
     "bridge-transfers-18-19.html": ["transfers-18-19", "streak-all:1"],
     "bridge-support-doubles.html": ["support-doubles", "streak-all:1"],
+    "bridge-after-double.html": ["after-double", "streak-all:1"],
     "bridge-leads.html": ["opening-leads", "streak-tl:1"]
   };
   // the leader: the best score; if several tie, the one who got it most recently
@@ -335,7 +341,7 @@ footer a{color:inherit}
     "bridge-revflan.html": ["streak", "bq:reverse-flannery:random"], "bridge-lebensohl.html": ["streak", "bq:lebensohl:any"],
     "bridge-opening.html": ["streak", "bq:opening-bids:rebid"], "suit-combos.html": ["level", "suitcombos3:conquered"],
     "bridge-1nt.html": ["streak", "bq:nt-responses:all"], "bridge-responses.html": ["streak", "bq:suit-responses:all"],
-    "bridge-preempts.html": ["streak", "bq:preempts:all"], "bridge-defensive-bids.html": ["streak", "bq:defensive-bids:all"], "bridge-two-way-nmf.html": ["streak", "bq:two-way-nmf:all"], "bridge-transfers-18-19.html": ["streak", "bq:transfers-18-19:all"], "bridge-support-doubles.html": ["streak", "bq:support-doubles:all"], "bridge-top-winners.html": ["streak", "bq:top-winners:nt"], "bridge-count-suits.html": ["streak", "bq:count-suits:nt"], "bridge-count-losers.html": ["streak", "bq:count-losers:suit"], "bridge-leads.html": ["streak", "bq:opening-leads:tl"]
+    "bridge-preempts.html": ["streak", "bq:preempts:all"], "bridge-defensive-bids.html": ["streak", "bq:defensive-bids:all"], "bridge-two-way-nmf.html": ["streak", "bq:two-way-nmf:all"], "bridge-transfers-18-19.html": ["streak", "bq:transfers-18-19:all"], "bridge-support-doubles.html": ["streak", "bq:support-doubles:all"], "bridge-after-double.html": ["streak", "bq:after-double:all"], "bridge-top-winners.html": ["streak", "bq:top-winners:nt"], "bridge-count-suits.html": ["streak", "bq:count-suits:nt"], "bridge-count-losers.html": ["streak", "bq:count-losers:suit"], "bridge-leads.html": ["streak", "bq:opening-leads:tl"]
   };
   // ----- your personal best (saved on this device) to the right of each champ's score; hidden when you are the champ -----
   function pbNorm(n){ return String(n).toLowerCase().replace(/[^a-z0-9 ]/g, "").replace(/\s+/g, " ").trim(); }
