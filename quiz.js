@@ -215,13 +215,18 @@
       top();
     }
   }
+  // the page draws its start screen once before Quiz.init, when there is no game to ask about yet; and when requests
+  // overlap (a quick change of mode), only the newest one may touch the board
+  var boardReq = 0;
   function startBoard(box){
-    if (!box) return;
+    if (!box || !cfg.game) return;
+    var mine = ++boardReq;
     if (!URL()){ box.hidden = true; return; }
     call({action: "top", sheet: cfg.sheet, game: cfg.game, setting: setting()}).then(function(d){
+      if (mine !== boardReq) return;
       if (!d || !d.ok || !d.top){ box.hidden = true; return; }
       box.hidden = false; box.innerHTML = "<h3>Class longest streaks</h3>" + list(d.top, meKey());
-    }, function(){ box.hidden = true; });
+    }, function(){ if (mine === boardReq) box.hidden = true; });
   }
   function renderMine(box){
     if (!box) return;
