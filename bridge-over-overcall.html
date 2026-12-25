@@ -265,12 +265,12 @@ footer p{margin:.25rem 0}
       <li><strong>Points</strong> (for doubles and new suits) = HCP + 1 for each card past the fourth in a suit. In East’s suit, count shortness instead: 1 for a doubleton, 2 for a singleton, 3 for a void.</li>
       <li><strong>1. Support partner’s major first.</strong> With 11+ support points and 3+ cards, cue-bid East’s suit. With 6 to 10, raise to 2 with 3 cards, or jump to 3 with 4 or more. With 3 to 5 and 4 or more cards, you can pass or raise to 2. With 5 or more trumps, a singleton or void, and 5 to 9 HCP, 4 of the major counts as right too.</li>
       <li><strong>2. A 5-card major you can bid:</strong> 6+ points at the 1-level (better than a double), 10+ at the 2-level.</li>
-      <li><strong>3. Negative double</strong> (played through 4♥︎): 4 or more cards in an unbid major, with 6+ points over a 1-level overcall or 8+ over a 2-level one. A 5-card major that’s too weak to bid at the 2-level doubles too.</li>
+      <li><strong>3. Negative double</strong> (played through 4♥︎): 4 or more cards in an unbid major, with 6+ points over a 1-level overcall or 8+ over a 2-level one. It’s the only right call with a 4-card unbid major, even if another bid below fits too. A 5-card major that’s too weak to bid at the 2-level doubles too.</li>
       <li><strong>No unbid major:</strong> after 1♥︎ (1♠︎), a double shows 4 or more cards in both minors and 6+ points. After 1♠︎ (2♥︎), it’s the same with 8+.</li>
       <li><strong>4. Notrump, balanced with a stopper</strong> (A, Kx, Qxx or Jxxx in East’s suit): 1NT with 7 to 10 HCP, 2NT with 11 or 12, 3NT with 13 to 17. A 5-4-2-2 hand with a 5-card minor counts as balanced.</li>
       <li><strong>5. A 5-card minor of your own:</strong> 10+ points at the 2-level, 12+ at the 3-level.</li>
       <li><strong>6. Partner’s minor:</strong> with 5+ cards, cue-bid with 11+ support points or jump to 3 with 6 to 10. With 4 cards, 6+ support points and at most 10 HCP, raise to 2 if nothing else fits.</li>
-      <li><strong>Otherwise, pass.</strong> If more than one bid fits steps 3 to 6, each one counts as right, but if you bid notrump or partner’s minor when you could double to show a major, a popup points out the double.</li>
+      <li><strong>Otherwise, pass.</strong> If more than one bid fits steps 4 to 6, each one counts as right.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
       <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
@@ -469,7 +469,6 @@ function plusOne(text, el){
 
   // Every right call, the best one first; null when the rules don't cover the hand (some strong hands with no bid that fits).
   // op: the suit partner opened, th: East's suit, lvl: the level of East's overcall. X is a double.
-  // tips: calls that count as right but have a better one
   function overOvercall(hand, op, th, lvl){
     var L = lensOf(hand), hcp = hcpOf(hand), sup = L[op], m = SYM.charAt(op), name = SNAME[op], sh = shapeOf(L);
     var over = lvl + SYM.charAt(th), cue = (lvl + 1) + SYM.charAt(th), at = {level: lvl, strain: 3 - th};
@@ -479,10 +478,10 @@ function plusOne(text, el){
     // points: HCP + length outside East's suit + 1, 2, 3 for a doubleton, singleton, void in East's suit
     var lp = L.reduce(function(a, n, i){ return a + (i === th ? 0 : Math.max(0, n - 4)); }, 0), sh1 = Math.max(0, 3 - L[th]), pts = hcp + lp + sh1;
     var P = lp || sh1 ? pts + " points (" + hcp + " HCP" + (lp ? " + " + lp + " for length" : "") + (sh1 ? " + " + sh1 + " for shortness in " + SNAME[th] : "") + ")" : hcp + " HCP";
-    var acc = [], why = "", code = "", tips = {};
+    var acc = [], why = "", code = "";
     function best(b, c, w){ acc = [b]; code = c; why = w; }
     function also(b, w){ if (acc.indexOf(b) < 0){ acc.push(b); why += " " + w; } }
-    function done(){ return acc.length ? {acc: acc, code: code, why: why, tips: tips} : null; }
+    function done(){ return acc.length ? {acc: acc, code: code, why: why} : null; }
 
     // support for partner's major comes first
     if (op <= 1 && sup >= 3){
@@ -546,13 +545,9 @@ function plusOne(text, el){
       var weak5 = news.filter(function(s){ return s.i <= 1; })[0], xw = noM + "You have " + fourTxt + ", so make a negative double. It shows 4 or more cards in an unbid major and " + needX + "+ points.";
       if (weak5) xw += " (" + weak5.bid + " needs 10 or more points.)";
       best("X", "dbl", xw);
-      oks.forEach(function(s){ also(s.bid, sTxt(s) + s.bid + " is right too."); });
-      // hiding the major counts as right, with a popup
-      [[nt, "With a balanced hand and " + stopTxt + ", " + nt + " fits too, but showing your major first is better."],
-       [mCue ? cue : "", "With " + cnt(sup, name) + " and " + sp + " support points, a " + cue + " cue-bid fits too, but showing your major first is better."],
-       [m3 ? "3" + m : "", "With " + cnt(sup, name) + ", 3" + m + " fits too, but showing your major first is better."]].forEach(function(z){
-        if (z[0] && acc.indexOf(z[0]) < 0){ acc.push(z[0]); tips[z[0]] = {better: "X", why: xw + " " + z[1]}; }
-      });
+      // the double is the only right call, even when another bid would fit
+      var alt = oks.map(function(s){ return s.bid; }).concat(nt || [], mCue ? cue : [], m3 ? "3" + m : []);
+      if (alt.length) why += " Showing your major comes first, so don’t bid " + alt.join(" or ") + ".";
       return done();
     }
     if (nt){
@@ -637,7 +632,7 @@ function plusOne(text, el){
     var auction = "<div class=\"rb-auction\"><span>West</span><span>Partner</span><span>East</span><span>You</span><b></b><b>" + bidHTML(d.open) + "</b><b>" + bidHTML(over) + "</b><b class=\"q\">?</b></div>";
     return {q: bidHTML(d.open) + " (" + bidHTML(over) + "): " + line.join(" ") + " →",
       big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + hcpOf(d.hand) + " HCP</div></div>" + auction,
-      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + over + line.join(""), why: a.why};
+      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], key: d.open + over + line.join(""), why: a.why};
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
