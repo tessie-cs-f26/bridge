@@ -1,4 +1,5 @@
-// Sound effects for the bridge games: a short ding when you're right, a buzz when you're wrong,
+// Sound effects for the bridge games: a short ding when you're right, a buzzer when you're wrong,
+// a softer buzz for "not quite" (part credit, or a right bid when there was a better one),
 // a little tune each time your streak reaches a multiple of 5, a melody at 25, a longer one at 50,
 // and an arcade-style power-down when a streak of 10 or more ends.
 // A small speaker button (bottom right) mutes them; the choice is remembered on this device for every bridge game.
@@ -65,11 +66,24 @@
   function play(ok){
     setTimeout(function(){
       var q = window.Quiz || {}, up = q.reached ? q.reached() : 0;
-      if (!ok) return (q.lost && q.lost() >= 10) ? lost() : wrong();
-      if (up === 50) cherry(); else if (up === 25) gold(); else if (up && up % 5 === 0) tune(); else right();
+      var near = q.near && q.near();
+      if (!ok) return (q.lost && q.lost() >= 10) ? lost() : near ? almost() : wrong();
+      if (up === 50) cherry(); else if (up === 25) gold(); else if (up && up % 5 === 0) tune(); else if (near) almost(); else right();
     }, 0);
   }
-  function wrong(){ if (muted) return; tone(140, 0, 0.32, "sawtooth", 0.09); tone(146, 0, 0.32, "square", 0.05); }
+  function almost(){ if (muted) return; tone(140, 0, 0.32, "sawtooth", 0.09); tone(146, 0, 0.32, "square", 0.05); }
+  // a game-show buzzer: flat and harsh, held for about two thirds of a second
+  function wrong(){
+    if (muted) return;
+    var a = ac(); if (!a) return;
+    [[98, "sawtooth", 0.1], [104, "square", 0.06], [196, "square", 0.035]].forEach(function(v){
+      var o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
+      o.type = v[1]; o.frequency.setValueAtTime(v[0], t);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v[2], t + 0.01);
+      g.gain.setValueAtTime(v[2], t + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
+      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.7);
+    });
+  }
   // unlock audio on the first tap or key (browsers block sound until the page is touched)
   function unlock(){ if (!muted) ac(); window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); }
   window.addEventListener("pointerdown", unlock); window.addEventListener("keydown", unlock);
@@ -87,5 +101,5 @@
     document.body.appendChild(btn); paint();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", addButton); else addButton();
-  window.Sfx = { play: play, right: right, tune: tune, gold: gold, cherry: cherry, lost: lost, wrong: wrong };
+  window.Sfx = { play: play, right: right, tune: tune, gold: gold, cherry: cherry, lost: lost, wrong: wrong, almost: almost };
 })();

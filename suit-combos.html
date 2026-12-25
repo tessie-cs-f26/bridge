@@ -309,7 +309,7 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
-<script src="sfx.js"></script>
+<script src="sfx.js?v=4"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -724,13 +724,14 @@ var ComboGen = (function(){
       m.n++; misses.set(cur.id, m);
     }
     updateScore();
+    if (window.Sfx) Sfx.play(ok);
     var btns = els.choices.querySelectorAll(".choice");
     btns[cur.answer].classList.add("right");
     if (!ok) btns[i].classList.add("wrong");
     // show the explanation and wait for Next (button, Space or Enter)
     var ex = document.createElement("div");
     ex.className = "expl";
-    ex.innerHTML = "<p>" + (ok ? "<b class=\"ok\">Right.</b> " : "<b class=\"no\">Not quite.</b> The best play: <b>" + cur.ansH + "</b>. ") + cur.steps + "</p>" + pLine(cur.id) +
+    ex.innerHTML = "<p>" + (ok ? "<b class=\"ok\">Right.</b> " : "<b class=\"no\">Wrong.</b> The best play: <b>" + cur.ansH + "</b>. ") + cur.steps + "</p>" + pLine(cur.id) +
       "<button type=\"button\" class=\"primary\" id=\"nextBtn\">" + (!dur && attempted >= QN ? "See results" : "Next") + "</button>";
     els.choices.parentNode.appendChild(ex);
     waiting = {ok: ok};
@@ -744,7 +745,6 @@ var ComboGen = (function(){
     var ex = document.querySelector(".expl"); if (ex) ex.remove();
     if (!dur && attempted >= QN){ finish(); return; }
     done.push({p: cur, ok: ok});
-    if (window.Sfx) Sfx.play(ok);
     if (done.length > 3) done.shift();
     cur = newProblem();
     locked = false;

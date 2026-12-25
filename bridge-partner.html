@@ -328,8 +328,8 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
-<script src="sfx.js?v=3"></script>
-<script src="quiz.js?v=15"></script>
+<script src="sfx.js?v=4"></script>
+<script src="quiz.js?v=16"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -855,7 +855,7 @@ function plusOne(text, el){
     }
     done.push({q: cur.q, ans: cur.ans, given: given + (gain === 1 ? " (1 of 2)" : ""), ok: ok});
     if (window.Sfx) Sfx.play(ok);
-    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why, near: gain === 1});
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());

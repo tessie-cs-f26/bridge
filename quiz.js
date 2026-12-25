@@ -8,13 +8,14 @@
 //   Quiz.newSet()                    when a set starts
 //   Quiz.answered(ok, info)          after each answer; on a miss the review card opens.
 //                                    info: {q: problem HTML, given, ans (HTML, optional), why}
+//                                    with info.near on a miss (part credit), it says "Not quite" instead of "Wrong"
 //                                    with info.tip on a right answer, the card opens to show a better one (ans)
 //   Quiz.endSet(els)                 on the results screen
 //   Quiz.renderMine(box) / Quiz.startBoard(box)   on the start screen
 (function(){
   var CAP = 50;
   var cfg = {game: "", mode: function(){ return "all"; }, sheet: "bridge"};
-  var set = {right: 0, total: 0}, reached = 0, lost = 0;
+  var set = {right: 0, total: 0}, reached = 0, lost = 0, near = false;
   var URL = function(){ return (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : ""; };
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
   function text(h){ var d = document.createElement("div"); d.innerHTML = String(h || ""); return (d.textContent || "").replace(/\s+/g, " ").trim(); }
@@ -126,7 +127,7 @@
   function review(info){
     var back = document.createElement("div"); back.className = "qz-back";
     back.innerHTML = "<div class=\"qz-card" + (info.tip ? " tip" : "") + "\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Review\">" +
-      "<h3>" + (info.tip ? "Right, but there’s a better bid" : "Not quite") + "</h3><div class=\"qz-body\"><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
+      "<h3>" + (info.tip ? "Right, but there’s a better bid" : info.near ? "Not quite" : "Wrong") + "</h3><div class=\"qz-body\"><div class=\"qz-prob\">" + (info.q || "") + "</div>" +
       "<div class=\"qz-ans\"></div>" + (info.why ? "<div class=\"qz-why\">" + info.why + "</div>" : "") +
       "<div class=\"qz-flagbox\" hidden><textarea maxlength=\"500\" placeholder=\"What looks wrong? (optional) Your teacher will check it.\"></textarea>" +
       "<div class=\"row2\"><button type=\"button\" class=\"qz-next qz-send\" style=\"font-size:.9rem;padding:.45rem 1.1rem\">Send to teacher</button><span class=\"msg\"></span></div></div></div>" +
@@ -275,7 +276,7 @@
       // streaks stop at 50 (the set ends there too)
       if (ok){ set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
       else s.streak = 0;
-      reached = s.streak > before ? s.streak : 0; lost = ok ? 0 : before;
+      reached = s.streak > before ? s.streak : 0; lost = ok ? 0 : before; near = !!(info && (info.near || info.tip));
       save(s); paint();
       if (info && (!ok || info.tip)) review(info);
     },
@@ -283,6 +284,8 @@
     // for the sounds: the streak the last answer just reached (0 if it didn't go up), and the streak the last miss ended
     reached: function(){ return reached; },
     lost: function(){ return lost; },
+    // true when the last answer was close: part credit, or right with a better bid available
+    near: function(){ return near; },
     capped: function(){ return load().streak >= CAP; },
     endSet: endSet, startBoard: startBoard, renderMine: renderMine, refresh: paint
   };

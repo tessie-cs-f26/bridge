@@ -336,8 +336,8 @@ footer p{margin:.25rem 0}
 </div>
 
 <script src="scores-config.js"></script>
-<script src="sfx.js?v=3"></script>
-<script src="quiz.js?v=15"></script>
+<script src="sfx.js?v=4"></script>
+<script src="quiz.js?v=16"></script>
 <script>
 // a "+1" that floats up beside the score when an answer is right
 function plusOne(text, el){
@@ -1044,8 +1044,8 @@ function plusOne(text, el){
     }
     done.push({q: cur.q, ans: ansPair, given: given, ok: ok, half: pair && gain === 0.5, fx: pair ? (cur.rebidAcc.indexOf(typed) >= 0 ? "good" : "bad") : ""});
     roundLog.push(done[done.length - 1]);
-    if (window.Sfx) Sfx.play((done[done.length - 1].fx || (ok ? "good" : "bad")) === "good");
-    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
+    if (window.Sfx) Sfx.play(ok);
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why, near: pair && gain === 0.5});
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());
     typed = "";
