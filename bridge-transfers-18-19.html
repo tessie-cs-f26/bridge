@@ -265,10 +265,12 @@ footer p{margin:.25rem 0}
       <li><strong>The transfers:</strong> 3♣︎ shows diamonds, 3♦︎ shows hearts, 3♥︎ shows spades, and 3♠︎ shows clubs. Except for 3♠︎, you bid the suit just below the one you mean.</li>
       <li><strong>4-4 in the majors:</strong> transfer to the one you haven’t bid.</li>
       <li><strong>5 or more cards in your own major:</strong> transfer to it.</li>
+      <li><strong>Texas transfers, with 6 or more cards in your major:</strong> 4♦︎ shows hearts and 4♥︎ shows spades. At the table you’d use judgment to choose between Texas and a 3-level transfer. Here both count as right.</li>
       <li><strong>5 or more cards in a minor and an unbalanced hand:</strong> transfer to it, even if the minor is longer than your major. Partner already knows about 4 cards in your major. A 5-4-2-2 hand counts as balanced.</li>
       <li><strong>5 spades with 4 or 5 hearts:</strong> always 3♦︎, to show the hearts.</li>
       <li><strong>5 hearts with 4 spades:</strong> 3♦︎, then bid 3♠︎ next.</li>
       <li><strong>6-4 in the majors:</strong> transfer to the 4-card major, then rebid your 6-card one. Transferring to the 6-card major counts as right too.</li>
+      <li><strong>7-4 in the majors:</strong> treat it as one-suited and transfer to the 7-card major, which should usually be trump. Transferring to the 4-card one counts as right too.</li>
       <li><strong>5 of your major and 5 diamonds:</strong> 3♣︎, the transfer to diamonds, then rebid your major.</li>
       <li><strong>5 of your major and 5 clubs:</strong> transfer to your major, then bid clubs. 3♠︎, the transfer to clubs, counts as right too.</li>
       <li><strong>No interest in a suit contract:</strong> 3NT with 7 to 13 (at IMPs, 6 is enough), 4NT with 14 (invites 6NT), 6NT with 15 to 17, 5NT with 18 (invites 7NT), 7NT with 19 or more. With less, pass.</li>
@@ -764,6 +766,7 @@ function plusOne(text, el){
   var SCORING = ["IMPs", "Matchpoints"];
   var scoring = "imps";                                            // "imps" (the default) or "both"; the choice is remembered
   try { if (localStorage.getItem("bridge:scoring") === "both") scoring = "both"; } catch(e){}
+  var TEXAS = ["4♥", "4♦"];                 // Texas transfers: the bid that shows 6+ spades, 6+ hearts
   var XFER = ["3♥", "3♦", "3♣", "3♠"];     // the bid that shows spades, hearts, diamonds, clubs
   function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += HCP[RANKS[q]] || 0; }); }); return n; }
   function lensOf(hand){ return hand.map(function(x){ return x.length; }); }
@@ -771,6 +774,18 @@ function plusOne(text, el){
   function isBal(sh){ return sh === "4333" || sh === "4432" || sh === "5332"; }
   // every right call, the best one first; null when the rules don't cover the hand
   function xferFor(hand, open, my, imps){
+    var a = xferCore(hand, open, my, imps), n = hand[my].length, tx = TEXAS[my];
+    // Texas: with 6 or more cards in your own major, transferring at the 4-level counts wherever the 3-level transfer to it does
+    if (!a || n < 6 || a.acc.indexOf(XFER[my]) < 0) return a;
+    a.acc = a.acc.concat(tx);
+    if (a.code === "own") a.why += " With " + n + " " + SNAME[my] + ", " + tx + " (a Texas transfer) is right too.";
+    else {                                                          // two suits to show: right, but a popup points out the better bid
+      a.tips = a.tips || {};
+      a.tips[tx] = {better: a.acc[0], why: a.why + " " + tx + " (a Texas transfer) gets you to game in " + SNAME[my] + " but hides your second suit."};
+    }
+    return a;
+  }
+  function xferCore(hand, open, my, imps){
     var lens = lensOf(hand), hcp = hcpOf(hand), lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var sh = shapeOf(lens), oSuit = SYM.indexOf(open.charAt(1)), other = 1 - my, n = lens[my], name = SNAME[my];
     if (pts < 4 || (oSuit === 1 && lens[1] >= 3)) return null;      // a heart fit is a different problem
@@ -783,7 +798,12 @@ function plusOne(text, el){
     var game = imps ? 6 : 7;                                        // the fewest points that go on to 3NT
     if (unbid && n >= 5){
       var o = lens[other], own = SNAME[my], oth = SNAME[other];
-      // 6-4 (or longer): the other major first, then rebid your own; your own major counts as right with a popup
+      // 7-4: treat it as one-suited; the 7-card suit should usually be trump
+      if (n >= 7 && o === 4){
+        var w7 = "With " + n + " " + own + ", treat the hand as one-suited and ignore the 4 " + oth + ": your " + own + " should usually be trump. Bid " + show(my) + ".";
+        return {acc: [XFER[my], XFER[other]], code: "own", why: head + w7, tips: tip(XFER[other], XFER[my], w7)};
+      }
+      // 6-4 (or 6-5): the other major first, then rebid your own; your own major counts as right with a popup
       if (n >= 6 && !(my === 0 && o >= 5)){
         var w6 = "With " + n + " " + own + " and " + o + " " + oth + ", bid " + show(other) + ", and plan to bid your " + own + " next. That tells partner about both suits.";
         return {acc: [XFER[other], XFER[my]], code: "majors", why: head + w6, tips: tip(XFER[my], XFER[other], w6)};
