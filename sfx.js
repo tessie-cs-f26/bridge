@@ -96,7 +96,7 @@
   function addButton(){
     btn = document.createElement("button");
     btn.type = "button"; btn.className = "sfx-toggle"; btn.title = "Sound on or off";
-    btn.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:50;width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line,#ccc);background:var(--field,#fff);font-size:20px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)";
+    btn.style.cssText = "position:absolute;right:12px;top:4px;z-index:50;width:40px;height:40px;border-radius:50%;border:1.5px solid var(--line,#ccc);background:var(--field,#fff);font-size:18px;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.15)";
     btn.addEventListener("click", function(e){
       muted = !muted; try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch(err){}
       paint(); if (!muted) right(); btn.blur();
