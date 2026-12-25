@@ -72,17 +72,20 @@
     }, 0);
   }
   function almost(){ if (muted) return; tone(140, 0, 0.32, "sawtooth", 0.09); tone(146, 0, 0.32, "square", 0.05); }
-  // a game-show buzzer: flat and harsh, held for about two thirds of a second
+  // a rounded game-show "ehhh": two low notes slightly out of tune, with the sharp top filtered off
   function wrong(){
     if (muted) return;
     var a = ac(); if (!a) return;
-    [[98, "sawtooth", 0.1], [104, "square", 0.06], [196, "square", 0.035]].forEach(function(v){
-      var o = a.createOscillator(), g = a.createGain(), t = a.currentTime;
-      o.type = v[1]; o.frequency.setValueAtTime(v[0], t);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v[2], t + 0.01);
-      g.gain.setValueAtTime(v[2], t + 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.68);
-      o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.7);
+    var t = a.currentTime, f = a.createBiquadFilter(), f2 = a.createBiquadFilter(), g = a.createGain();
+    [f, f2].forEach(function(x){ x.type = "lowpass"; x.frequency.setValueAtTime(600, t); x.Q.setValueAtTime(0.7, t); });
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.13, t + 0.03);
+    g.gain.setValueAtTime(0.13, t + 0.42); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.58);
+    [[116, 0.6], [123, 0.6], [174, 0.25]].forEach(function(v){
+      var o = a.createOscillator(), m = a.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(v[0], t); o.frequency.linearRampToValueAtTime(v[0] * 0.96, t + 0.58);
+      m.gain.setValueAtTime(v[1], t); o.connect(m); m.connect(f); o.start(t); o.stop(t + 0.6);
     });
+    f.connect(f2); f2.connect(g); g.connect(a.destination);
   }
   // unlock audio on the first tap or key (browsers block sound until the page is touched)
   function unlock(){ if (!muted) ac(); window.removeEventListener("pointerdown", unlock); window.removeEventListener("keydown", unlock); }
