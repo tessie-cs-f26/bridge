@@ -9,6 +9,7 @@
 //   Quiz.answered(ok, info)          after each answer; on a miss the review card opens.
 //                                    info: {q: problem HTML, given, ans (HTML, optional), why}
 //                                    with info.near on a miss (part credit), it says "Not quite" instead of "Wrong"
+//                                    info.worth: how much a right answer adds to the streak (default 1); info.got: parts right on a miss
 //                                    with info.tip on a right answer, the card opens to show a better one (ans)
 //   Quiz.endSet(els)                 on the results screen
 //   Quiz.renderMine(box) / Quiz.startBoard(box)   on the start screen
@@ -272,11 +273,15 @@
     newSet: function(){ set = {right: 0, total: 0}; paint(); },
     answered: function(ok, info){
       var s = load(), before = s.streak;
-      set.total++;
+      // most questions are worth 1; a two-part question (info.worth 2) adds 2, and info.got says how many parts were right
+      var worth = info && info.worth || 1;
+      set.total += worth; set.right += ok ? worth : info && info.got || 0;
       // streaks stop at 50 (the set ends there too)
-      if (ok){ set.right++; s.streak = Math.min(CAP, s.streak + 1); if (s.streak > s.best) s.best = s.streak; }
+      if (ok){ s.streak = Math.min(CAP, s.streak + worth); if (s.streak > s.best) s.best = s.streak; }
       else s.streak = 0;
-      reached = s.streak > before ? s.streak : 0; lost = ok ? 0 : before; near = !!(info && (info.near || info.tip));
+      // the streak just reached, for the sounds; a jump of 2 that passes a multiple of 5 (24 to 26) counts as reaching it
+      var five = 5 * Math.floor(s.streak / 5);
+      reached = s.streak <= before ? 0 : five > before ? five : s.streak; lost = ok ? 0 : before; near = !!(info && (info.near || info.tip));
       save(s); paint();
       if (info && (!ok || info.tip)) review(info);
     },
