@@ -235,9 +235,8 @@ function plusOne(text, el){
     if (typed && bonus){ score -= bonus; $("score").textContent = score; }   // a mixed round goes on the regular board, without the voice points
     state = "over"; $("voiceBtn").disabled = false; if (mic || bonus) vmsg(typed ? "This round had clicked or typed answers, so it counts on the regular board" + (bonus ? ", without the " + bonus + " voice points" : "") + "." : ""); $("playView").hidden = true; $("overView").hidden = false;
     $("fScore").textContent = score;
-    $("fNote").textContent = "points out of 100" + (score >= 100 ? " 🍒" : score >= 75 ? " ⭐" : score >= 50 ? " 🎁" : "");
     var best = myList()[0], rank = addMine(score);
-    $("fNote").textContent = "points out of 100" + (best == null || score > best.s ? " · new personal best!" : "");
+    $("fNote").textContent = "points out of 100" + (score >= 100 ? " 🍒" : score >= 75 ? " ⭐" : score >= 50 ? " 🎁" : "") + (best == null || score > best.s ? " · new personal best!" : "");
     renderMine($("myOver"), rank);
     classBoard();
   }
