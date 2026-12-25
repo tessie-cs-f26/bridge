@@ -107,7 +107,7 @@ footer{margin-top:1.8rem; padding-top:.8rem; border-top:1px solid var(--line); c
     <ul>
       <li>A bridge hand has 13 cards. Three of its suit lengths appear, one after another, and you supply the fourth (0 to 7).</li>
       <li>Click a number or type it. The numbers appear 0.3 seconds apart, and the ? appears 0.3 seconds after the third. A right answer within 0.2 seconds of the ? scores 10 points; each extra 0.2 seconds costs 1 point, down to 1. A wrong answer scores 0. The next problem comes 2 seconds after you answer. (These timings match BBO’s Counting Game.)</li>
-      <li><strong>Answer by voice:</strong> turn it on and say the number, zero to seven. Each right answer gets 2 extra points, up to 10, because speaking takes longer than clicking. The clock stops when you start speaking, not when the computer has worked out the word. If it says it didn’t catch you, say it again. It works best somewhere quiet. Your voice never leaves this device and isn’t saved. Rounds answered only by voice have their own class board.</li>
+      <li><strong>Answer by voice:</strong> turn it on and say the number, zero to seven. Speaking takes longer than clicking, so you get extra time: a right answer within 0.6 seconds scores 10 points, which is 2 more than a click that fast. The extra shrinks as you take longer and is gone at 2 seconds, where the score is 1. The clock stops when you start speaking, not when the computer has worked out the word. If it says it didn’t catch you, say it again. It works best somewhere quiet. Your voice never leaves this device and isn’t saved. Rounds answered only by voice have their own class board.</li>
       <li>10 problems per round, so the best possible score is 100. A score of 50 turns the game silver on the menu, 75 turns it gold, and 100 turns it cherry.</li>
     </ul>
   </details>
@@ -189,6 +189,9 @@ function plusOne(text, el){
     return {nums: a, ans: 13 - s};
   }
   // timed from the ?: 10 points within 0.2 s, then 1 point less per 0.2 s, never below 1 (as in BBO's game)
+  // Speaking takes longer than clicking, so a spoken answer gets a time buffer: 0.4 seconds (worth 2 points) for answers
+  // within 0.6 seconds, shrinking steadily to nothing at 2 seconds
+  function voiceMs(ms){ return Math.max(0, ms - 400 * Math.min(1, Math.max(0, (2000 - ms) / 1400))); }
   function points(ms){ return ms <= 200 ? 10 : Math.max(1, 10 - Math.ceil((ms - 200) / 200)); }
 
   function buildPad(){
@@ -221,14 +224,14 @@ function plusOne(text, el){
     if (state !== "playing" || !shownAt) return;
     if (at == null) typed = true;
     var ms = Math.max(0, (at == null ? performance.now() : at) - shownAt); shownAt = 0; setPad(false);
-    var ok = v === cur.ans, pts = ok ? Math.min(10, points(ms) + (at == null ? 0 : 2)) : 0;   // 2 extra points for speaking, which takes longer than a click
-    if (ok) bonus += pts - points(ms);
+    var ok = v === cur.ans, pts = ok ? points(at == null ? ms : voiceMs(ms)) : 0, extra = ok ? pts - points(ms) : 0;
+    bonus += extra;
     if (window.Sfx) Sfx.play(ok);
     score += pts; if (ok){ right++; plusOne("+" + pts, $("score")); }
     $("score").textContent = score;
     var b3 = $("b3"); b3.textContent = v; b3.className = "box " + (ok ? "ok" : "bad");
     $("fb").className = "feedback " + (ok ? "ok" : "bad");
-    $("fb").textContent = ok ? "+" + pts + " (" + (ms / 1000).toFixed(2) + " s" + (at == null ? "" : ", voice +2") + ")" : "Incorrect - " + cur.ans + " is correct";
+    $("fb").textContent = ok ? "+" + pts + " (" + (ms / 1000).toFixed(2) + " s" + (extra ? ", voice +" + extra : "") + ")" : "Incorrect - " + cur.ans + " is correct";
     timers.push(setTimeout(function(){ if (n >= N) finish(); else next(); }, PAUSE));
   }
   function finish(){
