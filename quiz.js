@@ -105,6 +105,8 @@
       var calls = Array.from(a.querySelectorAll("b")).map(function(b, i){ var c = clean(b.textContent); return c ? (heads[i % heads.length] || "") + " " + c : ""; }).filter(Boolean).join(", ");
       a.remove(); return calls;
     });
+    // "Opening 1♦ is right. Step 2: your rebid" is about the answers, not the auction
+    d.querySelectorAll(".rb-step").forEach(function(x){ x.remove(); });
     // keep separate lines and table cells from running together
     d.querySelectorAll("div, p, li, tr, table").forEach(function(x){ x.insertAdjacentText("beforebegin", " · "); x.insertAdjacentText("afterend", " · "); });
     d.querySelectorAll("td, th, span").forEach(function(x){ x.insertAdjacentText("afterend", " "); });
@@ -137,7 +139,8 @@
       else if (info.ans != null) ansBox.innerHTML = "Your answer: <s>" + info.given + "</s> · <span class=\"ok\">Right answer: " + info.ans + "</span>";
       else {
         // row games: copy the "your answer → right answer" line the game just drew
-        var a = document.querySelector(".row.done.fresh .a");
+        // (on the miss that ends a round the board is redrawn first and nothing is marked fresh, so take the last finished row)
+        var a = document.querySelector(".row.done.fresh .a") || Array.from(document.querySelectorAll(".row.done:not([aria-hidden]) .a")).pop();
         if (!a){ ansBox.innerHTML = ""; return; }
         var g = a.querySelector("s"), fx = a.querySelector(".fix");
         ansBox.innerHTML = g && fx ? "Your answer: <s>" + g.innerHTML + "</s> · <span class=\"ok\">Right answer: " + fx.innerHTML + "</span>" : "Your answer: " + a.innerHTML;
