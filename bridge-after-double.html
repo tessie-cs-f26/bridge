@@ -272,6 +272,7 @@ footer p{margin:.25rem 0}
       <li><strong>1NT shows a good 6 to 9,</strong> so with exactly 6 points, passing counts as right too. A 5-4-2-2 hand with a 5-card minor counts as balanced.</li>
       <li><strong>Otherwise, pass.</strong> If more than one bid fits, any of them is right.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx.</li>
+      <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
       <li>Click a level and a strain, or Rdbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; R or X to redouble; P to pass.</li>
@@ -477,8 +478,8 @@ function plusOne(text, el){
   function cnt(n, one){ return n + " " + (n === 1 ? one.replace(/s$/, "") : one); }
 
   // Every right call, the best one first. op: the suit partner opened. XX is a redouble
-  function afterDouble(hand, op){
-    var L = lensOf(hand), hcp = hcpOf(hand), lp = L.reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0), pts = hcp + lp;
+  function afterDouble(hand, op, extra){
+    var L = lensOf(hand), hcp = hcpOf(hand) + (extra || 0), soft = false, lp = L.reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0), pts = hcp + lp;
     var sup = L[op], m = SYM.charAt(op), name = SNAME[op], sh = shapeOf(L), ace = hand.some(function(h){ return h[0] === 0; });
     var bal = isBal(sh) || (sh === "5422" && (L[2] === 5 || L[3] === 5)), mid = hcp <= 9 && pts >= 6;
     var P = lp ? pts + " points (" + hcp + " HCP + " + lp + " for length)" : hcp + " HCP";
@@ -492,7 +493,7 @@ function plusOne(text, el){
         if (L[maj] >= 6) best(M, "major", "You have " + hcp + " HCP and a 6-card or longer major, so bid it: " + M + ".");
         else if (sup <= 4) best("XX", "rdbl", "You have " + hcp + " HCP, no 6-card major, and " + cnt(sup, name) + " (4 or fewer), so redouble. It shows 10+ HCP.");
         else best("2NT", "raise10", "You have " + hcp + " HCP and " + cnt(sup, name) + ". With 5 or more, support partner instead of redoubling. 3" + m + " would show only 6 to 9 HCP, so bid 2NT, the strong raise.");
-        return {acc: acc, code: code, why: why};
+        return {acc: acc, code: code, why: why, soft: soft};
       }
       if (L[maj] >= 4){
         var pick = "You have " + P + " and " + mt + ". ", same = L[0] === L[1] ? (L[0] >= 5 ? "With two majors of the same length, 5 or longer, bid 1♠." : "With 4-4 in the majors, bid 1♥.") : "Bid your " + (L[0] >= 4 && L[1] >= 4 ? "longer " : "") + "major, just as if East had passed: " + M + ".";
@@ -500,10 +501,10 @@ function plusOne(text, el){
           best(M, "major", pick + same);
           if (sup >= 5 && hcp >= 6) also("3" + m, "With " + cnt(sup, name) + " and 6 to 9 HCP, 3" + m + " fits too.");
         }
-        else if (ace) { best(M, "major", pick + "An ace is enough to respond, just as if East had passed: " + M + "."); also("Pass", "That’s light, so passing is right too."); }
-        else if (pts === 5){ best("Pass", "pass", pick + "That’s a little short of the 6 you need, so pass."); also(M, "It’s close, so " + M + " is right too."); }
+        else if (ace) { best(M, "major", pick + "An ace is enough to respond, just as if East had passed: " + M + "."); also("Pass", "That’s light, so passing is right too."); soft = true; }
+        else if (pts === 5){ best("Pass", "pass", pick + "That’s a little short of the 6 you need, so pass."); also(M, "It’s close, so " + M + " is right too."); soft = true; }
         else best("Pass", "pass", pick + "You need about 6 to bid it, so pass.");
-        return {acc: acc, code: code, why: why};
+        return {acc: acc, code: code, why: why, soft: soft};
       }
       var no4 = "You have " + P + " and no 4-card major. ", stops = [0, 1].filter(function(i){ return stopper(hand[i]); });
       var st = stops.map(function(i){ return SNAME[i]; }).join(" and "), nt = mid && bal && stops.length > 0;
@@ -513,7 +514,7 @@ function plusOne(text, el){
         best("3" + m, "raise3", no4 + "With " + cnt(sup, name) + " and 6 to 9 HCP, jump to 3" + m + ".");
         if (nt) also("1NT", "You’re also " + ntW + ", so 1NT is right too.");
       } else if (sup >= 5 && hcp === 5){
-        best("Pass", "pass", no4 + "You have " + cnt(sup, name) + ", but 3" + m + " shows 6 to 9 HCP, so pass."); also("3" + m, "It’s close, so 3" + m + " is right too.");
+        best("Pass", "pass", no4 + "You have " + cnt(sup, name) + ", but 3" + m + " shows 6 to 9 HCP, so pass."); also("3" + m, "It’s close, so 3" + m + " is right too."); soft = true;
       } else if (mid){
         var two = sup === 4 && (!bal || !stops.length);
         var tw = two ? "4 " + name + " and " + (!bal ? "an unbalanced hand" : "no stopper in either major") : "";
@@ -527,14 +528,14 @@ function plusOne(text, el){
         } else if (nt){
           best("1NT", "nt", no4 + "You’re " + ntW + ", so bid 1NT.");
           if (L[o] === 5) also(oS, "With 5 " + SNAME[o] + ", " + oS + " fits too.");
-          else if (pts === 6){ acc.push("Pass"); why += six; }
+          else if (pts === 6){ acc.push("Pass"); why += six; soft = true; }
         } else {
           best("Pass", "pass", no4 + (bal ? "You’re balanced, but with neither major stopped, 1NT is out" : "Your hand is unbalanced, so 1NT is out") + ", and you don’t have 4-card support" + (o === 3 ? " or 5 clubs" : "") + ". So pass.");
           if (o === 2 && L[2] === 4) also("1♦", "With 4 diamonds, 1♦ is right too.");
         }
       } else best("Pass", "pass", no4 + "That’s too weak for any bid, so pass.");
       if (sup >= 5 && mid && L[o] >= 5) also(oS, "With " + L[o] + " " + SNAME[o] + ", " + oS + " fits too.");
-      return {acc: acc, code: code, why: why};
+      return {acc: acc, code: code, why: why, soft: soft};
     }
     // 1 of a major
     if (sup >= 3){
@@ -554,11 +555,11 @@ function plusOne(text, el){
         best("2" + m, "raise2", head + "With 3-card support and 6 to 10, raise to 2" + m + ".");
         if (op === 1 && L[0] >= 5 && pts >= 6) also("1♠", "With " + L[0] + " spades, 1♠ is right too.");
       } else best("Pass", "pass", head + "A raise needs at least 6, so pass.");
-      return {acc: acc, code: code, why: why};
+      return {acc: acc, code: code, why: why, soft: soft};
     }
     var few = "You have " + (sup ? "only " + cnt(sup, name) : "no " + name) + " and " + P + ". ";
-    if (hcp >= 10){ best("XX", "rdbl", few + "With 10+ HCP and fewer than 4 " + name + ", redouble."); return {acc: acc, code: code, why: why}; }
-    if (!mid){ best("Pass", "pass", few + "That’s too weak for any bid, so pass."); return {acc: acc, code: code, why: why}; }
+    if (hcp >= 10){ best("XX", "rdbl", few + "With 10+ HCP and fewer than 4 " + name + ", redouble."); return {acc: acc, code: code, why: why, soft: soft}; }
+    if (!mid){ best("Pass", "pass", few + "That’s too weak for any bid, so pass."); return {acc: acc, code: code, why: why, soft: soft}; }
     var suits = [0, 1, 2, 3].filter(function(i){ return i > op && L[i] >= 5; }).sort(function(x, y){ return L[y] - L[x] || x - y; });
     function alsoSuits(){ suits.forEach(function(i){ also("2" + SYM.charAt(i), "With " + L[i] + " " + SNAME[i] + ", 2" + SYM.charAt(i) + " fits too."); }); }
     if (op === 1 && L[0] >= 4){
@@ -569,9 +570,26 @@ function plusOne(text, el){
       if (bal) also("1NT", "You’re balanced, so 1NT is right too.");
     } else if (bal){
       best("1NT", "nt", few + "You’re balanced, so bid 1NT.");
-      if (suits.length) alsoSuits(); else if (pts === 6){ acc.push("Pass"); why += six; }
+      if (suits.length) alsoSuits(); else if (pts === 6){ acc.push("Pass"); why += six; soft = true; }
     } else best("Pass", "pass", few + "You’re unbalanced with no 5-card suit to bid, so pass.");
-    return {acc: acc, code: code, why: why};
+    return {acc: acc, code: code, why: why, soft: soft};
+  }
+
+  // One point off: a call that would be right with one point more or one point fewer counts too, and a popup shows the better call.
+  // calc(d) gives the answer with d points added; keep(call, answer) can rule a call out
+  function withNear(calc, keep){
+    var a = calc(0); if (!a) return a;
+    a.near = []; a.tips = a.tips || {};
+    var say = function(b){ return b === "X" ? "Dbl" : b === "XX" ? "Rdbl" : b === "Pass" ? "pass" : b; }, main = a.acc[0];
+    [1, -1].forEach(function(d){
+      var b = calc(d); if (!b) return;
+      (b.soft ? b.acc.slice(0, 1) : b.acc).forEach(function(c){       // soft: its second choice is itself a close call, so don't stretch it further
+        if (a.acc.indexOf(c) >= 0 || (keep && !keep(c, a))) return;
+        a.acc.push(c); a.near.push(c);
+        a.tips[c] = {better: main, why: "You’re only one point " + (d > 0 ? "short of" : "too strong for") + " " + (c === "Pass" ? "a pass" : say(c)) + ", so it counts, but " + say(main) + " is better. " + a.why};
+      });
+    });
+    return a;
   }
 
   // Does this hand make a takeout double of 1 of suit op? (the rules in Acting Over 1 of a Suit)
@@ -606,7 +624,7 @@ function plusOne(text, el){
       var east = take(13);
       if (!eastDoubles(east, op)) continue;
       var hand = take(26);
-      return {hand: hand, north: north, east: east, open: open, op: op, vi: vi, a: afterDouble(hand, op)};
+      return {hand: hand, north: north, east: east, open: open, op: op, vi: vi, a: withNear(function(x){ return afterDouble(hand, op, x); })};
     }
   }
   function makeProblem(){
@@ -619,7 +637,7 @@ function plusOne(text, el){
     var auction = "<div class=\"rb-auction\"><span>West</span><span>Partner</span><span>East</span><span>You</span><b></b><b>" + bidHTML(d.open) + "</b><b>Dbl</b><b class=\"q\">?</b></div>";
     return {q: bidHTML(d.open) + " (Dbl): " + line.join(" ") + " →",
       big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + hcpOf(d.hand) + " HCP</div></div>" + auction,
-      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], key: d.open + line.join(""), why: a.why};
+      ans: a.acc[0], acc: a.acc, ansAll: a.acc.filter(function(b){ return a.near.indexOf(b) < 0; }).map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + line.join(""), why: a.why};
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
