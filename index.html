@@ -61,7 +61,9 @@ h1 span{color:var(--gold)}
   box-shadow:0 3px 0 var(--line);
 }
 .game.dev{opacity:.5; filter:grayscale(1)}
-/* what you have done on this device: 25 in a row turns a game gold and 50 (the cap) turns it cherry; in Suit Combinations, beating level 4 and level 7 */
+/* what you have done on this device: 10 in a row turns a game silver, 25 gold, and 50 (the cap) turns it cherry; in Suit Combinations, beating level 4 and level 7 */
+.game.silver{background:linear-gradient(135deg, color-mix(in srgb, #8d97a8 48%, var(--field)), color-mix(in srgb, #8d97a8 20%, var(--field))); border-color:#8d97a8; box-shadow:0 3px 0 #8d97a8}
+.game.silver p, .game.silver .champ, .game.silver .champ b{color:inherit}
 .game.gold{background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 32%, var(--field)), color-mix(in srgb, var(--gold) 12%, var(--field))); border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
 .game.gold .champ b{color:inherit}
 .game.cherry, .game.cherry:hover{background:linear-gradient(135deg, #d81e4a, #a50d34); border-color:#7d0826; box-shadow:0 3px 0 #7d0826; color:#fff}
@@ -376,19 +378,19 @@ footer a{color:inherit}
     textBox.appendChild(p);
     var spec = LOCAL[a.getAttribute("href")];
     // gold and cherry: 25 and 50 in a row in the streak games, level 4 and level 7 beaten in Suit Combinations
-    var tier = 0, tierTxt = "";
+    var tier = 0, tierTxt = "";                                    // 1 silver (10 in a row, streak games only), 2 gold, 3 cherry
     if (spec && spec[0] === "streak"){
       var mine = null; try { mine = JSON.parse(localStorage.getItem(spec[1]) || "null"); } catch(e){}
       var best = mine && mine.best || 0;
-      tier = best >= 50 ? 2 : best >= 25 ? 1 : 0; tierTxt = tier === 2 ? "50 in a row" : "25 in a row";
+      tier = best >= 50 ? 3 : best >= 25 ? 2 : best >= 10 ? 1 : 0; tierTxt = ["", "10", "25", "50"][tier] + " in a row";
     } else if (spec && spec[0] === "level"){
       var beat = 0; try { beat = parseInt(localStorage.getItem(spec[1]), 10) || 0; } catch(e){}
-      tier = beat >= 7 ? 2 : beat >= 4 ? 1 : 0; tierTxt = tier === 2 ? "all 7 levels beaten" : "level 4 beaten";
+      tier = beat >= 7 ? 3 : beat >= 4 ? 2 : 0; tierTxt = tier === 3 ? "all 7 levels beaten" : "level 4 beaten";
     }
     if (tier){
-      a.classList.add(tier === 2 ? "cherry" : "gold");
+      a.classList.add(["", "silver", "gold", "cherry"][tier]);
       var md = document.createElement("span"); md.className = "medal"; md.setAttribute("role", "img");
-      md.textContent = tier === 2 ? "🍒" : "⭐"; md.setAttribute("aria-label", (tier === 2 ? "Cherry: " : "Gold: ") + tierTxt);
+      md.textContent = ["", "🎁", "⭐", "🍒"][tier]; md.setAttribute("aria-label", ["", "Silver: ", "Gold: ", "Cherry: "][tier] + tierTxt);
       a.querySelector("h2").appendChild(md);
     }
     getTop(g[0], g[1]).then(function(d){

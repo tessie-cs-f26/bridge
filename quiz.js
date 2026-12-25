@@ -37,7 +37,7 @@
   css.textContent =
     ".qz-strip{display:flex; flex-wrap:wrap; justify-content:center; gap:.35rem 1.1rem; margin:.7rem 0 0; font-size:.9rem; color:var(--muted)}" +
     ".qz-strip b{color:var(--ink); font-weight:700}" +
-    ".qz-gold, .qz-cur .qz-gold{color:#b27a00} .qz-cherry, .qz-cur .qz-cherry{color:#c8143f} @media (prefers-color-scheme:dark){ .qz-gold, .qz-cur .qz-gold{color:#f2c230} .qz-cherry, .qz-cur .qz-cherry{color:#ff5c82} }" +
+    ".qz-silver, .qz-cur .qz-silver{color:#66758c} .qz-gold, .qz-cur .qz-gold{color:#b27a00} .qz-cherry, .qz-cur .qz-cherry{color:#c8143f} @media (prefers-color-scheme:dark){ .qz-silver, .qz-cur .qz-silver{color:#c3cede} .qz-gold, .qz-cur .qz-gold{color:#f2c230} .qz-cherry, .qz-cur .qz-cherry{color:#ff5c82} }" +
     ".qz-cur{font-size:.85rem; color:var(--muted); margin-top:.15rem} .qz-cur b{color:var(--ink); font-weight:700}" +
     ".qz-back{position:fixed; inset:0; z-index:60; background:rgba(10,15,40,.55); display:flex; align-items:center; justify-content:center; padding:12px 12px calc(20px + env(safe-area-inset-bottom, 0px))}" +
     ".qz-card{background:var(--paper,#fff); color:var(--ink,#111); border-radius:16px; max-width:40rem; width:100%; max-height:100%; display:flex; flex-direction:column; overflow:hidden; box-sizing:border-box; padding:1rem 1.1rem 1.1rem; box-shadow:0 10px 40px rgba(0,0,0,.35); border-top:6px solid var(--bad,#c33)}" +
@@ -76,14 +76,14 @@
     }
     var s = load();
     var big = document.getElementById("right"), lbl = document.getElementById("tried");
-    // 25 in a row is gold, 50 in a row is cherry (the menu colors the game the same way)
-    function medal(el, n){ el.classList.toggle("qz-gold", n >= 25 && n < CAP); el.classList.toggle("qz-cherry", n >= CAP); }
+    // 10 in a row is silver, 25 is gold, 50 is cherry (the menu colors the game the same way)
+    function medal(el, n){ el.classList.toggle("qz-silver", n >= 10 && n < 25); el.classList.toggle("qz-gold", n >= 25 && n < CAP); el.classList.toggle("qz-cherry", n >= CAP); }
     if (big){ big.textContent = s.streak; medal(big, s.streak); }
     if (lbl){
       lbl.textContent = "current streak";
       var rec = document.getElementById("qzBest");
       if (!rec){ rec = document.createElement("span"); rec.id = "qzBest"; rec.className = "qz-cur"; lbl.parentNode.insertBefore(rec, lbl.nextSibling); }
-      rec.innerHTML = "personal record: <b>" + s.best + "</b>" + (s.best >= CAP ? " 🍒" : s.best >= 25 ? " ⭐" : "");
+      rec.innerHTML = "personal record: <b>" + s.best + "</b>" + (s.best >= CAP ? " 🍒" : s.best >= 25 ? " ⭐" : s.best >= 10 ? " 🎁" : "");
       medal(rec.querySelector("b"), s.best);
     }
     strip.innerHTML = "<span>This run: <b>" + pct(set.right, set.total) + "</b> right (" + set.right + " of " + set.total + ")</span>";
