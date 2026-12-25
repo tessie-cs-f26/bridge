@@ -265,7 +265,7 @@ footer p{margin:.25rem 0}
       <li><strong>4 or more cards in partner’s major:</strong> raise. Count support points: HCP + 1 for a doubleton, 3 for a singleton, 5 for a void. With 15 or fewer bid 2, with 16 to 18 jump to 3, and with 19 or more bid 4. With 19 or more, a splinter (a jump in your singleton or void) counts as right too.</li>
       <li><strong>2 or fewer: no double and no raise.</strong> Pick the first of these that fits, or pass. Passing denies 3-card support, and it’s the usual call with a minimum.</li>
       <li><strong>Points</strong> (for the rest of these rules) = HCP + 1 for each card past the fourth in a suit.</li>
-      <li><strong>Notrump, with a stopper in East’s suit</strong> (A, Kx, Qxx or Jxxx): 1NT over 1♠︎ with 12 to 14 (15 if you’re unbalanced). 2NT with 18 or 19.</li>
+      <li><strong>Notrump, with a stopper in East’s suit</strong> (A, Kx, Qxx or Jxxx): 2NT with 18 or 19. Over 1♠︎, 1NT with 12 to 14 (15 if you’re unbalanced) and a double stopper (AK, AQ, KQ, KJx or AJx). With a single stopper, pass is usually better, but 1NT counts as right too.</li>
       <li><strong>6 or more cards in your minor:</strong> rebid it at the 2-level, or jump to 3 with 5 losers or fewer (with 5½ losers or 16+ HCP, either is right). If you’d have to go to the 3-level just to rebid it, you need 5½ losers or fewer. With 6 losers, or with 16+ HCP, you can bid or pass.</li>
       <li><strong>A 4-card or longer unbid suit</strong> (right even with a 6-card minor): after 1♦︎, 2♣︎ is fine with a minimum (jump to 3♣︎ with 18+ HCP), but 3♣︎ over 2♥︎ needs 17 points. A suit that ranks above your minor is a reverse: 17 points and at least 5 cards in your minor.</li>
       <li><strong>Losers:</strong> in each suit, count the missing ace, king and queen among your top three cards. Then add half a loser for each queen you have and subtract half for each ace.</li>
@@ -637,6 +637,14 @@ function plusOne(text, el){
     var nt1 = hasNT1 && stop && pts >= 12 && pts <= 15 && L.every(function(n, i){ return n >= 2 || (n === 1 && i === my); });
     var acc = [], why = "", code = "";
     function also(b, w){ if (acc.indexOf(b) < 0){ acc.push(b); why += " " + w; } }
+    // 1NT with a double stopper (AK, AQ, KQ, KJx, AJx, as in Acting Over 1 of a Suit); with a single stopper pass is usually better, and 1NT is right too
+    function oneNT(start){
+      var x = hand[th], has = function(q){ return x.indexOf(q) >= 0; }, cards = " (" + SYM.charAt(th) + cardsTxt(x) + ")";
+      var twice = (has(0) && has(1)) || (has(0) && has(2)) || (has(1) && has(2)) || (x.length >= 3 && has(3) && (has(0) || has(1)));
+      if (twice) return {acc: ["1NT"], code: "nt1", why: few + start + pts + " points and a double stopper in " + SNAME[th] + cards + ": bid 1NT."};
+      var w = few + start + pts + " points but only a single stopper in " + SNAME[th] + cards + ". 1NT is okay, but pass is usually better.";
+      return {acc: ["Pass", "1NT"], code: "pass", why: w, tips: {"1NT": {better: "Pass", why: w}}};
+    }
     // the fourth suit: clubs after 1♦ is an ordinary new suit; a suit above yours is a reverse
     var u = 6 - op - my - th, uBid = "", uWhy = "";
     if (L[u] >= 4){
@@ -648,7 +656,7 @@ function plusOne(text, el){
     }
     if (isBal(sh)){
       if (pts >= 18) return stop ? {acc: ["2NT"], code: "nt2", why: few + "You’re balanced with " + pts + " points and " + stopTxt + ": bid 2NT to show 18 or 19."} : null;
-      if (nt1) return {acc: ["1NT"], code: "nt1", why: few + "You’re balanced with " + pts + " points and " + stopTxt + ": bid 1NT."};
+      if (nt1) return oneNT("You’re balanced with ");
       return {acc: ["Pass"], code: "pass", why: few + "You’re balanced with " + pts + " points, " + (hasNT1 ? "and you have no stopper in " + SNAME[th] + " for 1NT" : "and 2NT would show 18 or 19") + ", so pass. " + (L[th] >= 4 ? "Your " + L[th] + " " + SNAME[th] + " don’t change that: a double here isn’t for penalty. " : "") + "Passing tells partner you don’t have 3 " + name + "."};
     }
     if (L[op] >= 6){
@@ -681,7 +689,7 @@ function plusOne(text, el){
       if (flat && stop && pts >= 18 && pts <= 19) also("2NT", "With " + stopTxt + " and " + pts + " points, 2NT is right too.");
       return {acc: acc, code: "suit", why: why};
     }
-    if (nt1) return {acc: ["1NT"], code: "nt1", why: few + "You have " + pts + " points and " + stopTxt + ": bid 1NT."};
+    if (nt1) return oneNT("You have ");
     if (pts >= 18){
       if (!stop) return null;
       return pts <= 19 ? {acc: ["2NT"], code: "nt2", why: few + "You have " + pts + " points and " + stopTxt + ": bid 2NT to show 18 or 19."}
