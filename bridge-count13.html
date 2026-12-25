@@ -108,7 +108,7 @@ footer{margin-top:1.8rem; padding-top:.8rem; border-top:1px solid var(--line); c
       <li>A bridge hand has 13 cards. Three of its suit lengths appear, one after another, and you supply the fourth (0 to 7).</li>
       <li>Click a number or type it. The numbers appear 0.3 seconds apart, and the ? appears 0.3 seconds after the third. A right answer within 0.2 seconds of the ? scores 10 points; each extra 0.2 seconds costs 1 point, down to 1. A wrong answer scores 0. The next problem comes 2 seconds after you answer. (These timings match BBO’s Counting Game.)</li>
       <li><strong>Answer by voice:</strong> turn it on and say the number, zero to seven. Each right answer gets 2 extra points, up to 10, because speaking takes longer than clicking. The clock stops when you start speaking, not when the computer has worked out the word. If it says it didn’t catch you, say it again. It works best somewhere quiet. Your voice never leaves this device and isn’t saved. Rounds answered only by voice have their own class board.</li>
-      <li>10 problems per round, so the best possible score is 100.</li>
+      <li>10 problems per round, so the best possible score is 100. A score of 50 turns the game silver on the menu, 75 turns it gold, and 100 turns it cherry.</li>
     </ul>
   </details>
 
@@ -235,6 +235,7 @@ function plusOne(text, el){
     if (typed && bonus){ score -= bonus; $("score").textContent = score; }   // a mixed round goes on the regular board, without the voice points
     state = "over"; $("voiceBtn").disabled = false; if (mic || bonus) vmsg(typed ? "This round had clicked or typed answers, so it counts on the regular board" + (bonus ? ", without the " + bonus + " voice points" : "") + "." : ""); $("playView").hidden = true; $("overView").hidden = false;
     $("fScore").textContent = score;
+    $("fNote").textContent = "points out of 100" + (score >= 100 ? " 🍒" : score >= 75 ? " ⭐" : score >= 50 ? " 🎁" : "");
     var best = myList()[0], rank = addMine(score);
     $("fNote").textContent = "points out of 100" + (best == null || score > best.s ? " · new personal best!" : "");
     renderMine($("myOver"), rank);

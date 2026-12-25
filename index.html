@@ -61,7 +61,7 @@ h1 span{color:var(--gold)}
   box-shadow:0 3px 0 var(--line);
 }
 .game.dev{opacity:.5; filter:grayscale(1)}
-/* what you have done on this device: 10 in a row turns a game silver, 25 gold, and 50 (the cap) turns it cherry; in Suit Combinations, beating level 4 and level 7 */
+/* what you have done on this device: 10 in a row turns a game silver, 25 gold, and 50 (the cap) turns it cherry; in Suit Combinations, beating levels 2, 4 and 7; in Count to 13, scoring 50, 75 and 100 */
 .game.silver{background:linear-gradient(135deg, color-mix(in srgb, #8d97a8 48%, var(--field)), color-mix(in srgb, #8d97a8 20%, var(--field))); border-color:#8d97a8; box-shadow:0 3px 0 #8d97a8}
 .game.silver p, .game.silver .champ, .game.silver .champ b{color:inherit}
 .game.gold{background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 32%, var(--field)), color-mix(in srgb, var(--gold) 12%, var(--field))); border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
@@ -377,15 +377,20 @@ footer a{color:inherit}
     var textBox = a.querySelector("span:not(.icon):not(.arrow)"); if (!textBox) return;
     textBox.appendChild(p);
     var spec = LOCAL[a.getAttribute("href")];
-    // gold and cherry: 25 and 50 in a row in the streak games, level 4 and level 7 beaten in Suit Combinations
-    var tier = 0, tierTxt = "";                                    // 1 silver (10 in a row, streak games only), 2 gold, 3 cherry
+    // silver, gold and cherry: 10, 25 and 50 in a row in the streak games; levels 2, 4 and 7 beaten in Suit Combinations;
+    // 50, 75 and 100 points in Count to 13, by voice or not
+    var tier = 0, tierTxt = "";                                    // 1 silver, 2 gold, 3 cherry
     if (spec && spec[0] === "streak"){
       var mine = null; try { mine = JSON.parse(localStorage.getItem(spec[1]) || "null"); } catch(e){}
       var best = mine && mine.best || 0;
       tier = best >= 50 ? 3 : best >= 25 ? 2 : best >= 10 ? 1 : 0; tierTxt = ["", "10", "25", "50"][tier] + " in a row";
     } else if (spec && spec[0] === "level"){
       var beat = 0; try { beat = parseInt(localStorage.getItem(spec[1]), 10) || 0; } catch(e){}
-      tier = beat >= 7 ? 3 : beat >= 4 ? 2 : 0; tierTxt = tier === 3 ? "all 7 levels beaten" : "level 4 beaten";
+      tier = beat >= 7 ? 3 : beat >= 4 ? 2 : beat >= 2 ? 1 : 0; tierTxt = ["", "level 2 beaten", "level 4 beaten", "all 7 levels beaten"][tier];
+    } else if (spec && spec[0] === "score"){
+      var hi = 0;
+      [spec[1], spec[1] + "voice"].forEach(function(k){ try { (JSON.parse(localStorage.getItem(k) || "[]") || []).forEach(function(r){ hi = Math.max(hi, +r.s || 0); }); } catch(e){} });
+      tier = hi >= 100 ? 3 : hi >= 75 ? 2 : hi >= 50 ? 1 : 0; tierTxt = ["", "50", "75", "100"][tier] + " points";
     }
     if (tier){
       a.classList.add(["", "silver", "gold", "cherry"][tier]);
