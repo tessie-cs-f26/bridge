@@ -271,6 +271,7 @@ footer p{margin:.25rem 0}
       <li><strong>5. A 5-card minor of your own:</strong> 10+ points at the 2-level, 12+ at the 3-level.</li>
       <li><strong>6. Partner’s minor:</strong> with 5+ cards, cue-bid with 11+ support points or jump to 3 with 6 to 10. With 4 cards, 6+ support points and at most 10 HCP, raise to 2 if nothing else fits.</li>
       <li><strong>Otherwise, pass.</strong> If more than one bid fits steps 4 to 6, each one counts as right.</li>
+      <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
@@ -359,6 +360,19 @@ function plusOne(text, el){
   var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
   var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
   var HCP = {A:4, K:3, Q:2, J:1};
+  // a singleton K, Q or J counts 1 point less than usual
+  function stiffOff(h){ return h.length === 1 && h[0] >= 1 && h[0] <= 3 ? 1 : 0; }
+  function stiffCount(hand){ return hand.reduce(function(a, h){ return a + stiffOff(h); }, 0); }
+  // adds a line to the explanation of p (and to its popups) when the hand has one, since the hand itself shows plain HCP
+  function noteStiff(p, hand){
+    var s = [];
+    hand.forEach(function(h, i){ if (stiffOff(h)) s.push("♠♥♦♣".charAt(i) + RANKS[h[0]]); });
+    if (!s.length) return p;
+    var n = " (Your count is " + s.length + " less than the HCP shown, for the singleton " + s.join(" and ") + ".)";
+    p.why += n;
+    if (p.tips) Object.keys(p.tips).forEach(function(k){ p.tips[k].why += n; });
+    return p;
+  }
   var VULS = [["Neither side vulnerable",""],["Both sides vulnerable",""],["Favorable",""],["Unfavorable",""]];
   function deal(){
     var cards = [];
@@ -389,7 +403,7 @@ function plusOne(text, el){
   function analyze(hand, vul){
     var lens = hand.map(function(h){ return h.length; }).sort(function(a, b){ return b - a; });
     var hcp = 0;
-    hand.forEach(function(h){ h.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
     var aak = hcp === 11 && aceAceKing(hand), bonus = aak ? 1 : 0;
     var aakTxt = aak ? "Two aces and an ace-king count as 12 HCP. " : "";
     hcp += bonus;
@@ -411,7 +425,7 @@ function plusOne(text, el){
   function analyzeCore(hand, bonus){
     var lens = hand.map(function(h){ return h.length; });
     var hcp = bonus || 0;
-    hand.forEach(function(h){ h.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
     var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var shape = lens.slice().sort(function(a, b){ return b - a; }).join("");
     var longest = Math.max.apply(null, lens), longSuit = lens.indexOf(longest);
@@ -456,7 +470,7 @@ function plusOne(text, el){
   // suits: 0 ♠, 1 ♥, 2 ♦, 3 ♣ (a lower index ranks higher). ranks: 0 A, 1 K, 2 Q, 3 J, 4 10, ...
   var SYM = "♠♥♦♣", SNAME = SUIT_NAME;
   var VULS2 = [["Neither side vulnerable", false], ["Both sides vulnerable", true], ["Favorable", false], ["Unfavorable", true]];
-  function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += HCP[RANKS[q]] || 0; }); }); return n; }
+  function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += (HCP[RANKS[q]] || 0) - stiffOff(x); }); }); return n; }
   function lensOf(hand){ return hand.map(function(x){ return x.length; }); }
   function shapeOf(lens){ return lens.slice().sort(function(a, b){ return b - a; }).join(""); }
   function isBal(sh){ return sh === "4333" || sh === "4432" || sh === "5332"; }
@@ -654,9 +668,9 @@ function plusOne(text, el){
       line.push("<span class=\"" + SUITS[s2][2] + "\">" + SUITS[s2][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
     });
     var auction = "<div class=\"rb-auction\"><span>West</span><span>Partner</span><span>East</span><span>You</span><b></b><b>" + bidHTML(d.open) + "</b><b>" + bidHTML(over) + "</b><b class=\"q\">?</b></div>";
-    return {q: bidHTML(d.open) + " (" + bidHTML(over) + "): " + line.join(" ") + " →",
-      big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + hcpOf(d.hand) + " HCP</div></div>" + auction,
-      ans: a.acc[0], acc: a.acc, ansAll: a.acc.filter(function(b){ return a.near.indexOf(b) < 0; }).map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + over + line.join(""), why: a.why};
+    return noteStiff({q: bidHTML(d.open) + " (" + bidHTML(over) + "): " + line.join(" ") + " →",
+      big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + (hcpOf(d.hand) + stiffCount(d.hand)) + " HCP</div></div>" + auction,
+      ans: a.acc[0], acc: a.acc, ansAll: a.acc.filter(function(b){ return a.near.indexOf(b) < 0; }).map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + over + line.join(""), why: a.why}, d.hand);
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }

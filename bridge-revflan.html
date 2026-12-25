@@ -272,6 +272,7 @@ footer p{margin:.25rem 0}
       <li><strong>Invitational (9–11 points, 5–6 spades, exactly 4 hearts):</strong> over 1♣︎, 2♥︎ with 5 spades, 2♠︎ with 6; over 1♦︎, 2♠︎ with either.</li>
       <li><strong>After opener’s 3♣︎ (asks you to describe):</strong> weak: 3 of a major with extra length; otherwise 3♦︎ with 4–6, 3NT with 6–8. Invitational: 3♥︎ or 3♠︎ with a good suit (2 of the top 3 or 3 of the top 5 honors); otherwise 3♦︎ with 9, or 10 with 3+ queens and jacks; 3NT with 10–11.</li>
       <li><strong>Opener’s rebids:</strong> 2♥︎, 2♠︎ and 3NT are to play; 3♥︎ and 3♠︎ are natural game invitations, except that after a 2♠︎ response 3♥︎ is to play (no room for both, and playing in hearts takes priority); 3♣︎ asks responder to describe; 3♦︎ is game forcing with 6+ cards in the minor opened; 2NT is a signoff in the minor or a slam try in a major.</li>
+      <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 questions, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
     </ul>
@@ -362,7 +363,9 @@ var FlanGen = (function(){
     h.forEach(function(x){ x.sort(function(a, b){ return a - b; }); });
     return h;
   }
-  function hcp(h){ var t = 0; h.forEach(function(x){ x.forEach(function(r){ t += HCP[r]; }); }); return t; }
+  // a singleton K, Q or J counts 1 point less than usual
+  function stiffs(h){ return h.reduce(function(a, x){ return a + (x.length === 1 && x[0] >= 1 && x[0] <= 3 ? 1 : 0); }, 0); }
+  function hcp(h){ var t = -stiffs(h); h.forEach(function(x){ x.forEach(function(r){ t += HCP[r]; }); }); return t; }
   // points = HCP + length points (1 for each card past four in a suit)
   function lp(h){ return h.reduce(function(a, x){ return a + Math.max(0, x.length - 4); }, 0); }
   function pts(h){ return hcp(h) + lp(h); }
@@ -373,7 +376,7 @@ var FlanGen = (function(){
   function handH(h){
     return "<div class=\"hand\">" + h.map(function(x, su){
       return "<div class=\"suitrow " + CLS[su] + "\"><span class=\"sym\">" + SYM[su] + "</span>" + (x.length ? x.map(function(r){ return RANKS[r]; }).join(" ") : "—") + "</div>";
-    }).join("") + "<div class=\"hcpline\">" + pts(h) + " points (" + hcp(h) + " HCP + " + lp(h) + " LP)</div></div>";
+    }).join("") + "<div class=\"hcpline\">" + pts(h) + " points (" + (hcp(h) + stiffs(h)) + " HCP + " + lp(h) + " LP" + (stiffs(h) ? " − " + stiffs(h) + " singleton honor" : "") + ")</div></div>";
   }
   // the auction as a 4-column grid, one row per round (like Opening Bids)
   function auctionH(heads, rows, hiRow, hiCol){

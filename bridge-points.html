@@ -239,6 +239,7 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>High card points:</strong> ace 4, king 3, queen 2, jack 1.</li>
       <li><strong>Length points:</strong> 1 for each card past four in a suit. A 5-card suit is +1, a 6-card suit +2, a 7-card suit +3, and so on.</li>
+      <li><strong>Singleton king, queen or jack:</strong> take 1 point off for each one, because it may not win a trick.</li>
       <li>Add them together. A hand with 13 high card points and a 6-card suit is worth 15.</li>
       <li><strong>Support points mode:</strong> you are South. Your partner, North, opened 1♥︎ or 1♠︎, promising 5 cards. Partner has 12 or more points and opens a major with 5 or more cards in it, and opens spades with five of each. If your cards in that suit plus partner’s 5 make 8 or more (you hold 3+), you have a fit: count high card points plus <strong>support points</strong> instead of length points. Doubleton +1, singleton +3, void +5, in any suit.</li>
       <li>Without a fit (you hold 2 or fewer in partner’s suit), count high card points plus length points as usual.</li>
@@ -360,10 +361,11 @@ function plusOne(text, el){
       if ((hand[opened].length + 5 >= 8) === wantFit) break;
     }
     var fit = support && hand[opened].length + 5 >= 8;
-    var hcp = 0, extra = 0, hcpParts = [], extraParts = [], big = "", line = [];
+    var off = 0, offParts = [], hcp = 0, extra = 0, hcpParts = [], extraParts = [], big = "", line = [];
     hand.forEach(function(h, su){
       var ranks = h.map(function(r){ return RANKS[r]; });
       ranks.forEach(function(rk){ if (HCP[rk]){ hcp += HCP[rk]; hcpParts.push(NAMES[rk] + " of " + SUITS[su][1] + " " + HCP[rk]); } });
+      if (h.length === 1 && h[0] >= 1 && h[0] <= 3){ off++; offParts.push("singleton " + NAMES[ranks[0]] + " of " + SUITS[su][1] + " −1"); }
       if (fit){
         if (h.length <= 2){ extra += SHORT[h.length][1]; extraParts.push(SHORT[h.length][0] + " in " + SUITS[su][1] + " +" + SHORT[h.length][1]); }
       } else if (h.length >= 5){ extra += h.length - 4; extraParts.push(h.length + " " + SUITS[su][1] + " +" + (h.length - 4)); }
@@ -371,16 +373,16 @@ function plusOne(text, el){
       big += "<div class=\"suit " + SUITS[su][2] + "\"><span class=\"sym\">" + SUITS[su][0] + "</span>" + shown + "</div>";
       line.push("<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
     });
-    var total = hcp + extra, kind = fit ? "SP" : "LP";
+    var total = hcp + extra - off, kind = fit ? "SP" : "LP";
     var bid = !support ? "" : "1<span class=\"" + SUITS[opened][2] + "\">" + SUITS[opened][0] + "</span>";
     var auction = support ? "<div class=\"auction\"><div><span>West</span><b>&nbsp;</b></div><div><span>North</span><b>" + bid + "</b></div><div><span>East</span><b>Pass</b></div><div><span>South</span><b>?</b></div></div>" : "";
     var why = (support ? "Partner opened 1" + SUITS[opened][1].slice(0, -1).replace(/^./, function(c){ return c.toUpperCase(); }) + ". You have " + hand[opened].length + " " + SUITS[opened][1] + " + partner’s 5 = " + (hand[opened].length + 5) +
         (fit ? ", a fit, so count support points instead of length points. " : ", not a fit, so count length points as usual. ") : "") +
       "High card points: " + (hcpParts.length ? hcpParts.join(", ") + " = " + hcp : "none = 0") + ". " +
       (fit ? "Support points: " + (extraParts.length ? extraParts.join(", ") + " = " + extra : "no short suits = 0")
-           : "Length points: " + (extraParts.length ? extraParts.join(", ") + " = " + extra : "no suit of 5 or more = 0")) + ". Total: " + total + ".";
+           : "Length points: " + (extraParts.length ? extraParts.join(", ") + " = " + extra : "no suit of 5 or more = 0")) + ". " + (off ? "Singleton honors: " + offParts.join(", ") + ". " : "") + "Total: " + total + ".";
     return {q: (support ? "after " + bid + ": " : "") + line.join(" ") + " =", big: "<div class=\"hand\">" + big + "</div>" + auction, ans: String(total), val: total,
-      hcp: hcp, lp: extra, kind: kind, key: opened + line.join(""), why: why};
+      hcp: hcp, lp: extra, off: off, kind: kind, key: opened + line.join(""), why: why};
   }
   function allowChar(c, t){ return /[0-9]/.test(c) && t.length < 2; }
   function inputReady(t){ return /^[0-9]+$/.test(t); }
@@ -743,7 +745,7 @@ function plusOne(text, el){
     shown.forEach(function(d, i){
       var isFresh = fresh && i === shown.length - 1;
       var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh" : "");
-      var a = (d.ok ? esc(d.given) : "<s>" + esc(d.given) + "</s><span class=\"fix\">" + d.ans + "</span>") + " <span class=\"split\">(" + d.hcp + " HCP + " + d.lp + " " + d.kind + ")</span>";
+      var a = (d.ok ? esc(d.given) : "<s>" + esc(d.given) + "</s><span class=\"fix\">" + d.ans + "</span>") + " <span class=\"split\">(" + d.hcp + " HCP + " + d.lp + " " + d.kind + (d.off ? " − " + d.off + " singleton" : "") + ")</span>";
       html += "<div class=\"" + cls + "\"><span class=\"q\">" + d.q + "</span><span class=\"a\">" + a + "</span></div>";
     });
     for (var k = shown.length; k < 2; k++) html += "<div class=\"row done\" aria-hidden=\"true\"><span class=\"q\">&nbsp;</span><span class=\"a\"></span></div>";
@@ -765,7 +767,7 @@ function plusOne(text, el){
       var m = misses.get(cur.key) || {q: cur.q, ans: cur.ans, why: cur.why, n: 0};
       m.n++; misses.set(cur.key, m);
     }
-    done.push({q: cur.q, ans: cur.ans, hcp: cur.hcp, lp: cur.lp, kind: cur.kind, given: typed, ok: ok});
+    done.push({q: cur.q, ans: cur.ans, hcp: cur.hcp, lp: cur.lp, kind: cur.kind, off: cur.off, given: typed, ok: ok});
     if (window.Sfx) Sfx.play(ok);
     if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
     roundLog.push(done[done.length - 1]);

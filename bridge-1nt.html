@@ -266,6 +266,7 @@ footer p{margin:.25rem 0}
       <li><strong>No major to show:</strong> 7 or fewer, pass. 9: 2NT. 10–15: 3NT. 16–17: 4NT. 18–19: 6NT. 20–21: 5NT. 22+: 7NT.</li>
       <li><strong>With exactly 8, check the scoring.</strong> At matchpoints, pass: invite with exactly 9. At IMPs, bid 2NT with a <em>good</em> 8, such as one with an ace, two 10s, or a long suit with two of the A, K and Q. Flat 4-3-3-3 or no ace or king is not good, so pass. For an in-between 8 at IMPs, either call is right.</li>
       <li>Click a level and a strain (or Pass). Keyboard: 1–7, then S, H, D, C or N; P to pass.</li>
+      <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
     </ul>
@@ -354,6 +355,19 @@ function plusOne(text, el){
   var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
   var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
   var HCP = {A:4, K:3, Q:2, J:1};
+  // a singleton K, Q or J counts 1 point less than usual
+  function stiffOff(h){ return h.length === 1 && h[0] >= 1 && h[0] <= 3 ? 1 : 0; }
+  function stiffCount(hand){ return hand.reduce(function(a, h){ return a + stiffOff(h); }, 0); }
+  // adds a line to the explanation of p (and to its popups) when the hand has one, since the hand itself shows plain HCP
+  function noteStiff(p, hand){
+    var s = [];
+    hand.forEach(function(h, i){ if (stiffOff(h)) s.push("♠♥♦♣".charAt(i) + RANKS[h[0]]); });
+    if (!s.length) return p;
+    var n = " (Your count is " + s.length + " less than the HCP shown, for the singleton " + s.join(" and ") + ".)";
+    p.why += n;
+    if (p.tips) Object.keys(p.tips).forEach(function(k){ p.tips[k].why += n; });
+    return p;
+  }
   function bidHTML(b){
     if (b === "Pass" || b.slice(1) === "NT") return b;
     var su = "♠♥♦♣".indexOf(b.charAt(1));
@@ -438,7 +452,7 @@ function plusOne(text, el){
     return {bid: b, why: why};
   }
   function makeProblem(){
-    var cards, north, south;
+    var cards, north, south, hand;
     for (;;){
       cards = [];
       for (var su = 0; su < 4; su++) for (var r = 0; r < 13; r++) cards.push([su, r]);
@@ -446,13 +460,13 @@ function plusOne(text, el){
       north = cards.slice(0, 13); south = cards.slice(13, 26);
       var nh = hcpOf(north);
       if (nh < 15 || nh > 17 || !balanced(lensOf(north))) continue;
-      if (hcpOf(south) < 6) continue;
+      hand = [[], [], [], []];
+      south.forEach(function(c){ hand[c[0]].push(c[1]); });
+      hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
+      if (hcpOf(south) - stiffCount(hand) < 6) continue;
       break;
     }
-    var hand = [[], [], [], []];
-    south.forEach(function(c){ hand[c[0]].push(c[1]); });
-    hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
-    var h = hcpOf(south), l = lensOf(south), imps = scoring === "imps" || Math.random() < .5, a = answer(h, l, hand, imps);
+    var h = hcpOf(south), l = lensOf(south), imps = scoring === "imps" || Math.random() < .5, a = answer(h - stiffCount(hand), l, hand, imps);
     var big = "", line = [];
     hand.forEach(function(x, su){
       var ranks = x.map(function(r){ return RANKS[r]; });
@@ -460,8 +474,8 @@ function plusOne(text, el){
       line.push("<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
     });
     var auction = "<div class=\"auction\"><div><span>West</span><b>&nbsp;</b></div><div><span>North</span><b>1NT</b></div><div><span>East</span><b>Pass</b></div><div><span>South</span><b>?</b></div></div>";
-    return {q: (imps ? "IMPs: " : "MP: ") + line.join(" ") + " →", big: "<div class=\"vul\">Scoring: <b>" + (imps ? "IMPs" : "Matchpoints") + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
-      ans: a.bid, alt: "", ansH: bidHTML(a.bid), val: a.bid, acc: a.acc, key: (imps ? "I" : "M") + line.join(""), why: a.why};
+    return noteStiff({q: (imps ? "IMPs: " : "MP: ") + line.join(" ") + " →", big: "<div class=\"vul\">Scoring: <b>" + (imps ? "IMPs" : "Matchpoints") + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
+      ans: a.bid, alt: "", ansH: bidHTML(a.bid), val: a.bid, acc: a.acc, key: (imps ? "I" : "M") + line.join(""), why: a.why}, hand);
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }

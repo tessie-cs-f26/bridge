@@ -274,6 +274,7 @@ footer p{margin:.25rem 0}
       <li><strong>5 of your major and 5 diamonds:</strong> 3♣︎, the transfer to diamonds, then rebid your major.</li>
       <li><strong>5 of your major and 5 clubs:</strong> transfer to your major, then bid clubs. 3♠︎, the transfer to clubs, counts as right too.</li>
       <li><strong>No interest in a suit contract:</strong> 3NT with 7 to 13 (at IMPs, 6 is enough), 4NT with 14 (invites 6NT), 6NT with 15 to 17, 5NT with 18 (invites 7NT), 7NT with 19 or more. With less, pass.</li>
+      <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
       <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
@@ -357,6 +358,19 @@ function plusOne(text, el){
   var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
   var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
   var HCP = {A:4, K:3, Q:2, J:1};
+  // a singleton K, Q or J counts 1 point less than usual
+  function stiffOff(h){ return h.length === 1 && h[0] >= 1 && h[0] <= 3 ? 1 : 0; }
+  function stiffCount(hand){ return hand.reduce(function(a, h){ return a + stiffOff(h); }, 0); }
+  // adds a line to the explanation of p (and to its popups) when the hand has one, since the hand itself shows plain HCP
+  function noteStiff(p, hand){
+    var s = [];
+    hand.forEach(function(h, i){ if (stiffOff(h)) s.push("♠♥♦♣".charAt(i) + RANKS[h[0]]); });
+    if (!s.length) return p;
+    var n = " (Your count is " + s.length + " less than the HCP shown, for the singleton " + s.join(" and ") + ".)";
+    p.why += n;
+    if (p.tips) Object.keys(p.tips).forEach(function(k){ p.tips[k].why += n; });
+    return p;
+  }
   var VULS = [["Neither side vulnerable",""],["Both sides vulnerable",""],["Favorable",""],["Unfavorable",""]];
   function deal(){
     var cards = [];
@@ -378,7 +392,7 @@ function plusOne(text, el){
   function analyze(hand){
     var lens = hand.map(function(h){ return h.length; }).sort(function(a, b){ return b - a; });
     var hcp = 0;
-    hand.forEach(function(h){ h.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
     var r20 = hcp + lens[0] + lens[1];
     var core = analyzeCore(hand);
     if (r20 >= 20 || core.bid === "Pass") return core;
@@ -389,7 +403,7 @@ function plusOne(text, el){
   function analyzeCore(hand){
     var lens = hand.map(function(h){ return h.length; });
     var hcp = 0;
-    hand.forEach(function(h){ h.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
     var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var shape = lens.slice().sort(function(a, b){ return b - a; }).join("");
     var longest = Math.max.apply(null, lens), longSuit = lens.indexOf(longest);
@@ -433,7 +447,7 @@ function plusOne(text, el){
   var SUIT_NAME = ["spades", "hearts", "diamonds", "clubs"];
   function rebidFor(hand, open){
     var lens = hand.map(function(x){ return x.length; });
-    var hcp = 0; hand.forEach(function(x){ x.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    var hcp = 0; hand.forEach(function(x){ x.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(x); }); });
     var pts = hcp + lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0);
     var sh = lens.slice().sort(function(a, b){ return b - a; }).join("");
     var o = parseBid(open), oSuit = 3 - o.strain;
@@ -596,7 +610,7 @@ function plusOne(text, el){
     var r = respondCore(open, hand, vul);
     if (!r) return r;
     var hp = 0, ace = false;
-    hand.forEach(function(x){ x.forEach(function(q){ hp += HCP[RANKS[q]] || 0; if (q === 0) ace = true; }); });
+    hand.forEach(function(x){ x.forEach(function(q){ hp += (HCP[RANKS[q]] || 0) - stiffOff(x); if (q === 0) ace = true; }); });
     var weak = !ace && hp + hand.reduce(function(a, x){ return a + Math.max(0, x.length - 4); }, 0) <= 5;
     if (weak && r.acc.indexOf("Pass") < 0){
       r.acc.push("Pass");
@@ -607,7 +621,7 @@ function plusOne(text, el){
   function respondCore(open, hand, vul){
     var lens = hand.map(function(x){ return x.length; });
     var hcp = 0, aces = 0;
-    hand.forEach(function(x){ x.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; if (r === 0) aces++; }); });
+    hand.forEach(function(x){ x.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(x); if (r === 0) aces++; }); });
     var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var o = parseBid(open), oSuit = 3 - o.strain, major = oSuit <= 1;
     var sh = lens.slice().sort(function(a, b){ return b - a; }).join("");
@@ -739,7 +753,7 @@ function plusOne(text, el){
       cards.slice(13, 26).forEach(function(c){ hand[c[0]].push(c[1]); });
       north.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
       hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
-      var nh = 0; north.forEach(function(x){ x.forEach(function(q){ nh += HCP[RANKS[q]] || 0; }); });
+      var nh = 0; north.forEach(function(x){ x.forEach(function(q){ nh += (HCP[RANKS[q]] || 0) - stiffOff(x); }); });
       if (nh < 10) continue;
       var a = analyze(north);
       if (a.alt || !/^1[♣♦♥♠]$/.test(a.bid)) continue;
@@ -768,7 +782,7 @@ function plusOne(text, el){
   try { if (localStorage.getItem("bridge:scoring") === "both") scoring = "both"; } catch(e){}
   var TEXAS = ["4♥", "4♦"];                 // Texas transfers: the bid that shows 6+ spades, 6+ hearts
   var XFER = ["3♥", "3♦", "3♣", "3♠"];     // the bid that shows spades, hearts, diamonds, clubs
-  function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += HCP[RANKS[q]] || 0; }); }); return n; }
+  function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += (HCP[RANKS[q]] || 0) - stiffOff(x); }); }); return n; }
   function lensOf(hand){ return hand.map(function(x){ return x.length; }); }
   function shapeOf(lens){ return lens.slice().sort(function(a, b){ return b - a; }).join(""); }
   function isBal(sh){ return sh === "4333" || sh === "4432" || sh === "5332"; }
@@ -897,9 +911,9 @@ function plusOne(text, el){
     var auction = "<div class=\"rb-auction\"><span>Partner</span><span>East</span><span>You</span><span>West</span><b>" + bidHTML(d.open) + "</b>" + P + "<b>" + bidHTML(resp) + "</b>" + P +
       "<b>2NT</b>" + P + "<b class=\"q\">?</b><b></b></div>";
     var score = d.imps ? SCORING[0] : SCORING[1];
-    return {q: bidHTML(d.open) + " " + bidHTML(resp) + " 2NT: " + line.join(" ") + " (" + (VULS2[d.vi][1] ? "vul" : "not vul") + ", " + score + ") →",
-      big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b> · <b>" + score + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + hcpOf(d.hand) + " HCP</div></div>" + auction,
-      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + resp + line.join("") + d.vi + score, why: a.why};
+    return noteStiff({q: bidHTML(d.open) + " " + bidHTML(resp) + " 2NT: " + line.join(" ") + " (" + (VULS2[d.vi][1] ? "vul" : "not vul") + ", " + score + ") →",
+      big: "<div class=\"vul\"><b>" + VULS2[d.vi][0] + "</b> · <b>" + score + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + (hcpOf(d.hand) + stiffCount(d.hand)) + " HCP</div></div>" + auction,
+      ans: a.acc[0], acc: a.acc, ansAll: a.acc.map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.open + resp + line.join("") + d.vi + score, why: a.why}, d.hand);
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }

@@ -271,6 +271,7 @@ footer p{margin:.25rem 0}
       <li><strong>Otherwise, balanced with no 4-card major:</strong> 6–10 1NT, 11–12 2NT, 13–15 3NT.</li>
       <li><strong>Invitational jump shift over a major:</strong> with fewer than 3-card support, 10–12 points and a 6-card suit ranking below partner’s, jump in it (1♠︎–3♣︎, 1♥︎–3♦︎).</li>
       <li><strong>Rosie’s responses (Michael Rosenberg’s rules).</strong> With 0–5 points and no ace, passing is never wrong, but Rosie responds anyway: with an ace; with a 5-card major you can bid at the 1-level (bid it); with 6 hearts over 1♠︎ (bid 1NT); with a void after a first-seat 1♥︎ or 1♠︎; with 4-card support for partner’s major; with 3-card support for partner’s major when not vulnerable (1NT, or 1♠︎ over 1♥︎ with 4 spades); over 1♦︎ vulnerable with a singleton or void diamond; over 1♣︎ with a singleton or void club; over 1♣︎ vulnerable with a doubleton club.</li>
+      <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
     </ul>
@@ -356,6 +357,19 @@ function plusOne(text, el){
   var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
   var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
   var HCP = {A:4, K:3, Q:2, J:1};
+  // a singleton K, Q or J counts 1 point less than usual
+  function stiffOff(h){ return h.length === 1 && h[0] >= 1 && h[0] <= 3 ? 1 : 0; }
+  function stiffCount(hand){ return hand.reduce(function(a, h){ return a + stiffOff(h); }, 0); }
+  // adds a line to the explanation of p (and to its popups) when the hand has one, since the hand itself shows plain HCP
+  function noteStiff(p, hand){
+    var s = [];
+    hand.forEach(function(h, i){ if (stiffOff(h)) s.push("♠♥♦♣".charAt(i) + RANKS[h[0]]); });
+    if (!s.length) return p;
+    var n = " (Your count is " + s.length + " less than the HCP shown, for the singleton " + s.join(" and ") + ".)";
+    p.why += n;
+    if (p.tips) Object.keys(p.tips).forEach(function(k){ p.tips[k].why += n; });
+    return p;
+  }
   var VULS = [["Neither side vulnerable",""],["Both sides vulnerable",""],["Favorable",""],["Unfavorable",""]];
   function deal(){
     var cards = [];
@@ -376,7 +390,7 @@ function plusOne(text, el){
   function analyze(hand){
     var lens = hand.map(function(h){ return h.length; }).sort(function(a, b){ return b - a; });
     var hcp = 0;
-    hand.forEach(function(h){ h.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
     var r20 = hcp + lens[0] + lens[1];
     var core = analyzeCore(hand);
     if (r20 >= 20 || core.bid === "Pass") return core;
@@ -387,7 +401,7 @@ function plusOne(text, el){
   function analyzeCore(hand){
     var lens = hand.map(function(h){ return h.length; });
     var hcp = 0;
-    hand.forEach(function(h){ h.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
     var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var shape = lens.slice().sort(function(a, b){ return b - a; }).join("");
     var longest = Math.max.apply(null, lens), longSuit = lens.indexOf(longest);
@@ -431,7 +445,7 @@ function plusOne(text, el){
   var SUIT_NAME = ["spades", "hearts", "diamonds", "clubs"];
   function rebidFor(hand, open){
     var lens = hand.map(function(x){ return x.length; });
-    var hcp = 0; hand.forEach(function(x){ x.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; }); });
+    var hcp = 0; hand.forEach(function(x){ x.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(x); }); });
     var pts = hcp + lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0);
     var sh = lens.slice().sort(function(a, b){ return b - a; }).join("");
     var o = parseBid(open), oSuit = 3 - o.strain;
@@ -594,7 +608,7 @@ function plusOne(text, el){
     var r = respondCore(open, hand, vul);
     if (!r) return r;
     var hp = 0, ace = false;
-    hand.forEach(function(x){ x.forEach(function(q){ hp += HCP[RANKS[q]] || 0; if (q === 0) ace = true; }); });
+    hand.forEach(function(x){ x.forEach(function(q){ hp += (HCP[RANKS[q]] || 0) - stiffOff(x); if (q === 0) ace = true; }); });
     var weak = !ace && hp + hand.reduce(function(a, x){ return a + Math.max(0, x.length - 4); }, 0) <= 5;
     if (weak && r.acc.indexOf("Pass") < 0){
       r.acc.push("Pass");
@@ -605,7 +619,7 @@ function plusOne(text, el){
   function respondCore(open, hand, vul){
     var lens = hand.map(function(x){ return x.length; });
     var hcp = 0, aces = 0;
-    hand.forEach(function(x){ x.forEach(function(r){ hcp += HCP[RANKS[r]] || 0; if (r === 0) aces++; }); });
+    hand.forEach(function(x){ x.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(x); if (r === 0) aces++; }); });
     var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var o = parseBid(open), oSuit = 3 - o.strain, major = oSuit <= 1;
     var sh = lens.slice().sort(function(a, b){ return b - a; }).join("");
@@ -740,7 +754,7 @@ function plusOne(text, el){
       cards.slice(13, 26).forEach(function(c){ hand[c[0]].push(c[1]); });
       north.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
       hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
-      var nh = 0; north.forEach(function(x){ x.forEach(function(q){ nh += HCP[RANKS[q]] || 0; }); });
+      var nh = 0; north.forEach(function(x){ x.forEach(function(q){ nh += (HCP[RANKS[q]] || 0) - stiffOff(x); }); });
       if (nh < 10) continue;
       var a = analyze(north);
       if (a.alt || !/^1[♣♦♥♠]$/.test(a.bid)) continue;
@@ -757,8 +771,8 @@ function plusOne(text, el){
       line.push("<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
     });
     var auction = "<div class=\"rb-auction\"><span>West</span><span>Partner</span><span>East</span><span>You</span><b></b><b>" + bidHTML(open) + "</b><b>Pass</b><b class=\"q\">?</b></div>";
-    return {q: "after " + bidHTML(open) + ": " + line.join(" ") + " →", big: "<div class=\"vul\"><b>" + (vulUs ? "You’re vulnerable" : "You’re not vulnerable") + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
-      ans: r.acc[0], acc: r.acc, ansH: bidHTML(r.acc[0]), val: r.acc[0], key: open + line.join(""), why: "Partner opened " + open + ". " + r.why};
+    return noteStiff({q: "after " + bidHTML(open) + ": " + line.join(" ") + " →", big: "<div class=\"vul\"><b>" + (vulUs ? "You’re vulnerable" : "You’re not vulnerable") + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
+      ans: r.acc[0], acc: r.acc, ansH: bidHTML(r.acc[0]), val: r.acc[0], key: open + line.join(""), why: "Partner opened " + open + ". " + r.why}, hand);
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
