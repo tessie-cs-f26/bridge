@@ -104,6 +104,19 @@ footer a{color:inherit}
 .book-pct{display:flex; align-items:center; gap:.6rem; margin:.5rem 0 0; font-size:.85rem; font-weight:700}
 .book-pct i{flex:1; max-width:13rem; height:.5rem; border-radius:999px; background:var(--line); overflow:hidden}
 .book-pct i::before{content:""; display:block; height:100%; width:var(--p); background:var(--gold); border-radius:999px}
+/* medal leaders: 1 point for a gift, 3 for a gold, 10 for a cherry */
+.leaders{background:var(--field); border:1.5px solid var(--line); border-radius:14px; padding:.8rem 1rem; margin:0 0 1.2rem}
+.leaders h2{margin:0; font-size:1.1rem}
+.leaders table{width:100%; border-collapse:collapse; margin-top:.4rem; font-variant-numeric:tabular-nums}
+.leaders th{font-size:.8rem; font-weight:600; color:var(--muted); text-align:center; padding:.2rem .3rem}
+.leaders td{text-align:center; padding:.4rem .3rem; border-top:1px solid var(--line)}
+.leaders th.nm,.leaders td.nm{text-align:left; overflow-wrap:anywhere}
+.leaders td.nm{font-weight:600}
+.leaders td.pt{font-weight:800}
+.leaders td.zero{color:var(--muted)}
+.leaders tr.me td{background:color-mix(in srgb, var(--gold) 20%, transparent)}
+.leaders p{margin:.5rem 0 0; font-size:.85rem; color:var(--muted)}
+.leaders button{font:inherit; font-size:.85rem; color:inherit; background:none; border:0; padding:.4rem 0 0; text-decoration:underline; cursor:pointer}
 .cat-hide{display:none !important}
 .cats-one .section{display:none}
 </style>
@@ -121,6 +134,12 @@ footer a{color:inherit}
     <div class="namerow"><input id="who" type="text" maxlength="15" autocomplete="off" placeholder="First name + last initial"><button type="button" id="whoSave">Save</button></div>
     <p class="namenote" id="whoNote">Saved on this device, so every game fills it in for you.</p>
   </div>
+  <section class="leaders" id="leaders" aria-labelledby="leadersH" hidden>
+    <h2 id="leadersH">🏅 Medal leaders</h2>
+    <div id="leadersList"><p>Loading…</p></div>
+    <button type="button" id="leadersT" aria-pressed="false" hidden>Show teacher scores</button>
+    <p>🎁 = 1 point, ⭐ = 3, 🍒 = 10. Your best medal in each game counts. In most games that’s 10, 25 or 50 in a row.</p>
+  </section>
   <ul class="games">
     <li><a class="game" href="bridge-count13.html">
       <span class="icon" aria-hidden="true">13</span>
@@ -377,6 +396,7 @@ footer a{color:inherit}
     var textBox = a.querySelector("span:not(.icon):not(.arrow)"); if (!textBox) return;
     textBox.appendChild(p);
     var spec = LOCAL[a.getAttribute("href")];
+    // (the medal leaders panel below uses the same cutoffs: see medalOf)
     // silver, gold and cherry: 10, 25 and 50 in a row in the streak games; levels 2, 4 and 7 beaten in Suit Combinations;
     // 50, 75 and 100 points in Count to 13, by voice or not
     var tier = 0, tierTxt = "";                                    // 1 silver, 2 gold, 3 cherry
@@ -407,6 +427,50 @@ footer a{color:inherit}
         pbTail(p, spec, r.name);
       }).catch(function(){ p.remove(); });
   });
+
+  // ----- medal leaders: each person's best medal in every game, from the same class boards as the champions -----
+  function medalOf(setting, score){                                // 0 none, 1 gift, 2 gold, 3 cherry
+    var cut = /^streak/.test(setting) ? [10, 25, 50] : /^levels/.test(setting) ? [2, 4, 7] : [50, 75, 100];
+    return cut.filter(function(c){ return score >= c; }).length;
+  }
+  (function(){
+    var sec = document.getElementById("leaders"), box = document.getElementById("leadersList"), btn = document.getElementById("leadersT");
+    var boards = Object.keys(GAMES).map(function(h){ return GAMES[h]; });
+    boards.push(["count-13", "pts-voice:10"]);                     // Count to 13 by voice counts too
+    sec.hidden = false;
+    var missing = 0, teachers = false;
+    Promise.all(boards.map(function(b){
+      return getTop(b[0], b[1]).then(function(d){ if (!d || !d.ok) throw 0; return {b: b, d: d}; }).catch(function(){ missing++; return null; });
+    })).then(function(all){
+      all = all.filter(Boolean);
+      if (!all.length){ sec.hidden = true; return; }
+      function tally(which){
+        var by = {};
+        all.forEach(function(x){ (x.d[which] || x.d.top).forEach(function(r){
+          var m = medalOf(x.b[1], r.score), k = pbNorm(r.name); if (!m) return;
+          var q = by[k] || (by[k] = {name: r.name, k: k.replace(/ teacher$/, ""), g: {}});
+          q.g[x.b[0]] = Math.max(q.g[x.b[0]] || 0, m);
+        }); });
+        return Object.keys(by).map(function(k){
+          var q = by[k], n = [0, 0, 0, 0]; Object.keys(q.g).forEach(function(g){ n[q.g[g]]++; });
+          return {name: q.name, k: q.k, n: n, pts: n[1] + 3 * n[2] + 10 * n[3]};
+        }).sort(function(a, b){ return (b.pts - a.pts) || (b.n[3] - a.n[3]) || (b.n[2] - a.n[2]) || (a.name < b.name ? -1 : 1); });
+      }
+      var kids = tally("top"), every = tally("topAll");
+      function draw(){
+        var l = (teachers ? every : kids).slice(0, 10), me = pbMe();
+        box.innerHTML = (l.length ? "<table><thead><tr><th class=\"nm\" scope=\"col\">Name</th><th scope=\"col\" aria-label=\"Cherries\">🍒</th><th scope=\"col\" aria-label=\"Golds\">⭐</th><th scope=\"col\" aria-label=\"Gifts\">🎁</th><th scope=\"col\">Points</th></tr></thead><tbody>" +
+          l.map(function(q){
+            var rank = 1 + l.filter(function(o){ return o.pts > q.pts; }).length;
+            return "<tr" + (me && q.k === me ? " class=\"me\"" : "") + "><td class=\"nm\">" + rank + ". " + esc(q.name) + "</td>" + [3, 2, 1].map(function(i){ return "<td" + (q.n[i] ? "" : " class=\"zero\"") + ">" + q.n[i] + "</td>"; }).join("") + "<td class=\"pt\">" + q.pts + "</td></tr>";
+          }).join("") + "</tbody></table>" : "<p>No medals yet. Be the first!</p>") + (missing ? "<p>Some games didn’t load, so these totals may be low.</p>" : "");
+        btn.textContent = teachers ? "Hide teacher scores" : "Show teacher scores"; btn.setAttribute("aria-pressed", String(teachers));
+      }
+      btn.hidden = !every.some(function(q){ return /\(teacher\)$/.test(q.name); });
+      btn.addEventListener("click", function(){ teachers = !teachers; draw(); });
+      draw();
+    });
+  })();
 })();
 </script>
 <script>
