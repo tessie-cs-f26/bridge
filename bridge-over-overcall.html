@@ -265,7 +265,9 @@ footer p{margin:.25rem 0}
       <li><strong>Points</strong> (for doubles and new suits) = HCP + either length or shortness, never both. Length is 1 for each card past the fourth in a suit (not East’s). Shortness is only in East’s suit: 1 for a doubleton, 2 for a singleton, 3 for a void. Use whichever is larger.</li>
       <li><strong>1. Support partner’s major first.</strong> With 11+ support points and 3+ cards, cue-bid East’s suit. With 6 to 10, raise to 2 with 3 cards, or jump to 3 with 4 or more. With 3 to 5 and 4 or more cards, you can pass or raise to 2. With 5 or more trumps, a singleton or void, and 5 to 9 HCP, 4 of the major counts as right too.</li>
       <li><strong>2. A 5-card major you can bid:</strong> 6+ points at the 1-level (better than a double), 10+ at the 2-level.</li>
-      <li><strong>3. Negative double</strong> (played through 4♥︎): 4 or more cards in an unbid major, with 6+ points over a 1-level overcall or 8+ over a 2-level one. It’s the only right call with a 4-card unbid major, even if another bid below fits too. A 5-card major that’s too weak to bid at the 2-level doubles too.</li>
+      <li><strong>3. Negative double</strong> (played through 4♥︎): 4 or more cards in an unbid major, with 6+ points over a 1-level overcall or 8+ over a 2-level one. It’s the only right call with a 4-card unbid major, even if another bid below fits too, except after 1♣︎ (1♦︎). A 5-card major that’s too weak to bid at the 2-level doubles too.</li>
+      <li><strong>After 1♣︎ (1♦︎), a double promises both majors.</strong> With 4-4, double. With 5-4, double or bid the 5-card major. With 5-5 or longer, bid 1♠︎. With only one 4-card or longer major, bid it.</li>
+      <li><strong>After 1♣︎ or 1♦︎ (1♥︎):</strong> double with exactly 4 spades, and bid 1♠︎ with 5 or more.</li>
       <li><strong>No unbid major:</strong> after 1♥︎ (1♠︎), a double shows 4 or more cards in both minors and 6+ points. After 1♠︎ (2♥︎), it’s the same with 8+.</li>
       <li><strong>4. Notrump, balanced with a stopper</strong> (A, Kx, Qxx or Jxxx in East’s suit): 1NT with 7 to 10 HCP, 2NT with 11 or 12, 3NT with 13 to 17. A 5-4-2-2 hand with a 5-card minor counts as balanced.</li>
       <li><strong>5. A 5-card minor of your own:</strong> 10+ points at the 2-level, 12+ at the 3-level.</li>
@@ -545,6 +547,21 @@ function plusOne(text, el){
       if (m3) also("3" + m, "With " + cnt(sup, name) + " and " + sp + " support points, 3" + m + " is right too.");
     }
 
+    // 1♣ (1♦): both majors can be bid at the 1-level, so a double promises both, and with only one you bid it, even with 4 cards
+    if (op === 3 && th === 2 && pts >= 6 && (L[0] >= 4 || L[1] >= 4)){
+      var lo = Math.min(L[0], L[1]), hi = Math.max(L[0], L[1]), lg = L[0] >= L[1] ? "1♠" : "1♥";
+      if (lo < 4) best(lg, "major", intro + "You have " + cnt(hi, L[0] > L[1] ? "spades" : "hearts") + ", so bid " + lg + ". After 1♣ (1♦), a double promises both majors.");
+      else if (lo >= 5){
+        best("1♠", "major", intro + "You have " + fourTxt + ". With 5-5 or longer in the majors, bid 1♠ instead of doubling, and plan to show the hearts next.");
+        if (L[1] > L[0]) also("1♥", "Your hearts are longer, so 1♥ is right too.");
+      } else if (hi >= 6){
+        best(lg, "major", intro + "You have " + fourTxt + ". Bid your long major: " + lg + "."); also("X", "With both majors, a double is right too.");
+      } else {
+        best("X", "dbl", intro + "You have " + fourTxt + ", so double. After 1♣ (1♦), a double promises both majors.");
+        if (hi === 5) also(lg, "With 5-4, bidding the 5-card major, " + lg + ", is right too.");
+      }
+      return done();
+    }
     // a 5-card major you can bid at the 1-level comes before a double
     var one = oks.filter(function(s){ return s.i <= 1 && s.lvl === 1; })[0];
     if (one){
