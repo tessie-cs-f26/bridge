@@ -266,8 +266,8 @@ footer p{margin:.25rem 0}
       <li><strong>Part 1: reverse or not?</strong> With 17+ points and a 4-card or longer higher suit, reverse. Don’t jump in your first suit (that denies the second suit), and don’t jump in the second suit (the reverse is already forcing). A 6-4 or 6-5 hand with 4 adjusted losers or fewer can reverse with less.</li>
       <li><strong>5-4-2-2 with 18 or 19 points</strong> and the unbid suit stopped: 2NT is better than a reverse.</li>
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
-      <li><strong>Part 2, with 7 points or fewer</strong> and no 5-card major (or with 4 hearts after a 2♥︎ reverse): use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
-      <li><strong>Part 2, with 5 or more cards in your major:</strong> rebid it. It can be weak or strong, so it’s forcing for one round but not to game.</li>
+      <li><strong>Part 2, with 7 points or fewer</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
+      <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+ points.</li>
       <li><strong>Part 2, with 8+ points</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with the unbid suit stopped. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx. <strong>Adjusted losers:</strong> count the missing A, K and Q among the top three cards of each suit, add half for each queen, and subtract half for each ace.</li>
@@ -898,12 +898,14 @@ function plusOne(text, el){
       return weak ? {acc: [slow], code: "slow", why: P + "You have " + L[1] + " hearts, but 3♥ now would force to game. Start with " + slow + ", the slow-down bid, and support hearts next."}
                   : {acc: ["3♥"], code: "raise", why: P + "You have " + L[1] + " hearts and enough for game, so raise to 3♥. It’s forcing to game, so there’s no need to jump to 4♥."};
     if (M >= 0 && L[M] >= 5){
-      var two = "2" + S1(M);
+      var two = "2" + S1(M), before = val({level: 2, strain: 3 - M}) < val({level: 2, strain: slow === "2NT" ? 4 : 3 - SYM.indexOf(slow.charAt(1))});
       if (!weak && slow === "2NT" && L[F[0]] >= 5){
         var w5 = P + "You’re 5-5 or longer in " + SNAME[M] + " and " + SNAME[F[0]] + ". Above 2NT, the fourth suit is natural, so bid 3" + S1(F[0]) + " to show both.";
         return {acc: ["3" + S1(F[0]), two], code: "five5", why: w5, tips: singleTip(two, "3" + S1(F[0]), w5)};
       }
-      return {acc: [two], code: "major", why: P + "You have " + L[M] + " " + SNAME[M] + ", so rebid them: " + two + ". It shows 5 or more " + SNAME[M] + " and can be weak or strong. It’s forcing for one round but not to game."};
+      if (before) return {acc: [two], code: "major", why: P + "You have " + L[M] + " " + SNAME[M] + ", so rebid them: " + two + ". It’s cheaper than the slow-down bid (" + slow + "), so it can be weak or strong. It’s forcing for one round but not to game."};
+      if (!weak) return {acc: [two], code: "major", why: P + "You have " + L[M] + " " + SNAME[M] + " and enough for game. " + two + " skips the cheaper slow-down bid (" + slow + "), so it shows 5 or more " + SNAME[M] + " and forces to game."};
+      return {acc: [slow], code: "slow", why: P + "You have " + L[M] + " " + SNAME[M] + ", but with a weak hand, make the cheapest bid. The slow-down bid, " + slow + ", is cheaper than " + two + ", so it comes first. Partner can still bid " + two + " with 3-card support."};
     }
     if (weak) return {acc: [slow], code: "slow", why: P + "17 + " + pts + " may not be enough for game, so bid " + slowTxt + "."};
     if (s === 2 && L[2] >= 4) return {acc: L[o] >= 3 ? ["3♦", three] : ["3♦"], code: "raise", why: P + "You have " + L[2] + " diamonds and enough for game. Raise to 3♦, which is forcing." + (L[o] >= 3 ? " " + three + " is right too." : "")};
