@@ -86,7 +86,7 @@
     var a = ac(); if (!a) return;
     if (!buzz) return almost();   // not ready yet, or the browser can't decode it
     var s = a.createBufferSource(), g = a.createGain();
-    g.gain.value = 0.22; s.buffer = buzz; s.connect(g); g.connect(a.destination);
+    g.gain.value = 0.154; s.buffer = buzz; s.connect(g); g.connect(a.destination);
     if (buzzing) try { buzzing.stop(); } catch(e){}
     buzzing = s; s.start();
   }
