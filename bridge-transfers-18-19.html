@@ -267,7 +267,7 @@ footer p{margin:.25rem 0}
       <li><strong>Your first bid</strong>, after you responded 1♥︎ or 1♠︎:
         <ul>
           <li><strong>5 cards in your major:</strong> transfer to it. With a balanced hand, 6 HCP or fewer, and no ace or king in another suit, just pass 2NT.</li>
-          <li><strong>6 or more cards in your major:</strong> jump to 4 of it to sign off. Texas transfers (4♦︎ shows hearts, 4♥︎ shows spades) and the 3-level transfer are right too. With 14+ points, transfer and then raise to show slam interest. With 5 HCP or fewer and a ragged suit (no A, K or Q with another honor), transfer at the 3-level and pass.</li>
+          <li><strong>6 or more cards in your major:</strong> jump to 4 of it to sign off. Texas transfers (4♦︎ shows hearts, 4♥︎ shows spades) and the 3-level transfer are right too. With 14+ points, transfer and then raise to show slam interest. With 5 HCP or fewer and a ragged suit (no A, K or Q with another honor), transfer at the 3-level and pass. With 6 HCP, jump to game unless you have no ace and no high cards in the suit.</li>
           <li><strong>4-4 in the majors:</strong> transfer to the one you haven’t bid.</li>
           <li><strong>5 spades with 4 or 5 hearts:</strong> 3♦︎, to show the hearts. With a hand too weak for game, transfer to spades and pass.</li>
           <li><strong>5 hearts with 4 spades:</strong> 3♦︎, then bid 3♠︎ next.</li>
@@ -839,6 +839,11 @@ function plusOne(text, el){
     return {hcp: hcp, pts: p, txt: "You have " + p + " total point" + (p === 1 ? "" : "s") + (lp ? " (" + hcp + " HCP + " + lp + " for length)" : "") + ". ",
       sum: " Partner has 18 or 19, so your side has " + (p + 18) + " or " + (p + 19) + "."};
   }
+  // a 6-card major that should stop at the 3-level: 5 HCP or fewer with a ragged suit, or 6 HCP with no ace and no HCP in the suit
+  function stopSix(hand, my){
+    var h = hcpOf(hand), x = hand[my];
+    return x.length === 6 && (h <= 5 ? !goodSix(x) : h === 6 && x[0] > 3 && hand.every(function(s){ return s[0] !== 0; }));
+  }
   function goodSix(x){ return x[0] <= 2 && x.length > 1 && x[1] <= 4; }   // an A, K or Q with another honor (10 or higher)
   function xferCore(hand, open, my, imps){
     var lens = lensOf(hand), ph = ptHead(hand), hcp = ph.hcp, pts = ph.pts, head = ph.txt;
@@ -855,8 +860,8 @@ function plusOne(text, el){
     function six(w0){
       var t3 = XFER[my], t4 = TEXAS[my], g = "4" + S, o = {};
       if (pts >= 14) return {acc: [t3, t4], texas: 1, code: "own", why: head + w0 + "Bid " + show(my) + ", and plan to raise to " + g + ", which shows slam interest. (Jumping straight to " + g + " would be a sign-off.) " + t4 + ", a Texas transfer, is right too."};
-      if (weak || (n === 6 && hcp <= 5 && !goodSix(hand[my]))){
-        var w = w0 + "With a weak hand" + (goodSix(hand[my]) ? "" : " and a ragged suit") + ", stop at 3" + S + ": bid " + show(my) + ", then pass.";
+      if (weak || stopSix(hand, my)){
+        var w = w0 + (hcp === 6 && !weak ? "6 HCP and a 6-card suit are usually worth game, but not here: you have no ace and no high cards in your " + name + ". So" : "With a weak hand" + (goodSix(hand[my]) ? "" : " and a ragged suit") + ",") + " stop at 3" + S + ": bid " + show(my) + ", then pass.";
         o[t4] = {better: t3, why: head + w}; o[g] = {better: t3, why: head + w};
         return {acc: [t3, t4, g], texas: 1, code: "own", why: head + w, tips: o};
       }
@@ -1068,7 +1073,7 @@ function plusOne(text, el){
     if (b === XFER[my]){
       if (weak) return {acc: ["Pass"], code: "stop", why: h + "With a weak hand, you just wanted to play in 3" + S + ". Pass."};
       if (n === 6 && L[1 - my] < 4 && L[2] < 5 && L[3] < 5){
-        if (hcp <= 5 && !goodSix(hand[my])) return {acc: ["Pass"], code: "stop", why: h + "With a weak hand and a ragged suit, you just wanted to play in 3" + S + ". Pass."};
+        if (stopSix(hand, my)) return {acc: ["Pass"], code: "stop", why: h + "Your hand isn’t worth game" + (hcp === 6 ? ", with no ace and no high cards in your " + nm : "") + ". You just wanted to play in 3" + S + ". Pass."};
         if (pts === 14 || pts === 15) return {acc: ["4" + S], code: "slam", why: h + "Raise to 4" + S + ". Transferring first and then raising shows 6 or more " + nm + " and slam interest. (Jumping straight to 4" + S + " would have been a sign-off.)"};
         return null;
       }

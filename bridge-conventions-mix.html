@@ -765,6 +765,11 @@ function plusOne(text, el){
     return {hcp: hcp, pts: p, txt: "You have " + p + " total point" + (p === 1 ? "" : "s") + (lp ? " (" + hcp + " HCP + " + lp + " for length)" : "") + ". ",
       sum: " Partner has 18 or 19, so your side has " + (p + 18) + " or " + (p + 19) + "."};
   }
+  // a 6-card major that should stop at the 3-level: 5 HCP or fewer with a ragged suit, or 6 HCP with no ace and no HCP in the suit
+  function stopSix(hand, my){
+    var h = hcpOf(hand), x = hand[my];
+    return x.length === 6 && (h <= 5 ? !goodSix(x) : h === 6 && x[0] > 3 && hand.every(function(s){ return s[0] !== 0; }));
+  }
   function goodSix(x){ return x[0] <= 2 && x.length > 1 && x[1] <= 4; }   // an A, K or Q with another honor (10 or higher)
   function xferCore(hand, open, my, imps){
     var lens = lensOf(hand), ph = ptHead(hand), hcp = ph.hcp, pts = ph.pts, head = ph.txt;
@@ -781,8 +786,8 @@ function plusOne(text, el){
     function six(w0){
       var t3 = XFER[my], t4 = TEXAS[my], g = "4" + S, o = {};
       if (pts >= 14) return {acc: [t3, t4], texas: 1, code: "own", why: head + w0 + "Bid " + show(my) + ", and plan to raise to " + g + ", which shows slam interest. (Jumping straight to " + g + " would be a sign-off.) " + t4 + ", a Texas transfer, is right too."};
-      if (weak || (n === 6 && hcp <= 5 && !goodSix(hand[my]))){
-        var w = w0 + "With a weak hand" + (goodSix(hand[my]) ? "" : " and a ragged suit") + ", stop at 3" + S + ": bid " + show(my) + ", then pass.";
+      if (weak || stopSix(hand, my)){
+        var w = w0 + (hcp === 6 && !weak ? "6 HCP and a 6-card suit are usually worth game, but not here: you have no ace and no high cards in your " + name + ". So" : "With a weak hand" + (goodSix(hand[my]) ? "" : " and a ragged suit") + ",") + " stop at 3" + S + ": bid " + show(my) + ", then pass.";
         o[t4] = {better: t3, why: head + w}; o[g] = {better: t3, why: head + w};
         return {acc: [t3, t4, g], texas: 1, code: "own", why: head + w, tips: o};
       }
