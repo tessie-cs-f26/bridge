@@ -253,14 +253,14 @@ footer p{margin:.25rem 0}
     </svg>
     <div>
       <h1>Conventions Mix</h1>
-      <p class="sub">Eight conventions in random order: Landy, Unusual 2NT, Michaels, support doubles, Lebensohl, Jordan, Jacoby 2NT and splinters, and the rare responses to 1NT. What’s your bid?</p>
+      <p class="sub">Nine conventions in random order: Landy, Unusual 2NT, Michaels, support doubles, Lebensohl, Jordan, Jacoby 2NT and splinters, the rare responses to 1NT, and transfers over 18-19 balanced. What’s your bid?</p>
     </div>
   </header>
 
   <details class="rules">
     <summary>How it works</summary>
     <ul>
-      <li>Each hand comes from one of these eight auctions, picked at random. Scoring is always IMPs, and the vulnerability is always shown.</li>
+      <li>Each hand comes from one of these nine auctions, picked at random. Scoring is always IMPs, and the vulnerability is always shown.</li>
       <li><strong>Landy:</strong> East opens 1NT (15 to 17). 2♣︎ shows both majors, here 5-4-3-1 or 5-5-2-1 with 7 losers or fewer.</li>
       <li><strong>Unusual 2NT:</strong> after East’s 1 of a suit, 2NT shows the two lowest unbid suits. After West opens and East bids another suit at the 1-level, it shows the other two. You’re 5-5 or longer, with 6 playing tricks (13 minus losers) not vulnerable or 7 vulnerable.</li>
       <li><strong>Michaels:</strong> after East’s 1 of a suit, or after West opens a suit and East bids 1NT, bid 2 of the opened suit. Over a minor it shows both majors. Over a major it shows the other major and a minor. You’re 5-5 or longer with 6 playing tricks (7 for 2♠︎ when vulnerable).</li>
@@ -269,6 +269,7 @@ footer p{margin:.25rem 0}
       <li><strong>Lebensohl</strong> over East’s natural 2♥︎ or 2♠︎, after partner’s 1NT: with 10+ points, bid your suit at the 3-level. If your suit outranks East’s, bid it at the 2-level with 0 to 7, or start with 2NT with 8 or 9. If it doesn’t, start with 2NT with 0 to 9.</li>
       <li><strong>After partner’s 1♥︎ or 1♠︎ is doubled, with 4+ card support:</strong> with 5+ trumps, a singleton or void, and fewer than 11 support points, jump to 4. Otherwise, Jordan 2NT with 10+ support points, or the mixed raise to 3 with 6 to 9.</li>
       <li><strong>After partner’s 1♥︎ or 1♠︎, with 4+ card support and 13+ support points:</strong> a splinter (a double jump in the short suit) with a singleton or void, or Jacoby 2NT without one.</li>
+      <li><strong>Transfers after partner jumps to 2NT</strong> (balanced, 18 or 19) over your 1♥︎ or 1♠︎: 3♣︎ shows diamonds, 3♦︎ hearts, 3♥︎ spades and 3♠︎ clubs. Transfer with 5 or more cards in your major, 4 of an unbid major, or an unbalanced hand with a 5-card minor. With 6 or more of your major, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades) counts as right too. With two suits to show, follow the rules in Transfers over 18-19 Bal.</li>
       <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit. <strong>Support points</strong> = HCP + 1 for a doubleton, 3 for a singleton, 5 for a void. Never both.</li>
       <li><strong>One point off, after a double of partner’s major:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -594,7 +595,7 @@ function plusOne(text, el){
     return null; // not covered by these rules; deal again
   }
 
-  // ----- Conventions Mix: eight kinds of auction, picked at random, where an artificial bid is right -----
+  // ----- Conventions Mix: nine kinds of auction, picked at random, where an artificial bid is right -----
   // suits: 0 ♠, 1 ♥, 2 ♦, 3 ♣ (a lower index ranks higher). ranks: 0 A, 1 K, 2 Q, 3 J, 4 10, ...
   var SYM = "♠♥♦♣", SNAME = SUIT_NAME;
   var VULS2 = [["Neither side vulnerable", false], ["Both sides vulnerable", true], ["Favorable", false], ["Unfavorable", true]];
@@ -729,13 +730,88 @@ function plusOne(text, el){
   function isNT(h){ var p = hcpOf(h); return p >= 15 && p <= 17 && isBal(shapeOf(lensOf(h))); }
   function opens(h, vul){ var b = analyze(h, vul).bid; return /^1[♠♥♦♣]$/.test(b) ? SYM.indexOf(b.charAt(1)) : -1; }
   function names(a, b){ return SNAME[Math.min(a, b)] + " and " + SNAME[Math.max(a, b)]; }
-  var HEAD = {west: ["West", "Partner", "East", "You"], you: ["You", "West", "Partner", "East"]};
+  var HEAD = {west: ["West", "Partner", "East", "You"], you: ["You", "West", "Partner", "East"], partner: ["Partner", "East", "You", "West"]};
 
   // your two suits are 5-5 or longer, with enough playing tricks (13 − losers) for the level
   function twoSuiter(hand, vul, need){
     var L = lensOf(hand), s = [0, 1, 2, 3].filter(function(i){ return L[i] >= 5; }), lt = losers(hand);
     return s.length === 2 && hcpOf(hand) <= 17 && 13 - lt >= need ? {s: s, lt: lt, tricks: 13 - lt} : null;
   }
+  // transfers after partner shows 18 or 19 balanced (same rules as Transfers over 18-19 Bal)
+  var TEXAS = ["4♥", "4♦"];                 // Texas transfers: the bid that shows 6+ spades, 6+ hearts
+  var XFER = ["3♥", "3♦", "3♣", "3♠"];     // the bid that shows spades, hearts, diamonds, clubs
+  function xferFor(hand, open, my, imps){
+    var a = xferCore(hand, open, my, imps), n = hand[my].length, tx = TEXAS[my];
+    // Texas: with 6 or more cards in your own major, transferring at the 4-level counts wherever the 3-level transfer to it does
+    if (!a || n < 6 || a.acc.indexOf(XFER[my]) < 0) return a;
+    a.acc = a.acc.concat(tx);
+    if (a.code === "own") a.why += " With " + n + " " + SNAME[my] + ", " + tx + " (a Texas transfer) is right too.";
+    else {                                                          // two suits to show: right, but a popup points out the better bid
+      a.tips = a.tips || {};
+      a.tips[tx] = {better: a.acc[0], why: a.why + " " + tx + " (a Texas transfer) gets you to game in " + SNAME[my] + " but hides your second suit."};
+    }
+    return a;
+  }
+  function xferCore(hand, open, my, imps){
+    var lens = lensOf(hand), hcp = hcpOf(hand), lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
+    var sh = shapeOf(lens), oSuit = SYM.indexOf(open.charAt(1)), other = 1 - my, n = lens[my], name = SNAME[my];
+    if (pts < 4 || (oSuit === 1 && lens[1] >= 3)) return null;      // a heart fit is a different problem
+    var bal = isBal(sh), flat = bal || sh === "5422";
+    var minor = lens[2] >= 5 && lens[2] >= lens[3] ? 2 : lens[3] >= 5 ? 3 : -1;
+    var head = "You have " + pts + " total points" + (lp ? " (" + hcp + " HCP + " + lp + " for length)" : "") + ". ";
+    function show(s){ return XFER[s] + ", the transfer to " + SNAME[s]; }
+    function tip(b, better, w){ var o = {}; o[b] = {better: better, why: head + w}; return o; }
+    var unbid = oSuit !== other && lens[other] >= 4;
+    var game = imps ? 6 : 7;                                        // the fewest points that go on to 3NT
+    if (unbid && n >= 5){
+      var o = lens[other], own = SNAME[my], oth = SNAME[other];
+      // 7-4: treat it as one-suited; the 7-card suit should usually be trump
+      if (n >= 7 && o === 4){
+        var w7 = "With " + n + " " + own + ", treat the hand as one-suited and ignore the 4 " + oth + ": your " + own + " should usually be trump. Bid " + show(my) + ".";
+        return {acc: [XFER[my], XFER[other]], code: "own", why: head + w7, tips: tip(XFER[other], XFER[my], w7)};
+      }
+      // 6-4 (or 6-5): the other major first, then rebid your own; your own major counts as right with a popup
+      if (n >= 6 && !(my === 0 && o >= 5)){
+        var w6 = "With " + n + " " + own + " and " + o + " " + oth + ", bid " + show(other) + ", and plan to bid your " + own + " next. That tells partner about both suits.";
+        return {acc: [XFER[other], XFER[my]], code: "majors", why: head + w6, tips: tip(XFER[my], XFER[other], w6)};
+      }
+      if (my === 0) return {acc: [XFER[1]], code: "majors", why: head + "With " + n + " spades and " + o + " hearts, bid " + show(1) + ". You could have a big heart fit, and 3♥ would show only the spades."};
+      return {acc: [XFER[1]], code: "majors", why: head + "With 5 hearts and 4 spades, bid " + show(1) + ", and plan to bid 3♠ next."};
+    }
+    if (unbid){
+      if (pts < game) return null;                                   // weak and 4-4: not covered by these rules
+      var wu = "You have 4 " + SNAME[other] + " that partner hasn’t heard about, and partner could have 4 too. Bid " + show(other) + ".";
+      if (minor >= 0 && !flat) return {acc: [XFER[other], XFER[minor]], code: "unbid", why: head + wu, tips: tip(XFER[minor], XFER[other], wu + " Look for the major-suit fit before showing your " + SNAME[minor] + ".")};
+      return {acc: [XFER[other]], code: "unbid", why: head + wu};
+    }
+    if (n >= 5){
+      if (minor === 2){
+        var wd = "With " + n + " " + name + " and " + lens[2] + " diamonds, bid " + show(2) + ", and plan to bid your " + name + " next.";
+        return n >= 6 ? {acc: [XFER[2], XFER[my]], code: "two", why: head + wd, tips: tip(XFER[my], XFER[2], wd)} : {acc: [XFER[2]], code: "two", why: head + wd};
+      }
+      if (minor === 3){
+        var wc = "With " + n + " " + name + " and " + lens[3] + " clubs, bid " + show(my) + ", and plan to bid your clubs next.";
+        return {acc: [XFER[my], XFER[3]], code: "two", why: head + wc, tips: tip(XFER[3], XFER[my], wc)};
+      }
+      var wo = "You have " + n + " " + name + ", more than the 4 you promised, and partner could have 3. Bid " + show(my) + "." + (pts < 7 ? " With a weak hand you can pass when partner bids 3" + SYM.charAt(my) + "." : "");
+      return {acc: [XFER[my]], code: "own", why: head + wo};
+    }
+    if (minor >= 0 && !flat) return {acc: [XFER[minor]], code: "minor", why: head + "Your hand is unbalanced with " + lens[minor] + " " + SNAME[minor] + ", so bid " + show(minor) + ". Partner already knows about your 4 " + name + "."};
+    if (!flat && pts >= 14) return null;                             // 4-4-4-1 and slam values: not covered by these rules
+    var sum = " Partner has 18 or 19, so your side has " + (pts + 18) + " or " + (pts + 19) + ".", no = "You have no interest in a suit contract. ";
+    var b, c, w2;
+    if (pts < game){ b = "Pass"; c = "pass"; w2 = pts === 6 ? "With 6 at matchpoints, pass. (At IMPs, 6 is enough for 3NT.)" : "With fewer than 6, pass."; }
+    else if (pts === 6){ b = "3NT"; c = "nt3"; w2 = "With 6 at IMPs, bid 3NT. (At matchpoints, pass.)"; }
+    else if (pts <= 13){ b = "3NT"; c = "nt3"; w2 = "With 7 to 13, bid 3NT."; }
+    else if (pts === 14){ b = "4NT"; c = "nt4"; w2 = "With 14, bid 4NT to invite 6NT."; }
+    else if (pts <= 17){ b = "6NT"; c = "nt6"; w2 = "With 15 to 17, bid 6NT."; }
+    else if (pts === 18){ b = "5NT"; c = "nt5"; w2 = "With 18, bid 5NT to invite 7NT."; }
+    else { b = "7NT"; c = "nt7"; w2 = "With 19 or more, bid 7NT."; }
+    var acc = [b];
+    if (minor >= 0 && pts >= 14){ acc.push(XFER[minor]); w2 += " With 5 " + SNAME[minor] + ", " + show(minor) + ", is fine too."; }
+    return {acc: acc, code: c, why: head + no + w2 + sum};
+  }
+
   var KINDS = {
     // 1. East opens 1NT; you have both majors, 5-4-3-1 or 5-5-2-1
     landy: function(vul){
@@ -854,6 +930,22 @@ function plusOne(text, el){
           var rr = respondTo("1" + SYM.charAt(op), hand, vul);
           if (!rr || !(rr.acc[0] === "2NT" || (/^[34]/.test(rr.acc[0]) && rr.acc[0].charAt(1) !== SYM.charAt(op)))) continue;
           return {hand: hand, head: HEAD.west, calls: ["", "1" + SYM.charAt(op), "Pass"], a: {acc: rr.acc, code: "jacoby", why: rr.why}};
+        }
+      }
+    },
+    // 9. partner opens, you bid a major, and partner jumps to 2NT with a balanced 18 or 19: transfers
+    xfer: function(vul){
+      for (;;){
+        var c = newDeck(), north = take(c, 0), L = lensOf(north), p = ptsOf(north);
+        if (p < 18 || p > 19 || !isBal(shapeOf(L))) continue;
+        var op = opens(north, false); if (op < 1) continue;
+        for (var i = 0; i < 20; i++){
+          var hand = take(c, 13), open = "1" + SYM.charAt(op), rr = respondTo(open, hand, vul);
+          if (!rr || !/^1[♥♠]$/.test(rr.acc[0])) continue;
+          var my = SYM.indexOf(rr.acc[0].charAt(1)); if (L[my] > 3) continue;   // partner would have raised
+          var a = xferFor(hand, open, my, true);
+          if (!a || XFER.indexOf(a.acc[0]) < 0) continue;            // only hands where a transfer is best
+          return {hand: hand, head: HEAD.partner, calls: [open, "Pass", rr.acc[0], "Pass", "2NT", "Pass"], a: a};
         }
       }
     }
