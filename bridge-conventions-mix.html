@@ -1,0 +1,1417 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Conventions Mix</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf7; --ink:#1d2a5c; --muted:#6b7394; --line:#d9dcea; --field:#ffffff;
+  --unit:#e9b414; --rod:#3a6fd0; --good:#1f8456; --bad:#c9403a;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+    --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+  --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+  color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; min-height:100%;
+  background:var(--paper); color:var(--ink);
+  font-family:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric:tabular-nums;
+  line-height:1.45;
+}
+.app{max-width:40rem; margin:0 auto; padding:1.25rem 1.25rem 2rem}
+header{display:flex; align-items:center; gap:.85rem}
+header svg{flex:none; width:3.6rem; height:auto}
+h1{margin:0; font-size:2rem; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.sub{margin:.35rem 0 0; color:var(--muted); font-size:.95rem; max-width:34rem}
+
+.settings{display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; margin:1.25rem 0 1rem}
+.seg{display:flex; align-items:center; gap:.5rem}
+.seg-name{font-size:.85rem; color:var(--muted)}
+.seg-btns{display:inline-flex; border:1.5px solid var(--line); border-radius:999px; padding:2px; background:var(--field)}
+.seg-btns button{
+  font:inherit; font-size:.88rem; color:var(--ink); background:transparent; border:0;
+  padding:.35rem .8rem; border-radius:999px; cursor:pointer;
+}
+.seg-btns button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.seg-btns button:disabled{cursor:not-allowed; opacity:.55}
+button:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+
+.stats{display:flex; justify-content:space-between; align-items:flex-end; margin-top:.5rem}
+.stat{display:flex; flex-direction:column}
+.stat.right{align-items:flex-end}
+.big{font-size:2.4rem; font-weight:700; line-height:1}
+.of{color:var(--muted); font-weight:500}
+.lbl{font-size:.8rem; color:var(--muted)}
+.timebar{height:6px; background:var(--line); border-radius:3px; margin:.6rem 0 0; overflow:hidden}
+#timefill{height:100%; width:100%; background:var(--rod); transform-origin:left center}
+#timefill.low{background:var(--bad)}
+
+.stage{min-height:21rem; display:flex; flex-direction:column; justify-content:center; padding:1.25rem 0}
+[hidden]{display:none !important}
+
+.ready{text-align:center}
+.ready p{font-size:1.3rem; margin:0 0 1rem}
+.kbd{display:inline-block; border:1.5px solid var(--line); border-bottom-width:3px; border-radius:6px; padding:0 .4em; font-size:.9em; background:var(--field)}
+.primary{
+  font:inherit; font-weight:700; font-size:1.1rem; color:var(--paper); background:var(--rod);
+  border:0; border-radius:999px; padding:.7rem 1.6rem; cursor:pointer;
+}
+
+.board{display:flex; flex-direction:column; gap:.3rem}
+.row{display:grid; grid-template-columns:1fr 1fr; column-gap:.4em; align-items:baseline}
+.row .q{text-align:right; white-space:nowrap}
+.row .a{text-align:left; white-space:nowrap}
+.row.done{font-size:1.2rem; color:var(--muted)}
+.row.done.good .a{color:var(--good); font-weight:700}
+.row.done.bad .a s{color:var(--bad)}
+.row.done.bad .fix{color:var(--ink); font-weight:700; margin-left:.4em}
+.row.cur{font-size:clamp(2.4rem, 10vw, 3.4rem); font-weight:700; margin:.35rem 0; align-items:center}
+.hand{display:inline-flex; flex-direction:column; align-items:flex-start; gap:.15em; font-size:.62em; font-weight:600; text-align:left; background:var(--field); border:1.5px solid var(--line); border-radius:12px; padding:.45em .8em; letter-spacing:.04em}
+.hand .suit{white-space:nowrap}
+.hand .sym{display:inline-block; width:1.2em}
+.red{color:#d23b34}
+.org{color:#e07a10}
+.grn{color:#1f8a4c}
+.blk{color:var(--ink)}
+.split{font-size:.85em; font-weight:500; color:var(--muted)}
+.rb-step{font-size:.36em; font-weight:500; color:var(--muted); margin-top:.5em; text-align:center; white-space:normal}
+.rb-step.ok{color:var(--good)} .rb-step.no{color:var(--bad)}
+.rb-auction{display:grid; grid-template-columns:repeat(4, minmax(3.2em, auto)); gap:.1em 1em; justify-content:center; font-size:.4em; margin-top:.5em; border:1.5px solid var(--line); border-radius:10px; background:var(--field); padding:.35em .8em}
+.rb-auction > span{font-size:.75em; color:var(--muted); text-align:center}
+.rb-auction b{text-align:center; min-height:1.3em}
+.rb-auction b.q{color:var(--rod)}
+.vul{font-size:.36em; font-weight:400; color:var(--muted); margin-bottom:.4em; white-space:normal; text-align:center; max-width:22rem}
+.hcpline{align-self:stretch; text-align:center; font-size:.55em; font-weight:600; color:var(--muted); border-top:1px solid var(--line); margin-top:.25em; padding-top:.3em; letter-spacing:0}
+.vul b{color:var(--ink); font-weight:600}
+.bidbox{display:flex; flex-direction:column; gap:.35rem; font-size:1rem; margin-top:.3rem}
+.bb-row{display:flex; gap:.3rem; justify-content:center; flex-wrap:wrap}
+.bb{font:inherit; font-size:1.15rem; font-weight:700; min-width:2.6rem; padding:.45rem .5rem; border-radius:10px; border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer; touch-action:manipulation}
+.bb.st{min-width:3rem; font-size:1.35rem}
+.bb.st.red{color:#d23b34} .bb.st.org{color:#e07a10} .bb.st.grn{color:#1f8a4c}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .bb.st.red{color:#ff7a73} :root:not([data-theme="light"]) .bb.st.org{color:#ffa94d} :root:not([data-theme="light"]) .bb.st.grn{color:#4cc48b} }
+.bb.st.on{color:#fff !important}
+.bb.pass{color:var(--good); border-color:var(--good)}
+.bb.dbl{color:var(--bad); border-color:var(--bad)}
+.bb.on{background:var(--rod); border-color:var(--rod); color:#fff}
+.bb:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.pad{display:none !important}
+.row.done .fix span, .row.done s span{font-weight:700}
+
+.auction{display:flex; justify-content:center; font-size:.42em; font-weight:500; margin-top:.35em; border:1.5px solid var(--line); border-radius:10px; background:var(--field); padding:.3em .4em}
+.auction > div{display:flex; flex-direction:column; align-items:center; padding:0 .8em; min-width:4.5em}
+.auction > div > span{font-size:.75em; color:var(--muted)}
+.auction b{font-size:1.3em}
+.row.cur{display:flex !important; flex-direction:column; align-items:center; gap:.4rem}
+.row.cur .q{display:flex; flex-direction:column; align-items:center}
+.row.cur .a{text-align:center}
+.row.done{display:block; text-align:center; font-size:1rem; line-height:1.5}
+.row.done .q, .row.done .a{white-space:normal; margin:0 .2em}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .red{color:#ff7a73} :root:not([data-theme="light"]) .org{color:#ffa94d} :root:not([data-theme="light"]) .grn{color:#4cc48b} }
+.row.done .q span{font-weight:700}
+.row.next{display:none}
+.box{display:inline-block; min-width:2.1ch; border-bottom:.07em solid var(--rod); position:relative}
+.box::after{
+  content:""; display:inline-block; width:.06em; height:.8em; background:var(--ink);
+  margin-left:.04em; vertical-align:-.05em; animation:blink 1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+.row.next{font-size:1.35rem; color:var(--muted)}
+.row.next + .row.next{opacity:.5}
+.row.fresh.good{animation:popg .35s ease-out}
+.row.fresh.bad{animation:shake .35s ease-out}
+@keyframes popg{from{transform:translateY(.5rem); opacity:.2}to{transform:none; opacity:1}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.over{text-align:center}
+.over h2{margin:0; font-size:1.1rem; color:var(--muted); font-weight:500}
+.final{font-size:3.2rem; font-weight:700; margin:.2rem 0 0; line-height:1.1}
+.final small{display:block; font-size:1rem; font-weight:400; color:var(--muted)}
+#bestLine{margin:.6rem 0 0; font-size:1rem}
+#bestLine.new{color:var(--good); font-weight:700}
+.misses{margin:1.25rem auto 0; max-width:24rem; text-align:left}
+.misses h3{font-size:1rem; margin:0 0 .4rem; font-weight:500}
+.misses{max-width:30rem}
+.misses ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.5rem}
+.misses li{border:1.5px solid var(--line); border-radius:10px; padding:.45rem .75rem; background:var(--field)}
+.misses .mq{font-weight:500}
+.misses .mq b{color:var(--good)}
+.misses .mw{font-size:.86rem; color:var(--muted); margin-top:.1rem}
+details.rules{margin:.9rem 0 0; font-size:.92rem}
+details.rules summary{cursor:pointer; color:var(--rod); font-weight:500}
+details.rules ul{margin:.4rem 0 0; padding-left:1.3rem}
+details.rules li{margin:.2rem 0}
+.u{font-size:.45em; font-weight:500; color:var(--muted); margin-left:.4em}
+.misses li .n{color:var(--bad); font-size:.85em; margin-left:.3em}
+.clean{margin:1rem 0 0; color:var(--good)}
+.over .actions{margin-top:1.4rem}
+.over .hint{margin:.6rem 0 0; color:var(--muted); font-size:.88rem}
+
+.pad{display:none; grid-template-columns:repeat(3,1fr); gap:.5rem; max-width:20rem; margin:0 auto}
+.pad button{
+  font:inherit; font-size:1.5rem; font-weight:500; padding:.6rem 0; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer;
+  touch-action:manipulation;
+}
+.pad button:active{background:var(--line)}
+@media (pointer:coarse){ .pad.on{display:grid} }
+
+.fr{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; margin:0 .08em}
+.fr > span:first-child{border-bottom:.07em solid currentColor; padding:0 .12em .04em}
+.fr > span:last-child{padding:.04em .12em 0}
+.row.done .fr{font-size:.85em}
+.pad .enter{grid-column:1 / -1; background:var(--rod); color:var(--paper); border-color:var(--rod); font-size:1.15rem; font-weight:700}
+footer{margin-top:1.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:.8rem}
+footer p{margin:.25rem 0}
+
+.lb{margin:1.5rem auto 0; max-width:22rem; text-align:left}
+.lb h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.lb ol{margin:0; padding:0; list-style:none; counter-reset:r; border:1.5px solid var(--line); border-radius:12px; background:var(--field); overflow:hidden}
+.lb li{counter-increment:r; display:flex; gap:.6rem; align-items:baseline; padding:.35rem .8rem; border-top:1px solid var(--line)}
+.lb li:first-child{border-top:0}
+.lb li::before{content:counter(r); width:1.4rem; color:var(--muted); font-size:.85rem}
+.lb .lb-n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lb .lb-s{font-weight:700}
+.lb .lb-s small{font-weight:400; color:var(--muted)}
+.lb li.me{background:color-mix(in srgb, var(--rod) 18%, transparent); font-weight:700}
+.lb-note{color:var(--muted); font-size:.9rem; text-align:center; margin:0}
+.lb-clear{display:block; margin:.5rem auto 0; font:inherit; font-size:.8rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer}
+.save{margin:.9rem auto 0; max-width:22rem; text-align:left}
+.save label{display:block; font-size:.9rem; color:var(--muted); margin-bottom:.3rem}
+.save-row{display:flex; gap:.5rem}
+.save input{flex:1; min-width:0; font:inherit; font-size:1rem; padding:.55rem .9rem; border:1.5px solid var(--line); border-radius:999px; background:var(--field); color:var(--ink)}
+.save input:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
+.primary.small{font-size:.95rem; padding:.55rem 1.1rem}
+
+.home-link{display:inline-block; margin-left:.6rem; font:inherit; font-weight:700; font-size:1.1rem; color:var(--rod); background:transparent; border:2px solid var(--rod); border-radius:999px; padding:.6rem 1.4rem; text-decoration:none}
+.home-link:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.top-home{display:inline-block; font-size:.85rem; color:var(--muted); text-decoration:none; margin-bottom:.6rem}
+.top-home:hover{color:var(--rod)}
+
+.cb{margin-top:1.4rem}
+.cb .cb-note{font-size:.8rem; color:var(--muted); margin:.4rem 0 .7rem; text-align:center}
+.cb .cb-msg{font-size:.9rem; text-align:center; margin:.4rem 0 .6rem}
+.cb .cb-msg.err{color:var(--bad)}
+.cb .cb-msg.okm{color:var(--good); font-weight:700}
+
+@media (prefers-reduced-motion: reduce){
+  .box::after{animation:none}
+  .row.fresh.good,.row.fresh.bad{animation:none}
+}
+.cb-toggle{text-align:center; margin:.5rem 0 0}
+.cb-tbtn{font:inherit; font-size:.85rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer; padding:.2rem .4rem}
+.cb-tbtn:hover{color:inherit}
+.recap{margin:1rem auto 0; max-width:34rem; text-align:left}
+.recap h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.recap-list{margin:0; padding:0 0 0 1.6rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field)}
+.recap-list li{padding:.35rem .6rem .35rem .2rem; border-top:1px solid var(--line); font-size:.92rem; line-height:1.4}
+.recap-list li:first-child{border-top:0}
+.rc-q{color:var(--muted)}
+.rc-ok{color:var(--good); font-weight:700}
+.rc-bad{color:var(--bad); font-weight:700}
+.rc-fix{color:var(--good); font-weight:700}
+.cb-start{margin:1rem auto 0; max-width:22rem}
+.cb-start h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.cb-start ol{margin:0; padding:0 0 0 1.8rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); text-align:left}
+.cb-start li{padding:.3rem .6rem .3rem .2rem; border-top:1px solid var(--line); display:flex; gap:.5rem; align-items:baseline}
+.cb-start li:first-child{border-top:0}
+.cb-start .n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cb-start .s{font-weight:700}
+.cb-start li.me{font-weight:700; color:var(--rod)}
+.cb-who{font-size:.85rem; color:var(--muted); text-align:center; margin:.2rem 0 .4rem}
+.cb-who b{color:var(--ink)}
+.plus1{position:absolute; font-size:1.6rem; font-weight:700; line-height:1; color:var(--good, #1f8456); pointer-events:none; white-space:nowrap; animation:plusUp .9s ease-out forwards}
+@keyframes plusUp{0%{opacity:0; transform:translateY(.4rem) scale(.8)} 20%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-1.6rem) scale(1)}}
+@media (prefers-reduced-motion: reduce){ .plus1{animation:none} }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="top-home" href="./" data-home>← All bridge games</a>
+  <header>
+    <svg viewBox="0 0 64 40" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/>
+      <text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif"><tspan fill="#ffffff">♠</tspan><tspan fill="#ffb3ae">♥︎</tspan><tspan fill="#ffc98a">♦︎</tspan><tspan fill="#9be3b8">♣</tspan></text>
+    </svg>
+    <div>
+      <h1>Conventions Mix</h1>
+      <p class="sub">Eight conventions in random order: Landy, Unusual 2NT, Michaels, support doubles, Lebensohl, Jordan, Jacoby 2NT and splinters, and the rare responses to 1NT. What’s your bid?</p>
+    </div>
+  </header>
+
+  <details class="rules">
+    <summary>How it works</summary>
+    <ul>
+      <li>Each hand comes from one of these eight auctions, picked at random. Scoring is always IMPs, and the vulnerability is always shown.</li>
+      <li><strong>Landy:</strong> East opens 1NT (15 to 17). 2♣︎ shows both majors, here 5-4-3-1 or 5-5-2-1 with 7 losers or fewer.</li>
+      <li><strong>Unusual 2NT:</strong> after East’s 1 of a suit, 2NT shows the two lowest unbid suits. After West opens and East bids another suit at the 1-level, it shows the other two. You’re 5-5 or longer, with 6 playing tricks (13 minus losers) not vulnerable or 7 vulnerable.</li>
+      <li><strong>Michaels:</strong> after East’s 1 of a suit, or after West opens a suit and East bids 1NT, bid 2 of the opened suit. Over a minor it shows both majors. Over a major it shows the other major and a minor. You’re 5-5 or longer with 6 playing tricks (7 for 2♠︎ when vulnerable).</li>
+      <li><strong>Responses to 1NT, with 10+ points:</strong> 3♦︎ shows 5-5 or longer in the minors. 3♥︎ shows 3 spades, 1 heart and 5-4 in the minors. 3♠︎ shows 1 spade, 3 hearts and 5-4 in the minors.</li>
+      <li><strong>Support double:</strong> you open a minor, partner bids a major, and East overcalls below 2 of that major. Double with exactly 3 cards in partner’s major.</li>
+      <li><strong>Lebensohl</strong> over East’s natural 2♥︎ or 2♠︎, after partner’s 1NT: with 10+ points, bid your suit at the 3-level. If your suit outranks East’s, bid it at the 2-level with 0 to 7, or start with 2NT with 8 or 9. If it doesn’t, start with 2NT with 0 to 9.</li>
+      <li><strong>After partner’s 1♥︎ or 1♠︎ is doubled, with 4+ card support:</strong> Jordan 2NT with 10+ support points, or the mixed raise to 3 with 6 to 9.</li>
+      <li><strong>After partner’s 1♥︎ or 1♠︎, with 4+ card support and 13+ support points:</strong> a splinter (a double jump in the short suit) with a singleton or void, or Jacoby 2NT without one.</li>
+      <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit. <strong>Support points</strong> = HCP + 1 for a doubleton, 3 for a singleton, 5 for a void. Never both.</li>
+      <li><strong>One point off, after a double of partner’s major:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
+      <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
+      <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
+    </ul>
+  </details>
+
+  <div class="stats">
+    <div class="stat"><span class="big" id="time">60</span><span class="lbl" id="tlbl">seconds left</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">current streak</span></div>
+  </div>
+  <div class="timebar"><div id="timefill"></div></div>
+
+  <main class="stage">
+    <section class="ready" id="readyView">
+      <p>Press <span class="kbd">Space</span> or <span class="kbd">Enter</span> to start</p>
+      <button type="button" class="primary" id="startBtn">Start</button>
+      <div class="cb-start" id="cbStart" hidden></div>
+      <div class="lb" id="lbReady"></div>
+    </section>
+
+    <section id="playView" hidden>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="over" id="overView" hidden>
+      <h2 id="overTitle">Time’s up</h2>
+      <p class="final"><span id="fRight">0</span><small><span id="fTried"></span></small></p>
+      <p id="bestLine"></p>
+      <div class="lb cb" id="classBoard" hidden></div>
+      <div class="recap" id="recap"></div>
+      <div class="lb" id="lbOver"></div>
+      <div class="misses" id="missWrap" hidden>
+        <h3>Hands to review</h3>
+        <ul id="missList"></ul>
+      </div>
+      <p class="clean" id="cleanLine" hidden>No misses this round.</p>
+      <div class="actions"><button type="button" class="primary" id="againBtn">Play again</button><a class="home-link" href="./" data-home>All bridge games</a></div>
+      <p class="hint">or press <span class="kbd">Space</span>. Press <span class="kbd">Esc</span> to reset.</p>
+    </section>
+  </main>
+
+  <div class="pad" id="pad" aria-label="Number pad">
+    <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+    <button type="button" data-d="" disabled aria-hidden="true"></button><button type="button" data-d="0">0</button><button type="button" data-d="back" aria-label="Delete">⌫</button>
+    <button type="button" class="enter" data-d="enter">Enter</button>
+  </div>
+
+  <footer>
+    <p>Pick a level and a strain, or Dbl or Pass. <span class="kbd">Esc</span> resets.</p>
+  </footer>
+</div>
+
+<script src="scores-config.js"></script>
+<script src="sfx.js?v=6"></script>
+<script src="quiz.js?v=16"></script>
+<script>
+// a "+1" that floats up beside the score when an answer is right
+function plusOne(text, el){
+  el = el || document.getElementById("qzCur") || document.getElementById("right");
+  if (!el) return;
+  var par = el.parentNode;
+  if (getComputedStyle(par).position === "static") par.style.position = "relative";
+  var f = document.createElement("span");
+  f.className = "plus1"; f.textContent = text || "+1";
+  par.appendChild(f);
+  // put it to the left of the score, unless the score sits at the left edge of the screen
+  var left = el.getBoundingClientRect().left > f.offsetWidth + 12 ? el.offsetLeft - f.offsetWidth - 6 : el.offsetLeft + el.offsetWidth + 6;
+  f.style.left = left + "px"; f.style.top = (el.offsetTop - 4) + "px";
+  setTimeout(function(){ f.remove(); }, 900);
+}
+(function(){
+  // Problem generator: deal a hand with at least 10 HCP and work out the 2/1 opening bid.
+  var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
+  var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
+  var HCP = {A:4, K:3, Q:2, J:1};
+  // a singleton K, Q or J counts 1 point less than usual
+  function stiffOff(h){ return h.length === 1 && h[0] >= 1 && h[0] <= 3 ? 1 : 0; }
+  function stiffCount(hand){ return hand.reduce(function(a, h){ return a + stiffOff(h); }, 0); }
+  // adds a line to the explanation of p (and to its popups) when the hand has one, since the hand itself shows plain HCP
+  function noteStiff(p, hand){
+    var s = [];
+    hand.forEach(function(h, i){ if (stiffOff(h)) s.push("♠♥♦♣".charAt(i) + RANKS[h[0]]); });
+    if (!s.length) return p;
+    var n = " (Your count is " + s.length + " less than the HCP shown, for the singleton " + s.join(" and ") + ".)";
+    p.why += n;
+    if (p.tips) Object.keys(p.tips).forEach(function(k){ p.tips[k].why += n; });
+    return p;
+  }
+  var VULS = [["Neither side vulnerable",""],["Both sides vulnerable",""],["Favorable",""],["Unfavorable",""]];
+  function deal(){
+    var cards = [];
+    for (var su = 0; su < 4; su++) for (var r = 0; r < 13; r++) cards.push([su, r]);
+    for (var i = cards.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)); var t = cards[i]; cards[i] = cards[j]; cards[j] = t; }
+    var hand = [[], [], [], []];
+    cards.slice(0, 13).forEach(function(c){ hand[c[0]].push(c[1]); });
+    hand.forEach(function(h){ h.sort(function(a, b){ return a - b; }); });
+    return hand;
+  }
+  function bidHTML(b){
+    if (b === "X") return "Dbl";
+    if (b === "Pass" || b.slice(1) === "NT") return b;
+    var su = "♠♥♦♣".indexOf(b.charAt(1));
+    return b.charAt(0) + "<span class=\"" + SUITS[su][2] + "\">" + SUITS[su][0] + "</span>";
+  }
+  // ----- the opening bid (same rules as Opening Bids) -----
+  function aceAceKing(hand){
+    var aces = 0, kings = 0, kWithA = false, other = 0;
+    hand.forEach(function(h){
+      var a = h.indexOf(0) >= 0, k = h.indexOf(1) >= 0;
+      if (a) aces++;
+      if (k){ kings++; if (a) kWithA = true; }
+      if (h.indexOf(2) >= 0 || h.indexOf(3) >= 0) other++;
+    });
+    return aces === 2 && kings === 1 && kWithA && other === 0;
+  }
+  function analyze(hand, vul){
+    var lens = hand.map(function(h){ return h.length; }).sort(function(a, b){ return b - a; });
+    var hcp = 0;
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
+    var aak = hcp === 11 && aceAceKing(hand), bonus = aak ? 1 : 0;
+    var aakTxt = aak ? "Two aces and an ace-king count as 12 HCP. " : "";
+    hcp += bonus;
+    var r20 = hcp + lens[0] + lens[1];
+    var core = analyzeCore(hand, bonus);
+    core.aak = aak;
+    if (aak) core.why = aakTxt + core.why;
+    var flat = lens.join("") === "4333";
+    if (hcp === 12 && flat && core.bid !== "Pass"){
+      var r20f = "Rule of 20: 12 HCP + 4 + 3 = 19, under 20";
+      if (vul) return {bid: core.bid, alt: "Pass", cat: core.cat, aak: aak, why: aakTxt + r20f + ". 12 HCP 4-3-3-3 vulnerable: Pass or " + core.bid + " is fine. " + core.why.replace(aakTxt, "")};
+      return {bid: core.bid, cat: core.cat, aak: aak, why: aakTxt + r20f + ", but 12 HCP 4-3-3-3 not vulnerable always opens. " + core.why.replace(aakTxt, "")};
+    }
+    if (r20 >= 20 || core.bid === "Pass") return core;
+    var r20txt = aakTxt + "Rule of 20: " + hcp + " HCP + " + lens[0] + " + " + lens[1] + " = " + r20 + ", under 20";
+    if (hcp === 12) return {bid: core.bid, alt: "Pass", cat: core.cat, aak: aak, why: r20txt + ", but any 12-HCP hand may open, so Pass or " + core.bid + " is fine. " + core.why.replace(aakTxt, "")};
+    return {bid: "Pass", cat: "pass", why: r20txt + ", so pass."};
+  }
+  function analyzeCore(hand, bonus){
+    var lens = hand.map(function(h){ return h.length; });
+    var hcp = bonus || 0;
+    hand.forEach(function(h){ h.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(h); }); });
+    var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
+    var shape = lens.slice().sort(function(a, b){ return b - a; }).join("");
+    var longest = Math.max.apply(null, lens), longSuit = lens.indexOf(longest);
+    var minorLong = longSuit >= 2;
+    var balanced = shape === "4333" || shape === "4432" || shape === "5332" ||
+      (shape === "5422" && minorLong) || (shape === "6322" && minorLong);
+    var cnt = pts + " points (" + hcp + " HCP + " + lp + " LP)";
+    var shapeTxt = lens.join("-") + " in ♠♥♦♣";
+    if (pts <= 11) return {bid: "Pass", cat: "pass", why: cnt + ", so pass with 11 or fewer."};
+    if (pts >= 22) return {bid: "2♣", cat: "2c", why: cnt + ", so open 2♣ with 22 or more."};
+    if (balanced && pts >= 15 && pts <= 17) return {bid: "1NT", cat: "1nt", why: cnt + " and a balanced " + shape.split("").join("-") + " shape, so open 1NT (15 to 17)."};
+    if (balanced && pts >= 20 && pts <= 21) return {bid: "2NT", cat: "2nt", why: cnt + " and a balanced " + shape.split("").join("-") + " shape, so open 2NT (20 to 21)."};
+    var suit, reason;
+    var sixMinor = lens[2] >= 6 || lens[3] >= 6, fiveMajor = lens[0] === 5 ? 0 : lens[1] === 5 ? 1 : -1;
+    if (sixMinor && fiveMajor >= 0 && pts < 16){ suit = fiveMajor; reason = "with 6+ cards in a minor and a 5-card major and under 16 points, open the major"; }
+    else if (longest >= 5){
+      suit = longSuit; // lowest index = highest-ranking among ties
+      var ties = lens.filter(function(l){ return l === longest; }).length;
+      reason = ties > 1 ? "open the higher-ranking of your " + longest + "-card suits" : "open your longest suit";
+    } else {
+      var d = lens[2], c = lens[3];
+      if (d === 4 && c === 4){ suit = 2; reason = "no 5-card suit; with 4-4 in the minors, open 1♦"; }
+      else if (d === 4){ suit = 2; reason = "no 5-card suit and no 4-card major opening; open your 4-card minor"; }
+      else if (c === 4){ suit = 3; reason = "no 5-card suit and no 4-card major opening; open your 4-card minor"; }
+      else if (d === 3 && c === 3){ suit = 3; reason = "no 5-card suit; with 3-3 in the minors, open 1♣"; }
+      else { suit = d > c ? 2 : 3; reason = "no 5-card suit; open your longer minor"; }
+    }
+    var bid = "1" + "♠♥♦♣".charAt(suit);
+    return {bid: bid, cat: "1s", why: cnt + ", shape " + shapeTxt + ": " + reason + (reason.indexOf(bid) >= 0 ? "." : ", " + bid + ".")};
+  }
+  // Bids are compared by value: level * 5 + strain, where clubs 0, diamonds 1, hearts 2, spades 3, notrump 4.
+  // Suit indexes in hands are spades 0, hearts 1, diamonds 2, clubs 3, so strain = 3 - suit.
+  var STRAIN_SYM = ["♣", "♦", "♥", "♠", "NT"];
+  function bidStr(level, strain){ return level + STRAIN_SYM[strain]; }
+  function parseBid(b){ return {level: parseInt(b.charAt(0), 10), strain: STRAIN_SYM.indexOf(b.slice(1))}; }
+  function val(b){ return b.level * 5 + b.strain; }
+  function cheapest(after, strain){ var l = 1; while (l * 5 + strain <= val(after)) l++; return {level: l, strain: strain}; }
+  function jumpOf(b){ return {level: b.level + 1, strain: b.strain}; }
+  var SUIT_NAME = ["spades", "hearts", "diamonds", "clubs"];
+
+  // ----- partner's (or East's) response to 1 of a suit (same rules as Responding to 1 of a Suit) -----
+  function respondTo(open, hand, vul){
+    var r = respondCore(open, hand, vul);
+    if (!r) return r;
+    var hp = 0, ace = false;
+    hand.forEach(function(x){ x.forEach(function(q){ hp += (HCP[RANKS[q]] || 0) - stiffOff(x); if (q === 0) ace = true; }); });
+    var weak = !ace && hp + hand.reduce(function(a, x){ return a + Math.max(0, x.length - 4); }, 0) <= 5;
+    if (weak && r.acc.indexOf("Pass") < 0){
+      r.acc.push("Pass");
+      r.why = r.why.replace(/\(Rosenberg\)/, "(Michael Rosenberg’s rule)") + " With 0–5 points and no ace, passing is never wrong, but Rosie bids " + r.acc[0] + ".";
+    }
+    return r;
+  }
+  function respondCore(open, hand, vul){
+    var lens = hand.map(function(x){ return x.length; });
+    var hcp = 0, aces = 0;
+    hand.forEach(function(x){ x.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(x); if (r === 0) aces++; }); });
+    var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
+    var o = parseBid(open), oSuit = 3 - o.strain, major = oSuit <= 1;
+    var sh = lens.slice().sort(function(a, b){ return b - a; }).join("");
+    var acc = [], why;
+    var canRespond = aces > 0 || pts >= 6;
+    var voidAny = lens.some(function(l){ return l === 0; });
+    if (major){
+      var sup = lens[oSuit], M = oSuit === 0 ? "♠" : "♥";
+      var spades4 = oSuit === 1 && lens[0] >= 4;
+      // a 2/1 response: 2♥ or 2♦ with 5+ cards (the longer one, hearts if equal; never 2♥ over 1♥), otherwise 2♣
+      function twoOverOne(){
+        var h = oSuit === 0 && lens[1] >= 5 ? lens[1] : 0, d = lens[2] >= 5 ? lens[2] : 0;
+        if (h && h >= d) return "2♥";
+        if (d) return "2♦";
+        return "2♣";
+      }
+      // invitational jump shift: a 6+ card suit ranking below the opened suit, bid with a single jump
+      function ijs(){
+        for (var q = 0; q < 4; q++){
+          if (lens[q] >= 6 && 3 - q < o.strain){ var c = cheapest(o, 3 - q); return bidStr(c.level + 1, 3 - q); }
+        }
+        return "";
+      }
+      function oneNT(reason){
+        if (spades4){ acc.push("1♠"); return reason + " With 4 spades, bid 1♠ instead of 1NT."; }
+        acc.push("1NT"); return reason;
+      }
+      if (sup < 3){
+        if (!canRespond){
+          // Rosenberg's must-respond rules for weak hands
+          if (oSuit === 1 && lens[0] >= 5){ acc.push("1♠"); why = "Weak, but a 5-card major you can bid at the 1-level means you must respond (Rosenberg): 1♠."; }
+          else if (oSuit === 0 && lens[1] >= 6){ acc.push("1NT"); why = "Weak, but with 6 hearts you must respond (Rosenberg), so bid 1NT; you can show the hearts later."; }
+          else if (voidAny){ why = oneNT("Weak, but partner opened a major in first seat and you have a void, so you must respond (Rosenberg): 1NT."); }
+          else { acc.push("Pass"); why = "Fewer than 3 " + (M === "♠" ? "spades" : "hearts") + " and " + pts + " points with no ace: pass."; }
+        }
+        else if (pts >= 10 && pts <= 12 && ijs()){ var jb = ijs(); acc.push(jb); if (spades4) acc.push("1♠"); why = "Fewer than 3 " + (M === "♠" ? "spades" : "hearts") + ", " + pts + " points and a 6-card suit ranking below partner’s: make an invitational jump shift, " + jb + "." + (spades4 ? " With 4 spades, 1♠ is fine too." : ""); }
+        else if (pts <= 12){ why = oneNT("Fewer than 3 " + (M === "♠" ? "spades" : "hearts") + " and " + pts + " points: bid the semi-forcing 1NT."); }
+        else if (oSuit === 1 && lens[0] >= 5){ acc.push("1♠"); why = "Fewer than 3 hearts and " + pts + " points, but with 5+ spades, show them first with 1♠ (it’s forcing); don’t bid a 2/1."; }
+        else { var b = twoOverOne(); acc.push(b); why = "Fewer than 3 " + (M === "♠" ? "spades" : "hearts") + " and " + pts + " points: bid a game-forcing 2/1, " + b + (b === "2♣" ? " (no 5-card red suit to show)." : " with 5+ cards."); }
+      } else {
+        var shortPts = lens.reduce(function(a, l){ return a + (l === 2 ? 1 : l === 1 ? 3 : l === 0 ? 5 : 0); }, 0);
+        var spts = hcp + shortPts, cnt = spts + " support points (" + hcp + " HCP + " + shortPts + " for shortness)";
+        var shortSide = lens.some(function(l, q){ return q !== oSuit && l <= 1; });
+        if (sup >= 5 && hcp >= 5 && hcp <= 9 && shortSide){ acc.push("4" + M); why = sup + "-card support, a weak hand (" + hcp + " HCP) and a singleton or void: jump to 4" + M + " (a preemptive game raise)."; }
+        else if (spts <= 2){
+          if (sup >= 4){ why = oneNT(sup + "-card support: with 4-card support you must respond (Rosenberg), so bid 1NT."); }
+          else if (!vul){ why = oneNT("3-card support and not vulnerable: you must respond (Rosenberg), so bid 1NT."); }
+          else { acc.push("Pass"); why = "3-card support but only " + cnt + ", and vulnerable: pass."; }
+        }
+        else if (spts <= 5){ why = oneNT(sup + "-card support and " + cnt + ": bid 1NT, planning to bid 2" + M + " next."); }
+        else if (spts <= 10){ acc.push("2" + M); why = sup + "-card support and " + cnt + ": raise to 2" + M + "."; }
+        else if (spts <= 12){
+          if (sup === 3){ why = oneNT("3-card support and " + cnt + ": bid 1NT, planning to jump to 3" + M + " next."); }
+          else { acc.push("3" + M); why = sup + "-card support and " + cnt + ": jump to 3" + M + " (a limit raise)."; }
+        } else if (sup >= 4){
+          // splinter: a double jump in a side suit where you hold a singleton or void
+          var spl = [];
+          for (var q = 0; q < 4; q++){
+            if (q === oSuit || lens[q] > 1) continue;
+            var c = cheapest(o, 3 - q); spl.push(bidStr(c.level + 2, 3 - q));
+          }
+          if (spl.length){ spl.forEach(function(b){ acc.push(b); }); why = sup + "-card support, " + cnt + " and shortness: make a splinter raise, " + spl.join(" or ") + " (a double jump showing a singleton or void there)."; }
+          else { acc.push("2NT"); why = sup + "-card support and " + cnt + ": bid 2NT, the Jacoby game-forcing raise."; }
+        }
+        else if (oSuit === 1 && lens[0] >= 5){ acc.push("1♠"); why = "3-card heart support and " + cnt + ", but with 5+ spades, bid 1♠ first, planning to support hearts next."; }
+        else { var b2 = twoOverOne(); acc.push(b2); why = "3-card support and " + cnt + ": bid a game-forcing 2/1, " + b2 + ", planning to support " + (M === "♠" ? "spades" : "hearts") + " next."; }
+      }
+      return {acc: acc, why: why};
+    }
+    // minor openings
+    var anyMaj0 = lens[0] >= 4 || lens[1] >= 4;
+    var majBid0 = lens[0] > lens[1] ? "1♠" : lens[1] > lens[0] ? "1♥" : (lens[0] >= 5 ? "1♠" : "1♥");
+    if (!canRespond){
+      var forced = "";
+      if (lens[0] >= 5 || lens[1] >= 5) forced = "a 5-card major you can bid at the 1-level";
+      else if (open === "1♦" && vul && lens[2] <= 1) forced = "partner opened 1♦ vulnerable and you have a singleton or void diamond";
+      else if (open === "1♣" && lens[3] <= 1) forced = "partner opened 1♣ and you have a singleton or void club";
+      else if (open === "1♣" && vul && lens[3] === 2) forced = "partner opened 1♣ vulnerable and you have a doubleton club";
+      if (!forced) return {acc: ["Pass"], why: pts + " points with no ace: pass."};
+      var fb = anyMaj0 ? majBid0 : (open === "1♣" && lens[2] >= 4 ? "1♦" : "1NT");
+      return {acc: [fb], why: "Weak, but " + forced + ", so you must respond (Rosenberg): " + fb + "."};
+    }
+    var anyMaj = lens[0] >= 4 || lens[1] >= 4;
+    var majBid = lens[0] > lens[1] ? "1♠" : lens[1] > lens[0] ? "1♥" : (lens[0] >= 5 ? "1♠" : "1♥");
+    var majWhy = "Show a 4-card or longer major: the longer one, 1♥ with 4-4, 1♠ with 5-5 or 6-6. So " + majBid + ".";
+    var m = open.charAt(1), supM = lens[oSuit];
+    var minorBal = sh === "4333" || sh === "4432" || sh === "5332" || (sh === "5422" && (lens[2] === 5 || lens[3] === 5));
+    var ntBid = pts <= 10 ? "1NT" : pts <= 12 ? "2NT" : pts <= 15 ? "3NT" : "";
+    var ntWhy = "No 4-card major and balanced with " + pts + " points: 6–10 bid 1NT, 11–12 2NT, 13–15 3NT. So " + ntBid + ".";
+    // over 1♣, a 5+ card diamond suit comes first, unless you also hold a 4-card major and fewer than 13 points
+    if (open === "1♣" && lens[2] >= 5){
+      if (anyMaj && (pts < 13 || Math.max(lens[0], lens[1]) > lens[2])) return {acc: [majBid], why: "5+ diamonds, but with a 4-card major and fewer than 13 points, show the major: " + majBid + "."};
+      return {acc: ["1♦"], why: "With 5+ diamonds" + (anyMaj ? " and 13+ points" : "") + ", respond 1♦."};
+    }
+    // over 1♦: 5+ clubs, 13+ points and only 4-card majors: bid 2♣ to set up the game force; the major fit can be found later
+    if (open === "1♦" && anyMaj && lens[3] >= 5 && pts >= 13 && lens[0] <= 4 && lens[1] <= 4)
+      return {acc: ["2♣"], why: "5+ clubs and " + pts + " points: bid 2♣ to set up a game force, even with a 4-card major. You can find a major fit later."};
+    if (anyMaj) return {acc: [majBid], why: majWhy};
+    // 5-card support: raise (a splinter with 13+ HCP and shortness in a major)
+    if (supM >= 5){
+      if (hcp >= 13){
+        var spl = [];
+        for (var su = 0; su <= 1; su++) if (lens[su] <= 1) spl.push("3" + (su === 0 ? "♠" : "♥"));
+        if (spl.length) return {acc: spl, why: supM + "-card support, " + hcp + " HCP and shortness in a major: splinter with " + spl.join(" or ") + "."};
+      }
+      var raise = hcp <= 9 ? "3" + m : "2" + m;
+      return {acc: [raise], why: supM + "-card support with " + hcp + " HCP: " + (hcp <= 9 ? "jump to 3" + m + " (preemptive, 5–9 HCP)." : "raise to 2" + m + " (10+ HCP).")};
+    }
+    // over 1♦ with 5+ clubs
+    if (open === "1♦" && lens[3] >= 5){
+      if (pts >= 13) return {acc: ["2♣"], why: "5+ clubs and " + pts + " points: bid 2♣, game forcing."};
+      if (lens[3] >= 6 && pts >= 10) return {acc: ["3♣"], why: "6+ clubs and " + pts + " points: make an invitational jump shift, 3♣."};
+      if (pts >= 10 && lens[2] >= 4) return {acc: ["2♦"], why: "5 clubs, " + lens[2] + " diamonds and " + pts + " points (10–12): raise to 2♦ (a raise promises 4+ diamonds)."};
+      if (pts >= 10){ var nb = pts <= 10 ? "1NT" : "2NT"; return {acc: [nb], why: "5 clubs and " + pts + " points, but only " + lens[2] + " diamond" + (lens[2] === 1 ? "" : "s") + ", too few to raise (a raise promises 4+): bid " + nb + "."}; }
+      var shape3145 = lens[2] === 4 && lens[3] === 5 && ((lens[0] === 3 && lens[1] === 1) || (lens[0] === 1 && lens[1] === 3));
+      if (shape3145) return {acc: ["1NT"], why: "(31)45 shape with " + pts + " points: there’s no good bid, so tell a small lie with 1NT."};
+      if (minorBal && ntBid) return {acc: [ntBid], why: ntWhy};
+      return null;
+    }
+    if (minorBal && ntBid) return {acc: [ntBid], why: ntWhy};
+    return null; // not covered by these rules; deal again
+  }
+
+  // ----- Conventions Mix: eight kinds of auction, picked at random, where an artificial bid is right -----
+  // suits: 0 ♠, 1 ♥, 2 ♦, 3 ♣ (a lower index ranks higher). ranks: 0 A, 1 K, 2 Q, 3 J, 4 10, ...
+  var SYM = "♠♥♦♣", SNAME = SUIT_NAME;
+  var VULS2 = [["Neither side vulnerable", false], ["Both sides vulnerable", true], ["Favorable", false], ["Unfavorable", true]];
+  function hcpOf(hand){ var n = 0; hand.forEach(function(x){ x.forEach(function(q){ n += (HCP[RANKS[q]] || 0) - stiffOff(x); }); }); return n; }
+  function lensOf(hand){ return hand.map(function(x){ return x.length; }); }
+  function shapeOf(lens){ return lens.slice().sort(function(a, b){ return b - a; }).join(""); }
+  function isBal(sh){ return sh === "4333" || sh === "4432" || sh === "5332"; }
+  // a stopper: A, Kx, Qxx or Jxxx
+  function stopper(h){
+    var n = h.length;
+    return h.indexOf(0) >= 0 || (h.indexOf(1) >= 0 && n >= 2) || (h.indexOf(2) >= 0 && n >= 3) || (h.indexOf(3) >= 0 && n >= 4);
+  }
+  function cardsTxt(h){ return h.length ? h.map(function(q){ return RANKS[q]; }).join("") : "void"; }
+  function cnt(n, one){ return n + " " + (n === 1 ? one.replace(/s$/, "") : one); }
+
+  function withNear(calc, keep){
+    var a = calc(0); if (!a) return a;
+    a.near = []; a.tips = a.tips || {};
+    var say = function(b){ return b === "X" ? "Dbl" : b === "XX" ? "Rdbl" : b === "Pass" ? "pass" : b; }, main = a.acc[0];
+    [1, -1].forEach(function(d){
+      var b = calc(d); if (!b) return;
+      (b.soft ? b.acc.slice(0, 1) : b.acc).forEach(function(c){       // soft: its second choice is itself a close call, so don't stretch it further
+        if (a.acc.indexOf(c) >= 0 || (keep && !keep(c, a))) return;
+        a.acc.push(c); a.near.push(c);
+        a.tips[c] = {better: main, why: "You’re only one point " + (d > 0 ? "short of" : "too strong for") + " " + (c === "Pass" ? "a pass" : say(c)) + ", so it counts, but " + say(main) + " is better. " + a.why};
+      });
+    });
+    return a;
+  }
+  // losing trick count, as in Acting Over 1 of a Suit
+  function losers(hand){
+    var t = 0;
+    hand.forEach(function(h){
+      var n = Math.min(3, h.length), lose = n;
+      for (var i = 0; i < n; i++) if (h[i] < n) lose--;
+      t += lose;
+    });
+    return t;
+  }
+  function goodSuit(h){                                              // 2 of the top 3 honors or 3 of the top 5
+    return h.filter(function(q){ return q <= 2; }).length >= 2 || h.filter(function(q){ return q <= 4; }).length >= 3;
+  }
+  function westActs(h, op){
+    var L = lensOf(h), p = hcpOf(h), sh = shapeOf(L);
+    if (p >= 18) return true;
+    if (p >= 15 && isBal(sh) && stopper(h[op])) return true;
+    if (p + [3, 2, 1][L[op]] >= 13 && L.every(function(n, i){ return i === op || n >= 3; })) return true;
+    if (p + (L[op] > 2 ? 0 : -99) >= 13 && L.every(function(n, i){ return i === op || n >= 3; })) return true;
+    if (L[0] >= 5 && L[1] >= 5 && p >= 6) return true;
+    return L.some(function(n, i){
+      if (i === op || n < 5) return false;
+      var one = i < op;
+      if (one && p >= 8) return true;
+      if (!one && p >= 12 && (goodSuit(h[i]) || p >= 15)) return true;
+      return n >= 6 && p >= 5 && p <= 9 && goodSuit(h[i]);           // a preempt
+    });
+  }
+  function eastSuit(h, op, my){
+    var L = lensOf(h), p = hcpOf(h), best = -1;
+    if (p < 8 || p > 17) return null;
+    if (p >= 15 && isBal(shapeOf(L)) && stopper(h[op]) && stopper(h[my])) return null;
+    for (var i = 0; i < 4; i++) if (i !== op && i !== my && L[i] >= 5 && (best < 0 || L[i] > L[best])) best = i;
+    if (best < 0) return null;
+    var c = cheapest({level: 1, strain: 3 - my}, 3 - best);
+    if (val(c) >= 10 + 3 - my) return null;
+    if (c.level === 2 && !(p >= 12 && (goodSuit(h[best]) || p >= 15))) return null;
+    return {su: best, lvl: c.level};
+  }
+  function suitHcp(h){ var n = 0; h.forEach(function(q){ n += HCP[RANKS[q]] || 0; }); return n; }
+  function kqLong(h){ return h.length >= 3 && h[0] === 1 && h[1] === 2; }
+  function wasted(h){
+    if (kqLong(h)) return suitHcp(h) - 1;
+    if (h.length === 1) return stiffOff(h) ? suitHcp(h) - 1 : 0;      // 1 point is already off for the singleton
+    if (h.length && h[0] >= 2) return suitHcp(h);
+    return 0;
+  }
+  function shortTO(n){ return n === 0 ? 3 : n === 1 ? 2 : n === 2 ? 1 : 0; }
+  function eastDoubles(h, op){
+    var L = lensOf(h), p = hcpOf(h);
+    if (p >= 19) return true;
+    if (L[0] >= 5 && L[1] >= 5) return false;
+    if (p >= 15 && p <= 18 && isBal(shapeOf(L)) && stopper(h[op])) return false;     // 1NT
+    if (p >= 18) return true;
+    if (L.some(function(n, i){ return n >= 5 && i !== op && i <= 1; })) return false;  // overcalls the 5-card major
+    return L.every(function(n, i){ return i === op || n >= 3; }) && p - wasted(h[op]) + shortTO(L[op]) >= 13;
+  }
+  // Lebensohl over a natural 2♥ or 2♠ (same rules as the Lebensohl game)
+  var BAND = {weak: "0–7 points, not enough for game", inv: "8–9 points, invitational", gf: "10+ points, game forcing"};
+  function band(p){ return p <= 7 ? "weak" : p <= 9 ? "inv" : "gf"; }
+  function bidSuit(b){ return SYM.indexOf(b.slice(1)); }
+  function lebFirst(call, su, p, bal){
+    var b = band(p), S = SYM.charAt(su);
+    var their = bidSuit(call), higher = su < their;
+    if (higher){
+      if (b === "weak") return {bid: "2" + S, why: "Your " + SNAME[su] + " outrank their " + SNAME[their] + ". With " + BAND[b] + ", bid 2" + S + " to play."};
+      if (b === "inv") return {bid: "2NT", why: "Your " + SNAME[su] + " outrank their " + SNAME[their] + ". With " + BAND[b] + ", bid 2NT (partner bids 3♣), then 3" + S + " to invite."};
+      return {bid: "3" + S, why: "Your " + SNAME[su] + " outrank their " + SNAME[their] + ". With " + BAND[b] + ", bid 3" + S + " directly."};
+    }
+    if (b === "gf") return {bid: "3" + S, why: "Your " + SNAME[su] + " do not outrank their " + SNAME[their] + ". With " + BAND[b] + ", bid 3" + S + " directly."};
+    return {bid: "2NT", why: "Your " + SNAME[su] + " do not outrank their " + SNAME[their] + ". With " + (p <= 7 ? BAND.weak : "8–9 points (still not a game hand)") + ", bid 2NT (partner bids 3♣), then " + (su === 3 ? "pass" : "3" + S) + " to play."};
+  }
+  function lebensohl(hand, su, th){
+    var L = lensOf(hand), p = ptsOf(hand), sh = shapeOf(L), r = lebFirst("2" + SYM.charAt(th), su, p), acc = [r.bid], why = "Lebensohl. " + r.why;
+    if (su <= 1 && L[su] >= 6 && p >= 8){ var tx = su === 1 ? "4♦" : "4♥"; acc.push(tx); why += " With 6+ " + SNAME[su] + " and " + p + " points, a Texas transfer with " + tx + " also works."; }
+    if (su >= 2 && p >= 10 && (sh === "5332" || (sh === "5422" && L[0] === 2 && L[1] === 2))){ acc.push("3NT"); why += " With a balanced hand and 10+ points, 3NT is right too."; }
+    return {acc: acc, code: "leb", why: why};
+  }
+  function ptsOf(hand){ return hcpOf(hand) + lensOf(hand).reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0); }
+  function sorted(cards){
+    var h = [[], [], [], []];
+    cards.forEach(function(c){ h[Math.floor(c / 13)].push(c % 13); });
+    h.forEach(function(x){ x.sort(function(a, b){ return a - b; }); });
+    return h;
+  }
+  function newDeck(){ var c = []; for (var i = 0; i < 52; i++) c.push(i); return c; }
+  // 13 random cards from those from position k on
+  function take(c, from){
+    for (var k = from; k < from + 13; k++){ var j = k + Math.floor(Math.random() * (52 - k)), t = c[k]; c[k] = c[j]; c[j] = t; }
+    return sorted(c.slice(from, from + 13));
+  }
+  // deals until want(yourHand) likes your hand and then others(take) likes the other hands; returns {hand, x}
+  function dealFor(want, others){
+    for (;;){
+      var c = newDeck(), hand = take(c, 0), w = want(hand);
+      if (!w) continue;
+      for (var tries = 0; tries < 60; tries++){
+        var x = others(function(n){ return take(c, 13 * n); }, w, hand);
+        if (x) return {hand: hand, w: w, x: x};
+      }
+    }
+  }
+  function isNT(h){ var p = hcpOf(h); return p >= 15 && p <= 17 && isBal(shapeOf(lensOf(h))); }
+  function opens(h, vul){ var b = analyze(h, vul).bid; return /^1[♠♥♦♣]$/.test(b) ? SYM.indexOf(b.charAt(1)) : -1; }
+  function names(a, b){ return SNAME[Math.min(a, b)] + " and " + SNAME[Math.max(a, b)]; }
+  var HEAD = {west: ["West", "Partner", "East", "You"], you: ["You", "West", "Partner", "East"]};
+
+  // your two suits are 5-5 or longer, with enough playing tricks (13 − losers) for the level
+  function twoSuiter(hand, vul, need){
+    var L = lensOf(hand), s = [0, 1, 2, 3].filter(function(i){ return L[i] >= 5; }), lt = losers(hand);
+    return s.length === 2 && hcpOf(hand) <= 17 && 13 - lt >= need ? {s: s, lt: lt, tricks: 13 - lt} : null;
+  }
+  var KINDS = {
+    // 1. East opens 1NT; you have both majors, 5-4-3-1 or 5-5-2-1
+    landy: function(vul){
+      var d = dealFor(function(h){
+        var L = lensOf(h), sh = shapeOf(L), p = hcpOf(h);
+        return (sh === "5431" || sh === "5521") && L[0] >= 4 && L[1] >= 4 && p >= 8 && p <= 17 && losers(h) <= 7;
+      }, function(tk){ return isNT(tk(1)); });
+      var L = lensOf(d.hand);
+      return {hand: d.hand, head: HEAD.west, calls: ["", "", "1NT"], a: {acc: ["2♣"], code: "landy",
+        why: "Landy: over 1NT, 2♣ is artificial and shows both majors. You have " + L[0] + " spades and " + L[1] + " hearts, with " + hcpOf(d.hand) + " HCP and " + losers(d.hand) + " losers."}};
+    },
+    // 2. East opens 1 of a suit, or West opens and East bids a second suit at the 1-level: 2NT
+    unusual: function(vul){
+      var two = Math.random() < 0.5;
+      var d = dealFor(function(h){ return twoSuiter(h, vul, vul ? 7 : 6); }, function(tk, w){
+        var a = w.s[0], b = w.s[1];
+        if (!two){
+          var o = opens(tk(1), false), u = o === 3 ? [1, 2] : o === 2 ? [1, 3] : [2, 3];
+          return o >= 0 && u[0] === a && u[1] === b ? {calls: ["", "", "1" + SYM.charAt(o)], what: o <= 1 ? "both minors" : names(a, b) + ", the two lowest unbid suits"} : null;
+        }
+        var wo = opens(tk(1), false); if (wo < 0 || wo === a || wo === b) return null;
+        var rr = respondTo("1" + SYM.charAt(wo), tk(2), false), e = rr && rr.acc[0];
+        if (!e || !/^1[♠♥♦]$/.test(e)) return null;
+        var eo = SYM.indexOf(e.charAt(1));
+        return eo === a || eo === b ? null : {calls: ["1" + SYM.charAt(wo), "Pass", e], what: names(a, b) + ", the two unbid suits"};
+      });
+      var L = lensOf(d.hand), w = d.w;
+      return {hand: d.hand, head: HEAD.west, calls: d.x.calls, a: {acc: ["2NT"], code: "unusual",
+        why: "Unusual 2NT: it shows " + d.x.what + ", 5-5 or longer. You’re " + L[w.s[0]] + "-" + L[w.s[1]] + " with " + w.lt + " losers, so " + w.tricks + " playing tricks. 2NT forces partner to the 3-level, so you need " + (vul ? "7 when vulnerable." : "6 when not vulnerable.")}};
+    },
+    // 3. East opens 1 of a suit, or West opens and East bids 1NT: cue-bid the opened suit
+    michaels: function(vul){
+      var nt = Math.random() < 0.5;
+      var d = dealFor(function(h){ return twoSuiter(h, vul, 6); }, function(tk, w){
+        var a = w.s[0], b = w.s[1], o = opens(tk(1), false);
+        if (o < 0 || !(o >= 2 ? a === 0 && b === 1 : a === 1 - o && b >= 2)) return null;
+        if (o === 0 && vul && w.tricks < 7) return null;             // 2♠ forces the 3-level
+        if (nt){ var rr = respondTo("1" + SYM.charAt(o), tk(2), false); if (!rr || rr.acc[0] !== "1NT") return null; }
+        return {o: o};
+      });
+      var o = d.x.o, L = lensOf(d.hand), w = d.w, S = SYM.charAt(o), cue = "2" + S;
+      return {hand: d.hand, head: HEAD.west, calls: nt ? ["1" + S, "Pass", "1NT"] : ["", "", "1" + S], a: {acc: [cue], code: "michaels",
+        why: "Michaels: bidding the opponents’ suit, " + cue + ", shows " + (o >= 2 ? "both majors" : SNAME[1 - o] + " and a minor") + ", 5-5 or longer. You have " + L[w.s[0]] + " " + SNAME[w.s[0]] + " and " + L[w.s[1]] + " " + SNAME[w.s[1]] + ", with " + w.lt + " losers, so " + w.tricks + " playing tricks (you need " + (o === 0 && vul ? "7 when vulnerable, because 2♠ forces the 3-level)." : "6).")}};
+    },
+    // 4. partner opens 1NT: 3♦, 3♥, 3♠
+    minors: function(){
+      var d = dealFor(function(h){
+        var L = lensOf(h); if (ptsOf(h) < 10) return null;
+        if (L[2] >= 5 && L[3] >= 5) return "3♦";
+        if (L[2] + L[3] === 9 && Math.min(L[2], L[3]) === 4) return L[0] === 3 && L[1] === 1 ? "3♥" : L[0] === 1 && L[1] === 3 ? "3♠" : null;
+        return null;
+      }, function(tk){ return isNT(tk(1)); });
+      var L = lensOf(d.hand), b = d.w, p = ptsOf(d.hand);
+      return {hand: d.hand, head: HEAD.west, calls: ["", "1NT", "Pass"], a: {acc: [b], code: "minors",
+        why: "You have " + p + " points (enough for game) and " + (b === "3♦" ? L[2] + "-" + L[3] + " in the minors. 3♦ shows both minors, 5-5 or longer, and forces to game." :
+          "3-1 in the majors with 5-4 in the minors. " + b + " shows exactly that, with a singleton " + (b === "3♥" ? "heart and 3 spades" : "spade and 3 hearts") + ", and forces to game.")}};
+    },
+    // 5. you open a minor, partner bids a major, East overcalls, and you have 3 of the major
+    support: function(vul){
+      for (;;){
+        var c = newDeck(), hand = take(c, 0), op = opens(hand, vul);
+        if (op < 2 || (lensOf(hand)[0] !== 3 && lensOf(hand)[1] !== 3)) continue;
+        for (var i = 0; i < 40; i++){
+          var rr = respondTo("1" + SYM.charAt(op), take(c, 13), vul);
+          if (!rr || !/^1[♥♠]$/.test(rr.acc[0])) continue;
+          var my = SYM.indexOf(rr.acc[0].charAt(1));
+          if (hand[my].length !== 3 || westActs(take(c, 26), op)) continue;
+          var o = eastSuit(take(c, 39), op, my);
+          if (!o) continue;
+          return {hand: hand, head: HEAD.you, calls: ["1" + SYM.charAt(op), "Pass", rr.acc[0], o.lvl + SYM.charAt(o.su)], a: {acc: ["X"], code: "support",
+            why: "Support double: you have exactly 3 " + SNAME[my] + ", so double. It shows 3-card support at any strength. Raising to 2" + SYM.charAt(my) + " would promise 4."}};
+        }
+      }
+    },
+    // 6. partner opens 1NT, East overcalls a natural 2♥ or 2♠, and you have one 5+ card suit
+    lebensohl: function(){
+      var d = dealFor(function(h){
+        var L = lensOf(h), l5 = [0, 1, 2, 3].filter(function(i){ return L[i] >= 5; }), p = ptsOf(h);
+        if (l5.length !== 1 || p > 15 || (shapeOf(L) === "5332" && p <= 7)) return null;
+        return l5[0] >= 2 && (L[0] >= 4 || L[1] >= 4) ? null : {su: l5[0]};
+      }, function(tk, w){
+        if (!isNT(tk(1))) return null;
+        var e = tk(2), L = lensOf(e), p = hcpOf(e), th = L[0] >= L[1] ? 0 : 1;
+        return th !== w.su && p >= 8 && p <= 16 && L[th] >= 5 && (L[th] >= 6 || goodSuit(e[th])) ? {th: th} : null;
+      });
+      return {hand: d.hand, head: HEAD.west, calls: ["", "1NT", "2" + SYM.charAt(d.x.th)], a: lebensohl(d.hand, d.w.su, d.x.th)};
+    },
+    // 7. partner opens a major and East doubles, with 4+ card support: Jordan 2NT or the mixed raise
+    jordan: function(){
+      function sup(h, op, extra){
+        var L = lensOf(h), hcp = hcpOf(h) + (extra || 0), sx = L.reduce(function(a, n, i){ return a + (i === op ? 0 : n === 2 ? 1 : n === 1 ? 3 : n === 0 ? 5 : 0); }, 0), sp = hcp + sx, M = SYM.charAt(op);
+        var head = "You have " + L[op] + " " + SNAME[op] + " and " + sp + " support points (" + hcp + " HCP" + (sx ? " + " + sx + " for shortness" : "") + "). ", acc, why;
+        if (sp >= 10){ acc = ["2NT"]; why = head + "After the double, Jordan 2NT shows 4-card support and 10 or more. (3" + M + " would show 6 to 9.)"; }
+        else if (sp >= 6){ acc = ["3" + M]; why = head + "After the double, 3" + M + " is the mixed raise: 4-card support and 6 to 9. (Jordan 2NT needs 10 or more.)"; }
+        else { acc = ["Pass"]; why = ""; }
+        if (sp >= 6 && L[op] >= 5 && hcp >= 5 && hcp <= 9 && L.some(function(n){ return n <= 1; })){ acc.push("4" + M); why += " With 5 or more trumps, a singleton or void, and 5 to 9 HCP, 4" + M + " is right too."; }
+        return {acc: acc, code: "jordan", why: why, sp: sp};
+      }
+      for (;;){
+        var c = newDeck(), op = opens(take(c, 0), false);
+        if (op < 0 || op > 1 || !eastDoubles(take(c, 13), op)) continue;
+        for (var i = 0; i < 40; i++){
+          var hand = take(c, 26);
+          if (hand[op].length < 4 || sup(hand, op).sp < 6) continue;
+          return {hand: hand, head: HEAD.west, calls: ["", "1" + SYM.charAt(op), "X"], a: withNear(function(x){ return sup(hand, op, x); })};
+        }
+      }
+    },
+    // 8. partner opens a major, with 4+ card support and game values: Jacoby 2NT or a splinter
+    jacoby: function(vul){
+      for (;;){
+        var c = newDeck(), op = opens(take(c, 0), false);
+        if (op < 0 || op > 1) continue;
+        for (var i = 0; i < 40; i++){
+          var hand = take(c, 13); if (hand[op].length < 4) continue;
+          var rr = respondTo("1" + SYM.charAt(op), hand, vul);
+          if (!rr || !(rr.acc[0] === "2NT" || (/^[34]/.test(rr.acc[0]) && rr.acc[0].charAt(1) !== SYM.charAt(op)))) continue;
+          return {hand: hand, head: HEAD.west, calls: ["", "1" + SYM.charAt(op), "Pass"], a: {acc: rr.acc, code: "jacoby", why: rr.why}};
+        }
+      }
+    }
+  };
+  var KIND_LIST = Object.keys(KINDS), VUL_TXT = ["Neither side vulnerable", "Both sides vulnerable", "Favorable vulnerability", "Unfavorable vulnerability"];
+  function makeProblem(kind){
+    var k = KINDS[kind] ? kind : KIND_LIST[Math.floor(Math.random() * KIND_LIST.length)], vi = Math.floor(Math.random() * 4);
+    var d = KINDS[k](VULS2[vi][1]), a = d.a, big = "", line = []; a.near = a.near || [];
+    d.hand.forEach(function(x, s2){
+      var ranks = x.map(function(q){ return RANKS[q]; });
+      big += "<div class=\"suit " + SUITS[s2][2] + "\"><span class=\"sym\">" + SUITS[s2][0] + "</span>" + (ranks.length ? ranks.join(" ") : "—") + "</div>";
+      line.push("<span class=\"" + SUITS[s2][2] + "\">" + SUITS[s2][0] + "</span>" + (ranks.length ? ranks.join("\u2009") : "–"));
+    });
+    var cells = d.calls.concat("?"); while (cells.length % 4) cells.push("");
+    var auction = "<div class=\"rb-auction\">" + d.head.map(function(h){ return "<span>" + h + "</span>"; }).join("") + cells.map(function(b){ return b === "?" ? "<b class=\"q\">?</b>" : "<b>" + (b ? bidHTML(b) : "") + "</b>"; }).join("") + "</div>";
+    var seq = d.calls.filter(Boolean).map(function(b, i, l){ return (d.head[(d.calls.length - l.length + i) % 4] === "East" || d.head[(d.calls.length - l.length + i) % 4] === "West") ? "(" + bidHTML(b) + ")" : bidHTML(b); }).join(" ");
+    return noteStiff({q: seq + ": " + line.join(" ") + " →",
+      big: "<div class=\"vul\"><b>" + VUL_TXT[vi] + "</b> · <b>IMPs</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + (hcpOf(d.hand) + stiffCount(d.hand)) + " HCP</div></div>" + auction, kind: k,
+      ans: a.acc[0], acc: a.acc, ansAll: a.acc.filter(function(b){ return a.near.indexOf(b) < 0; }).map(bidHTML).join(" or "), ansH: bidHTML(a.acc[0]), val: a.acc[0], tips: a.tips, key: d.calls.join("") + line.join("") + vi, why: a.why}, d.hand);
+  }
+  function allowChar(){ return false; }
+  function inputReady(t){ return t.length > 0; }
+  function checkAnswer(t, cur){ if (cur.acc) return cur.acc.indexOf(t) >= 0; if (cur.rebidAcc) return cur.openGiven === cur.openAns && cur.rebidAcc.indexOf(t) >= 0; return t === cur.ans || (cur.alt && t === cur.alt); }
+  var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
+  var MODE_NAMES = {all:"Conventions Mix"};
+
+  var mode = "all", dur = 0, state = "ready";
+  var deck = [], queue = [], done = [], typed = "", correct = 0, attempted = 0;
+  var misses = new Map(), endAt = 0, raf = 0, overAt = 0;
+  var roundLog = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    time:$("time"), right:$("right"), tried:$("tried"), fill:$("timefill"),
+    ready:$("readyView"), play:$("playView"), over:$("overView"), board:$("board"),
+    fRight:$("fRight"), fTried:$("fTried"), best:$("bestLine"),
+    tlbl:$("tlbl"), lbReady:$("lbReady"), lbOver:$("lbOver"), classBoard:$("classBoard"),
+    missWrap:$("missWrap"), missList:$("missList"), clean:$("cleanLine"), pad:$("pad")
+  };
+
+  function shuffle(arr){
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+  function draw(){
+    if (!deck.length) deck = [0, 0, 0, 0, 0];
+    var last = queue.length ? queue[queue.length - 1].q : "", p;
+    do { p = makeProblem(deck[deck.length - 1]); } while (p.q === last);
+    deck.pop();
+    return p;
+  }
+
+  var QN = 10, startedAt = 0;
+  function lbKey(){ return "convmix:race:" + mode; }
+  function lbLabel(){ return MODE_NAMES[mode] + ", race to 10"; }
+  function score(){ return dur ? 2 * correct - attempted : correct; }
+  // Race scoring: the most right answers wins; ties go to the faster time.
+  function raceSecs(){ return Math.max(1, Math.round(((overAt || performance.now()) - startedAt) / 1000)); }
+  function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+  function fmtScore(n){ return n < 0 ? "−" + (-n) : String(n); }
+  function tally(){ return correct + " right · " + (attempted - correct) + " wrong"; }
+  function lbEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function lbGet(){ try { var a = JSON.parse(localStorage.getItem(lbKey()) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function lbSet(a){ try { localStorage.setItem(lbKey(), JSON.stringify(a)); return true; } catch(e){ return false; } }
+  function lbCmp(x, y){ return ((y.c || 0) - (x.c || 0)) || (x.s - y.s) || (x.t - y.t); }
+  function lbQualifies(s, a){
+    var l = lbGet();
+    return l.length < 10 || lbCmp({s: s, c: correct, t: Date.now()}, l[l.length - 1]) < 0;
+  }
+  function lbDate(t){ try { return new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric"}); } catch(e){ return ""; } }
+  // ----- Class leaderboard on the start screen -----
+  var startReq = 0;
+  function startBoard(){
+    var box = document.getElementById("cbStart");
+    if (!box) return;
+    var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+    var setting = "time-" + mode + ":" + QN;
+    if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
+    var my = ++startReq, race = /^time-/.test(setting), me = "";
+    try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
+    var q = "action=top&sheet=bridge&game=" + encodeURIComponent(GAME_ID) + "&setting=" + encodeURIComponent(setting);
+    fetch(url + "?" + q).then(function(r){ return r.json(); }).then(function(d){
+      if (my !== startReq) return;
+      if (!d || !d.ok){ box.hidden = true; return; }
+      box.hidden = false;
+      if (!d.top.length){ box.innerHTML = "<h3>Class top 5</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
+      box.innerHTML = "<h3>Class top 5</h3><ol>" + d.top.slice(0, 5).map(function(r){
+        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
+        var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
+        return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
+      }).join("") + "</ol>";
+    }).catch(function(){ box.hidden = true; });
+  }
+  function renderLB(box, hi){
+    if (box === els.lbReady) startBoard();
+    var l = lbGet();
+    var h = "<h3>Your best scores · " + lbEsc(lbLabel()) + "</h3>";
+    if (!l.length) h += "<p class=\"lb-note\">No scores yet. Play a round to set one.</p>";
+    else {
+      h += "<ol>" + l.map(function(r, i){
+        return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbDate(r.t) + "</span><span class=\"lb-s\">" + (r.c || 0) + "/" + QN + " <small>in " + fmtTime(r.s) + "</small></span></li>";
+      }).join("") + "</ol>" + "<button type=\"button\" class=\"lb-clear\">Clear my scores</button>";
+    }
+    box.innerHTML = h;
+    var c = box.querySelector(".lb-clear");
+    if (c) c.addEventListener("click", function(){
+      if (c.getAttribute("data-armed")){ lbSet([]); renderLB(els.lbReady, -1); renderLB(els.lbOver, -1); }
+      else { c.setAttribute("data-armed", "1"); c.textContent = "Click again to clear"; }
+    });
+  }
+  // ----- Class leaderboard (shared online, via a Google Sheet) -----
+  // The web address comes from scores-config.js in the same folder. Without it, only personal bests are shown.
+  var GAME_ID = "conventions-mix";
+  var SCORE_URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+  function cbName(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
+  function cbSaveName(n){ try { localStorage.setItem("trivia:name", n); } catch(e){} }
+  function cbCall(params){
+    var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(SCORE_URL + "?" + q).then(function(r){ return r.json(); });
+  }
+  // After posting: show who it was posted as, with a way to change the saved name for the next round
+  // After posting: "Posted as X · Change name". Changing the name renames the score that was just posted
+  // (for when a student plays on a computer that has someone else's name saved), and is used for later rounds too.
+  function nameChanger(msg, name, posted, onRenamed){
+    var wrap = document.createElement("div"); wrap.className = "cb-who";
+    wrap.innerHTML = "Posted as <b></b> · <button type=\"button\" class=\"cb-tbtn\">Change name</button>";
+    wrap.querySelector("b").textContent = name;
+    msg.parentNode.insertBefore(wrap, msg.nextSibling);
+    wrap.querySelector("button").addEventListener("click", function(){
+      wrap.innerHTML = "<div class=\"save-row\"><input type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\">Save</button></div><p class=\"cb-note\"></p>";
+      var inp = wrap.querySelector("input"), b = wrap.querySelector("button"), note = wrap.querySelector(".cb-note");
+      inp.value = name; inp.focus(); inp.select();
+      function remember(n){ try { if (n) localStorage.setItem("trivia:name", n); else localStorage.removeItem("trivia:name"); } catch(e){} }
+      function save(){
+        var n = inp.value.trim().slice(0, 15);
+        var canRename = n && n !== name && posted && posted.posted && posted.key;
+        if (!canRename){
+          remember(n);
+          wrap.innerHTML = n ? "Next round will post as <b></b>." : "Name cleared. You’ll be asked for a name next time.";
+          if (n) wrap.querySelector("b").textContent = n;
+          return;
+        }
+        b.disabled = true; inp.disabled = true; note.textContent = "Changing the name…";
+        cbCall({action: "rename", sheet: posted.sheet || "", id: posted.posted, key: posted.key, name: n})
+          .then(function(d){
+            if (!d || !d.ok){ b.disabled = false; inp.disabled = false; note.textContent = (d && d.error) || "That didn’t work. Try again."; return; }
+            remember(n);
+            wrap.remove();
+            msg.textContent = d.rank > 0 ? "Changed to " + n + ". You’re #" + d.rank + " in the class." : "Changed to " + n + ".";
+            nameChanger(msg, n, d, onRenamed);
+            if (onRenamed) onRenamed(d);
+          })
+          .catch(function(){ b.disabled = false; inp.disabled = false; note.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+      }
+      b.addEventListener("click", save);
+      inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); save(); } });
+    });
+  }
+  function classBoard(){
+    var box = els.classBoard;
+    if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    var setting = "time-" + mode + ":" + QN, round = {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
+    box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
+      (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
+        "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
+      "<div class=\"cb-msg\" id=\"cbMsg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading the class list…</p></div>";
+    var list = box.querySelector(".cb-list"), msg = box.querySelector("#cbMsg");
+    // Teacher scores are hidden by default; a button below the list shows them.
+    var cbData = null, cbMine = null, cbAll = false;
+    function cbRender(){
+      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top).slice(0, 5) : null, cbMine); // show the top 5
+      if (cbData && cbData.teachers > 0){
+        var p = document.createElement("p"); p.className = "cb-toggle";
+        p.innerHTML = "<button type=\"button\" class=\"cb-tbtn\">" + (cbAll ? "Hide teacher scores" : "Show teacher scores") + "</button>";
+        list.appendChild(p);
+        p.firstChild.addEventListener("click", function(){ cbAll = !cbAll; cbRender(); });
+      }
+    }
+    function show(top, myId){
+      if (!top){ list.innerHTML = "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>"; return; }
+      if (!top.length){ list.innerHTML = "<p class=\"lb-note\">No class scores yet. Post yours to be first!</p>"; return; }
+      list.innerHTML = "<ol>" + top.map(function(r){
+        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small></span></li>";
+      }).join("") + "</ol>";
+    }
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
+      .then(function(d){ if (posted) return; cbData = d && d.ok ? d : null; cbRender(); })
+      .catch(function(){ show(null); });
+    var input = box.querySelector("#cbName"), btn = box.querySelector("#cbPost");
+    if (!input) return;
+    input.value = cbName();
+    function post(){
+      if (posted) return;
+      var name = input.value.trim();
+      if (!name){ input.focus(); return; }
+      btn.disabled = true; msg.className = "cb-msg"; msg.textContent = "Posting…";
+      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
+        .then(function(d){
+          if (d && d.ok){
+            posted = true; cbSaveName(name);
+            box.querySelector(".save-row").remove(); box.querySelector(".cb-note").remove();
+            msg.className = "cb-msg okm"; msg.textContent = d.rank > 0 ? "Posted! You’re #" + d.rank + " in the class." : "Posted!"; nameChanger(msg, name, d, function(r){ cbData = r; cbMine = r.id; cbRender(); });
+            cbData = d; cbMine = d.id; cbRender();
+          } else {
+            btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "That didn’t work. Try again.";
+          }
+        })
+        .catch(function(){ btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+    }
+    btn.addEventListener("click", post);
+    input.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); post(); } });
+    if (input.value.trim()) post(); // auto-submit with the saved name
+  }
+  function afterRound(){
+    classBoard();
+    var title = document.getElementById("overTitle");
+    title.textContent = "Done!";
+    var secs = raceSecs();
+    els.best.className = "";
+    els.best.textContent = correct + " of " + QN + " right in " + fmtTime(secs) + ".";
+    var entry = {s: secs, c: correct, a: attempted, t: Date.now()};
+    if (lbQualifies(secs, attempted)){
+      var l = lbGet(); l.push(entry); l.sort(lbCmp); l = l.slice(0, 10);
+      lbSet(l);
+      var rank = l.indexOf(entry);
+      els.best.textContent += rank === 0 ? " New personal best!" : " That’s #" + (rank + 1) + " on your list.";
+      els.best.className = "new";
+      renderLB(els.lbOver, rank);
+      return;
+    }
+    renderLB(els.lbOver, -1);
+  }
+
+  window.addEventListener("hashchange", function(){ if (state !== "playing") renderLB(els.lbReady, -1); });
+
+  function show(which){
+    els.ready.hidden = which !== "ready";
+    els.play.hidden = which !== "play";
+    els.over.hidden = which !== "over";
+    els.pad.classList.toggle("on", which === "play");
+    document.querySelectorAll(".seg-btns button").forEach(function(b){ b.disabled = which === "play"; });
+  }
+
+  function setTimeDisplay(ms){
+    if (!dur){
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
+      els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
+      return;
+    }
+    els.tlbl.textContent = "seconds left";
+    els.time.textContent = Math.ceil(ms / 1000);
+    var frac = Math.max(0, ms / (dur * 1000));
+    els.fill.style.transform = "scaleX(" + frac + ")";
+    els.fill.classList.toggle("low", ms <= 10000 && state === "playing");
+  }
+  function updateScore(){ if (window.Quiz) Quiz.refresh(); if (!dur) setTimeDisplay(0); }
+
+  // ----- restart guard -----
+  // Restarting a race twice within 2 minutes pauses this game for 2 minutes
+  // (leaving a race by reloading or closing the page counts as a restart too).
+  // Missing the first question and then playing again, twice within 2 minutes, pauses it for 1 minute,
+  // so guessing on the first question and starting over until it works doesn't pay off.
+  // Starting more than 2 races in one minute, in any of the race games, pauses all of them for 2 minutes
+  // (this catches leaving through "All games" and coming back). Finishing a race with 9/10 or better clears that count.
+  var RaceGuard = (function(){
+    var KEY = "raceguard:" + (location.pathname.split("/").pop() || "game"), WINDOW = 120000, LOCK = 120000, timer = 0, note = null;
+    function get(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ return {}; } }
+    function put(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){} }
+    var ALL = "raceguard:all"; // shared by every race game on this site
+    function getAll(){ try { return JSON.parse(localStorage.getItem(ALL) || "{}") || {}; } catch(e){ return {}; } }
+    function putAll(o){ try { localStorage.setItem(ALL, JSON.stringify(o)); } catch(e){} }
+    function left(){ return Math.max(0, Math.max(get().until || 0, getAll().until || 0) - Date.now()); }
+    function why(){ var o = get(), a = getAll(); return (a.until || 0) > (o.until || 0) ? "starts" : o.why; }
+    function paint(){
+      var ms = left();
+      ["startBtn", "againBtn"].forEach(function(id){ var b = document.getElementById(id); if (b) b.disabled = ms > 0; });
+      if (!note){
+        note = document.createElement("p"); note.setAttribute("role", "status");
+        note.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:50;margin:0;padding:.7rem 1rem;text-align:center;font-weight:700;background:var(--bad,#c9403a);color:#fff";
+      }
+      clearTimeout(timer);
+      if (ms > 0){
+        var s = Math.ceil(ms / 1000);
+        var w = why();
+        note.textContent = (w === "starts" ? "You started 3 races in one minute" : w === "first" ? "You missed the first question and started over twice in 2 minutes" : "You restarted twice in 2 minutes") +
+          (w === "starts" ? ", so the race games are paused" : ", so this game is paused") + ". You can play again in " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ".";
+        if (!note.parentNode) document.body.appendChild(note);
+        timer = setTimeout(paint, (ms % 1000) + 30);
+      } else if (note.parentNode) note.remove();
+    }
+    function pause(o, ms, why){ if (Date.now() + ms > (o.until || 0)){ o.until = Date.now() + ms; o.why = why; } }
+    // a race that began with a missed first question and was then abandoned (restarted or left) counts toward the 1-minute pause;
+    // a race that is played to the end never counts
+    function closeRound(o, now, quit){
+      if (quit && o.first === true){
+        o.fails = (o.fails || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
+        if (o.fails.length >= 2){ pause(o, 60000, "first"); o.fails = []; }
+      }
+      o.first = null; o.active = false;
+    }
+    function abandon(){
+      var o = get();
+      if (!o.active) return;
+      var now = Date.now();
+      // a race left unfinished long ago (closed tab, earlier day) is just cleared, not counted as a restart
+      if (!o.t || now - o.t >= WINDOW){ o.first = null; o.active = false; put(o); paint(); return; }
+      closeRound(o, now, true);
+      o.resets = (o.resets || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
+      if (o.resets.length >= 2){ pause(o, LOCK, "restart"); o.resets = []; }
+      put(o); paint();
+    }
+    abandon(); paint();
+    return {
+      abandon: abandon,
+      // called when Start is pressed; counts race starts across all the race games
+      locked: function(isRace){
+        paint();
+        if (left() > 0) return true;
+        if (!isRace) return false;
+        var a = getAll(), now = Date.now();
+        a.starts = (a.starts || []).filter(function(t){ return now - t < 60000; }).concat(now);
+        if (a.starts.length > 2){ a.until = now + LOCK; a.starts = []; putAll(a); paint(); return true; }
+        putAll(a); return false;
+      },
+      begin: function(isRace){ var o = get(); o.active = !!isRace; o.first = null; o.t = Date.now(); put(o); },
+      // called with the counts so far; the first time an answer has been counted, remember whether it was missed
+      note: function(att, cor){ var o = get(); if (o.active && o.first == null && att > 0){ o.first = cor < att; put(o); } },
+      end: function(att, cor){
+        var o = get();
+        if (!o.active) return;
+        closeRound(o, Date.now(), false); put(o);
+        if (att > 0 && cor >= 0.9 * att){ var a = getAll(); a.starts = []; putAll(a); } // a 9/10 or better race clears the start count
+        paint();
+      }
+    };
+  })();
+
+  function reset(){
+    RaceGuard.note(attempted, correct); RaceGuard.abandon();
+    cancelAnimationFrame(raf);
+    state = "ready"; deck = []; queue = []; done = []; typed = ""; overAt = 0; selLevel = ""; selStrain = "";
+    correct = 0; attempted = 0; misses = new Map(); roundLog = [];
+    updateScore(); setTimeDisplay(dur * 1000); show("ready"); renderLB(els.lbReady, -1);
+  }
+
+  function start(){
+    if (RaceGuard.locked(true)) return;
+    reset();
+    if (window.Quiz) Quiz.newSet();
+    for (var i = 0; i < 3; i++) queue.push(draw());
+    state = "playing";
+    startedAt = performance.now(); endAt = startedAt + dur * 1000;
+    show("play"); render(false);
+    if (dur) raf = requestAnimationFrame(tick);
+    RaceGuard.begin(true);
+  }
+
+  function tick(now){
+    var left = endAt - now;
+    if (left <= 0) { setTimeDisplay(0); finish(); return; }
+    setTimeDisplay(left);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+  function render(fresh){
+    var html = "";
+    var shown = done.slice(-2);
+    shown.forEach(function(d, i){
+      var isFresh = fresh && i === shown.length - 1;
+      var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh" : "");
+      var a = d.ok ? bidHTML(d.given) : "<s>" + bidHTML(d.given) + "</s><span class=\"fix\">" + bidHTML(d.ans) + "</span>";
+      html += "<div class=\"" + cls + "\"><span class=\"q\">" + d.q + "</span><span class=\"a\">" + a + "</span></div>";
+    });
+    for (var k = shown.length; k < 2; k++) html += "<div class=\"row done\" aria-hidden=\"true\"><span class=\"q\">&nbsp;</span><span class=\"a\"></span></div>";
+    var cur = queue[0];
+    if (state !== "finishing") html += "<div class=\"row cur\"><span class=\"q\">" + (cur.big || cur.q) + "</span><span class=\"a\">" + bidBox() + "</span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[1].q + "</span><span class=\"a\"></span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[2].q + "</span><span class=\"a\"></span></div>";
+    els.board.innerHTML = html;
+  }
+
+  function submit(){
+    if (state !== "playing" || !typed || !inputReady(typed)) return;
+    var cur = queue[0];
+    var ok = checkAnswer(typed, cur);
+    RaceGuard.note(attempted, correct);
+    attempted++;
+    if (ok){ correct++; plusOne(); }
+    else {
+      var m = misses.get(cur.key) || {q: cur.q, ans: cur.ansAll || cur.ans, why: cur.why, n: 0};
+      m.n++; misses.set(cur.key, m);
+    }
+    done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
+    if (window.Sfx) Sfx.play(ok);
+    var tip = ok && cur.tips && cur.tips[typed];
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, given: bidHTML(typed), ans: tip ? bidHTML(tip.better) : cur.ansAll || bidHTML(cur.ans), why: tip ? tip.why : cur.why, tip: !!tip});
+    roundLog.push(done[done.length - 1]);
+    if (done.length > 4) done.shift();
+    queue.shift(); queue.push(draw());
+    typed = "";
+    updateScore(); render(true);
+    if (!dur && attempted >= QN && (!ok || (window.Quiz && Quiz.capped()))){
+      // the race clock stops now; show the last answer for 2 seconds before the results
+      overAt = performance.now(); state = "finishing";
+      render(false);
+      setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
+    }
+  }
+
+  var selLevel = "", selStrain = "";
+  // a bid that isn't higher than the auction so far is greyed out and ignored
+  function canBid(b){ return !window.Quiz || !queue[0] || Quiz.legal(queue[0].big, b); }
+  function off(no){ return no ? " disabled" : ""; }
+  function bidBox(){
+    var h = "<div class=\"bidbox\"><div class=\"bb-row\">";
+    for (var l = 1; l <= 7; l++) h += "<button type=\"button\" class=\"bb lv" + (selLevel === String(l) ? " on" : "") + "\" data-lv=\"" + l + "\"" + off(!canBid(l + (selStrain || "NT"))) + ">" + l + "</button>";
+    h += "</div><div class=\"bb-row\">";
+    [["♣","grn"],["♦","org"],["♥","red"],["♠","blk"],["NT",""]].forEach(function(st){
+      h += "<button type=\"button\" class=\"bb st " + st[1] + (selStrain === st[0] ? " on" : "") + "\" data-st=\"" + st[0] + "\"" + off(!canBid((selLevel || "7") + st[0])) + ">" + st[0] + (st[0].length === 1 ? "\uFE0E" : "") + "</button>";
+    });
+    return h + "<button type=\"button\" class=\"bb dbl\" data-dbl=\"1\"" + off(!canBid("X")) + ">Dbl</button><button type=\"button\" class=\"bb pass\" data-pass=\"1\">Pass</button></div></div>";
+  }
+  function bid(b){
+    if (state !== "playing" || !canBid(b)) return;
+    selLevel = ""; selStrain = "";
+    var c = queue[0];
+    if (c && c.rebidAcc && !c.openGiven){
+      // step 1 done: show the correct opening, partner's response, and ask for the rebid
+      c.openGiven = b;
+      var okOpen = b === c.openAns;
+      c.big = c.base + "<div class=\"rb-auction\"><span>You</span><span>West</span><span>Partner</span><span>East</span>" +
+        "<b>" + bidHTML(c.openAns) + "</b><b>Pass</b><b>" + bidHTML(c.resp) + "</b><b>Pass</b>" +
+        "<b class=\"q\">?</b><b></b><b></b><b></b></div>" +
+        "<div class=\"rb-step " + (okOpen ? "ok" : "no") + "\">" + (okOpen ? "Opening " + bidHTML(b) + " is right." : "You chose " + bidHTML(b) + "; the opening is " + bidHTML(c.openAns) + ".") + " Step 2: your rebid</div>";
+      render(false);
+      return;
+    }
+    typed = b; submit();
+  }
+  function pickLevel(l){ if (state !== "playing" || !canBid(l + (selStrain || "NT"))) return; selLevel = String(l); if (selStrain) bid(selLevel + selStrain); else render(false); }
+  function pickStrain(st){ if (state !== "playing" || !canBid((selLevel || "7") + st)) return; selStrain = st; if (selLevel) bid(selLevel + selStrain); else render(false); }
+  els.board.addEventListener("click", function(e){
+    var b = e.target.closest(".bb"); if (!b) return;
+    if (b.dataset.lv) pickLevel(b.dataset.lv);
+    else if (b.dataset.st) pickStrain(b.dataset.st);
+    else if (b.dataset.dbl) bid("X");
+    else if (b.dataset.pass) bid("Pass");
+  });
+  document.addEventListener("keydown", function(e){
+    if (state !== "playing" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && e.target.tagName === "INPUT") return;
+    var k = e.key.toLowerCase();
+    if (/^[1-7]$/.test(k)) pickLevel(k);
+    else if ("shdc".indexOf(k) >= 0 && k.length === 1) pickStrain("♠♥♦♣".charAt("shdc".indexOf(k)));
+    else if (k === "n") pickStrain("NT");
+    else if (k === "p") bid("Pass");
+    else if (k === "x") bid("X");
+  });
+  function digit(d){
+    if (state !== "playing") return;
+    if (d === "-") d = "−";
+    if (!allowChar(d, typed)) return;
+    typed += d;
+    render(false);
+  }
+  function back(){
+    if (state !== "playing" || !typed) return;
+    typed = typed.slice(0, -1); render(false);
+  }
+
+  function renderRecap(){
+    var box = document.getElementById("recap"); if (!box) return;
+    var fmt = typeof pairHTML === "function" ? pairHTML : bidHTML;
+    box.innerHTML = "<h3>Your round</h3><ol class=\"recap-list\">" + roundLog.map(function(d){
+      return "<li><span class=\"rc-q\">" + d.q + "</span> " + (d.ok ? "<span class=\"rc-ok\">✓ " + fmt(d.given) + "</span>"
+        : "<span class=\"rc-bad\">✗ <s>" + fmt(d.given) + "</s></span> <span class=\"rc-fix\">" + fmt(d.ans) + "</span>" + (d.half ? " <small>(½)</small>" : "")) + "</li>";
+    }).join("") + "</ol>";
+  }
+  function finish(){
+    RaceGuard.note(attempted, correct); RaceGuard.end(attempted, correct);
+    state = "over"; overAt = overAt || performance.now();
+    renderRecap();
+    cancelAnimationFrame(raf);
+    els.fRight.textContent = correct + "/" + attempted;
+    els.fTried.textContent = tally();
+    afterRound();
+    var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });
+    els.missList.innerHTML = list.map(function(m){
+      return "<li><div class=\"mq\">" + m.q + " <b>" + m.ans + "</b>" + (m.n > 1 ? "<span class=\"n\">×" + m.n + "</span>" : "") + "</div><div class=\"mw\">" + m.why + "</div></li>";
+    }).join("");
+    els.missWrap.hidden = list.length === 0;
+    els.clean.hidden = !(list.length === 0 && attempted > 0);
+    show("over");
+  }
+
+  // Settings
+  document.querySelectorAll(".seg-btns").forEach(function(group){
+    group.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
+      var setting = group.getAttribute("data-setting");
+      var v = btn.getAttribute("data-v");
+      if (setting === "mode") mode = v; else dur = parseInt(v, 10);
+      group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      btn.blur();
+      reset();
+    });
+  });
+
+  $("startBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+  $("againBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+
+  els.pad.addEventListener("pointerdown", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    e.preventDefault();
+    var d = btn.getAttribute("data-d");
+    if (d === "back") back(); else if (d === "enter") submit(); else digit(d);
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (state === "playing") {
+      if (/^[0-9]$/.test(k) || k === "/" || k === "-") { e.preventDefault(); digit(k); }
+      else if (k === "Backspace") { e.preventDefault(); back(); }
+      else if (k === "Enter") { e.preventDefault(); submit(); }
+      else if (k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === " ") { e.preventDefault(); }
+      return;
+    }
+    if (k === " " || k === "Enter") {
+      e.preventDefault();
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
+      start();
+    } else if (k === "Escape" && state !== "finishing") {
+      e.preventDefault(); reset();
+    }
+  });
+
+  reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return mode; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
+})();
+</script>
+<script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>
+</body>
+</html>
