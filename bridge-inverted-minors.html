@@ -270,7 +270,7 @@ footer p{margin:.25rem 0}
       <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit. Short suits don’t add points, because you’re often headed for notrump. Take 1 point off for each singleton K, Q or J.</li>
       <li><strong>Opener’s rebid</strong> after the inverted raise:
         <ul>
-          <li>11 HCP or fewer: 3 of the minor.</li>
+          <li>12 HCP or fewer, a dead minimum: 3 of the minor, even with stoppers.</li>
           <li>Every side suit stopped: 2NT, which is forcing.</li>
           <li>Otherwise, bid your cheapest stopper. Skipping a suit says it isn’t stopped. After 1♦︎, 2♦︎, a bid of 3♣︎ shows a club stopper.</li>
           <li>14 or more HCP, 5 or more cards in the minor, and a small singleton or a void: jump in the short suit, a splinter. (After 1♦︎, only in a major.) Showing a stopper counts too, with a popup.</li>
@@ -546,7 +546,7 @@ function plusOne(text, el){
   function openerFor(hand, m, d){
     var h = hcpOf(hand) + (d || 0), L = lensOf(hand), three = "3" + S1(m), sd = sides(m);
     var have = sd.filter(function(i){ return stopper(hand[i]); }), miss = sd.filter(function(i){ return have.indexOf(i) < 0; });
-    if (h <= 11) return {acc: [three], code: "min", why: "You have only " + h + " HCP, an absolute minimum. Go straight back to " + three + ". It says you’re not interested in game opposite a limit raise."};
+    if (h <= 12) return {acc: [three], code: "min", why: "You have only " + h + " HCP, a dead minimum. Go straight back to " + three + ". It says you’re not interested in game opposite a limit raise."};
     if (!have.length) return h <= 14 ? {acc: [three], code: "none", why: "You have " + h + " HCP but no stopper in " + list(sd).replace(" and ", " or ") + ", so there’s nothing to show. Bid " + three + "."} : null;
     var a;
     if (!miss.length) a = {acc: ["2NT"], code: "nt", why: "You have stoppers in " + list(sd) + ". Bid 2NT, which shows every side suit stopped and is forcing."};
