@@ -467,6 +467,9 @@ function plusOne(text, el){
       break;
     }
     var h = hcpOf(south), l = lensOf(south), imps = scoring === "imps" || Math.random() < .5, a = answer(h - stiffCount(hand), l, hand, imps);
+    // a 6-card minor in a balanced hand: say why it isn’t shown
+    var mn = l[2] >= 6 ? 2 : l[3] >= 6 ? 3 : 0;
+    if (mn && /^(Pass|\dNT)$/.test(a.bid)) a.why += " Don’t show the 6 " + (mn === 2 ? "diamonds: 3♣ would transfer to diamonds" : "clubs: 2♠ would transfer to clubs") + ", and that’s for hands with a singleton, a void or a 7-card suit. You have none of those.";
     var big = "", line = [];
     hand.forEach(function(x, su){
       var ranks = x.map(function(r){ return RANKS[r]; });

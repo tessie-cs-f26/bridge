@@ -400,6 +400,18 @@ function plusOne(text, el){
     else { acc = [1]; why = "Against notrump with nothing higher than the 9, lead 2nd highest (2nd from weakness), not 4th best."; }
     return {acc: acc, why: why};
   }
+  // a line that clears up the rule people mix up with this one
+  function leadNote(h, nt, style, lead){
+    var n = h.length, v = h.map(function(i){ return 14 - i; }), first = lead.acc[0];
+    if (n === 3 && v[0] < 10) return nt ? " (Against a suit contract it’s the other way around: lead the lowest.)" : " (Against notrump it’s the other way around: lead the highest from three small cards.)";
+    if (n < 4 || (v[0] === 14 && v[1] === 13)) return "";
+    if (/sequence|touching/.test(lead.why)) return " Sequences come first, so " + (nt || style === "fourth" ? "4th best" : "“3rd and low”") + " doesn’t apply here.";
+    if (nt && first === 3 && v[1] === v[0] - 1 && v[1] >= 10){
+      var two = RANKS[h[0]] + "-" + RANKS[h[1]];
+      return " " + two + " alone isn’t enough: against notrump with four or more cards, you need three in a row (like J-10-9) or close to it (like J-10-8). Two touching honors are enough only with exactly three cards, or against a suit contract.";
+    }
+    return "";
+  }
   function makeProblem(){
     var nt = Math.random() < 0.5, n, h, trump = 0;
     for (;;){
@@ -420,7 +432,7 @@ function plusOne(text, el){
     var big = "<div class=\"ctype\">" + (nt ? "Notrump" : "Suit") + "</div><div class=\"vul lead-line\">You’re on lead in this suit:</div>" +
       "<div class=\"holdrow\"><span class=\"sym " + SUITS[suit][2] + "\">" + SUITS[suit][0] + "</span>" + cards.join(" ") + "</div>";
     var line = "<span class=\"" + SUITS[suit][2] + "\">" + SUITS[suit][0] + "</span>" + cards.join("\u2009") + " vs " + contract;
-    return {q: line + " →", big: big, cards: cards, suit: suit, ans: acc[0], acc: acc, val: acc[0], key: line, why: lead.why + " From " + cards.join(" ") + ": " + acc.join(" or ") + "."};
+    return {q: line + " →", big: big, cards: cards, suit: suit, ans: acc[0], acc: acc, val: acc[0], key: line, why: lead.why + " From " + cards.join(" ") + ": " + acc.join(" or ") + "." + leadNote(h, nt, leadStyle, lead)};
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
