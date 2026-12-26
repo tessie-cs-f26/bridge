@@ -801,7 +801,7 @@ function plusOne(text, el){
     });
     var auction = "<div class=\"rb-auction\"><span>West</span><span>Partner</span><span>East</span><span>You</span><b></b><b>" + bidHTML(open) + "</b><b>Pass</b><b class=\"q\">?</b></div>";
     return noteStiff({q: "after " + bidHTML(open) + ": " + line.join(" ") + " →", big: "<div class=\"vul\"><b>" + (vulUs ? "You’re vulnerable" : "You’re not vulnerable") + "</b></div><div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>" + auction,
-      ans: r.acc[0], acc: r.acc, tips: r.tips, ansH: bidHTML(r.acc[0]), val: r.acc[0], key: open + line.join(""), why: "Partner opened " + open + ". " + r.why}, hand);
+      ans: r.acc[0], acc: r.acc, tips: r.tips, ansAll: r.acc.filter(function(b){ return r.near.indexOf(b) < 0; }).map(bidHTML).join(" or "), ansH: bidHTML(r.acc[0]), val: r.acc[0], key: open + line.join(""), why: "Partner opened " + open + ". " + r.why}, hand);
   }
   function allowChar(){ return false; }
   function inputReady(t){ return t.length > 0; }
@@ -1189,12 +1189,13 @@ function plusOne(text, el){
     attempted++;
     if (ok){ correct++; plusOne(); }
     else {
-      var m = misses.get(cur.key) || {q: cur.q, ans: cur.ans, why: cur.why, n: 0};
+      var m = misses.get(cur.key) || {q: cur.q, ans: cur.ansAll || cur.ans, why: cur.why, n: 0};
       m.n++; misses.set(cur.key, m);
     }
     done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
     if (window.Sfx) Sfx.play(ok);
-    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why});
+    var tip = ok && cur.tips && cur.tips[typed];
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, given: bidHTML(typed), ans: tip ? bidHTML(tip.better) : cur.ansAll || bidHTML(cur.ans), why: tip ? tip.why : cur.why, tip: !!tip});
     roundLog.push(done[done.length - 1]);
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());
