@@ -51,7 +51,7 @@
     ".qz-ans s{color:var(--bad,#c33)} .qz-ans .fix, .qz-ans .ok{color:var(--good,#185); font-weight:700; margin-left:.4em}" +
     ".qz-why{font-size:.95rem; line-height:1.5; background:var(--field,#f6f6f6); border:1.5px solid var(--line,#ddd); border-radius:10px; padding:.6rem .75rem; margin:.6rem 0 0}" +
     ".qz-acts{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; justify-content:space-between; margin-top:.9rem; flex:none}" +
-    ".qz-next, .qz-flag{touch-action:manipulation} .qz-next{font:inherit; font-weight:700; font-size:1.05rem; color:#fff; background:var(--rod,#36c); border:0; border-radius:999px; padding:.65rem 1.6rem; cursor:pointer}" +
+    ".qz-next, .qz-flag{touch-action:manipulation} .qz-next{font:inherit; font-weight:700; font-size:1.05rem; color:var(--paper,#fff); background:var(--rod,#36c); border:0; border-radius:999px; padding:.65rem 1.6rem; cursor:pointer}" +
     ".qz-flag{font:inherit; font-size:.88rem; color:var(--muted,#666); background:none; border:1.5px solid var(--line,#ccc); border-radius:999px; padding:.4rem .9rem; cursor:pointer}" +
     ".qz-flagbox{margin-top:.7rem; display:flex; flex-direction:column; gap:.45rem}" +
     ".qz-flagbox textarea{font:inherit; font-size:.92rem; padding:.5rem .65rem; border:1.5px solid var(--line,#ccc); border-radius:10px; background:var(--field,#fff); color:var(--ink,#111); min-height:3.6em}" +
