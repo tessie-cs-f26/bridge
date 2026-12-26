@@ -265,6 +265,7 @@ footer p{margin:.25rem 0}
       <li>Otherwise open <strong>1 of your longest suit</strong>, but never a 4-card major. With two 5-card (or 6-card) suits, open the higher-ranking one. With no 5-card suit, open a minor: 4-4 in the minors opens 1♦︎, 3-3 opens 1♣︎, otherwise the longer minor.</li>
       <li>Exception: with 6+ cards in a minor, a 5-card major, and fewer than 16 points, open 1 of the major.</li>
       <li><strong>Opening + rebid mode:</strong> after you open, partner responds at the 1-level: your shortest suit that can still be bid at the 1-level, or 1NT if there isn’t one (2♦︎ after 2♣︎); after 1♥︎, half the time partner bids 1NT instead. Then you pick your rebid. After 1♣︎ or 1♦︎ – 1NT (6–10, not forcing), pass with a balanced 12–14. After 1♥︎ or 1♠︎ and a semi-forcing 1NT, pass a balanced 12 or bad 13; otherwise bid 2 of your longer minor (clubs if equal). The same goes for 4-5-2-2 after 1♥︎: pass with 12 or a bad 13, else bid 2♣︎. With 18–19 balanced, raise to 2NT. Balanced: notrump by range (12–14 at the cheapest level, 18–19 with a jump; after 2♣︎, 22–23 bids 2NT, 24–26 3NT, 27–28 4NT). 6-3-2-2, 6-3-3-1 and 7-card suits: rebid the long suit. Jump with 5 or fewer losers (losing trick count, adding half a loser per queen and subtracting half per ace); with 5½ losers, or 16–18 HCP, the jump is optional; otherwise rebid it cheaply. With 4 or fewer losers, bid game in a major (3NT with a minor, never 4 of a minor) or make a self-splinter (a double jump in a new suit where you have a singleton or void); with 6-4 and 4 or fewer losers, jump shift into the 4-card suit instead, or just bid it without jumping if that’s already a reverse (a 6-card minor may bid notrump in range). 5-4 and 5-5: show the second suit cheaply, or jump shift into the second suit with 18–20 HCP; a reverse needs 17+ points, otherwise repeat your first suit or bid notrump. 4-4-4-1: a new suit at the 1-level, else notrump in range, else your 4-card suit below the first at the 2-level. After 1♦︎ – 1NT with a singleton club, pass with 15 or fewer, raise to 2NT with 18–19, and reverse into 2♥︎ with 16–17 or 20–21. You get half a point for a right opening and half for a right rebid.</li>
+      <li><strong>Special rebids after 1♣︎ or 1♦︎ and partner’s 1♥︎ or 1♠︎:</strong> with 5-4-2-2, 18–19 points and the unbid suit stopped (A, Kx, Qxx or Jxxx), 2NT is better than a reverse. With 6+ clubs, 3 diamonds, no other 4-card suit, 15+ HCP and 4 or fewer losers, fake a reverse with 2♦︎, because partner could pass 3♣︎. With a 7-card minor, a 4-card or longer suit you can reverse into, and 17+ points, reverse instead of rebidding the minor. The usual rebid still counts as right each time, and a popup shows the better bid.</li>
       <li>Hands with exactly 10 HCP and a 6-card or longer suit are left out, since many players would preempt with them.</li>
       <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -629,6 +630,43 @@ function plusOne(text, el){
     }
     return {resp: bidStr(resp.level, resp.strain), acc: acc, why: why};
   }
+  // a stopper: A, Kx, Qxx or Jxxx
+  function stopper(h){
+    var n = h.length;
+    return h.indexOf(0) >= 0 || (h.indexOf(1) >= 0 && n >= 2) || (h.indexOf(2) >= 0 && n >= 3) || (h.indexOf(3) >= 0 && n >= 4);
+  }
+  function adjLosers(hand){                                          // half a loser more for each queen, half less for each ace
+    var t = 0;
+    hand.forEach(function(h){
+      var n = Math.min(3, h.length); t += n;
+      for (var i = 0; i < n; i++) if (h[i] < n) t--;
+      h.forEach(function(q){ if (q === 0) t -= 0.5; if (q === 2) t += 0.5; });
+    });
+    return t;
+  }
+  // Rebids where the Reverses lessons have something better after 1 of a minor and 1 of a major.
+  // The bid from the rules above still counts, with a popup that points to the better one
+  function betterRebid(hand, open, rb){
+    var o = "♠♥♦♣".indexOf(open.charAt(1)), M = "♠♥♦♣".indexOf(rb.resp.charAt(1));
+    if (open.charAt(0) !== "1" || o < 2 || rb.resp.charAt(0) !== "1" || M < 0 || M > 1) return rb;
+    var L = hand.map(function(h){ return h.length; }), sh = L.slice().sort(function(a, b){ return b - a; }).join(""), hcp = 0;
+    hand.forEach(function(h){ h.forEach(function(q){ hcp += (HCP[RANKS[q]] || 0) - stiffOff(h); }); });
+    var pts = hcp + L.reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0), top = "", w = "";
+    var s = [0, 1, 2].filter(function(i){ return i < o && i !== M && L[i] >= 4; })[0], F = 6 - o - M - s;
+    if (sh === "5422" && L[o] === 5 && !(s === 0 && M === 1) && pts >= 18 && pts <= 19 && s !== undefined && rb.acc[0] === "2" + "♠♥♦♣".charAt(s) && stopper(hand[F])){
+      top = "2NT"; w = "You have " + pts + " points and 5-4-2-2 shape with " + SUIT_NAME[F] + " stopped. You could reverse with " + rb.acc[0] + ", but 2NT (18 or 19, balanced) describes the whole hand in one bid, and you can still stop there.";
+    } else if (o === 3 && L[3] >= 6 && L[2] === 3 && L[0] < 4 && L[1] < 4 && hcp >= 15 && adjLosers(hand) <= 4){
+      top = "2♦"; w = "You have " + L[3] + " clubs and 4 or fewer losers. That’s too strong for 3♣, which partner could pass, so fake a reverse with 2♦. It’s forcing. (Only fake a reverse into a minor, never into a major.)";
+    }
+    // 7-4: a jump in the minor would deny the 4-card suit, so a hand that strong reverses instead
+    else if (L[o] >= 7 && s !== undefined && !(s === 0 && M === 1) && pts >= 17){
+      top = "2" + "♠♥♦♣".charAt(s); w = "You have " + L[o] + " " + SUIT_NAME[o] + " and " + L[s] + " " + SUIT_NAME[s] + ", with " + pts + " points. Reverse with " + top + " to show both suits. Rebidding only the " + SUIT_NAME[o] + " would hide the " + SUIT_NAME[s] + ".";
+    }
+    if (!top) return rb;
+    var tips = {}, old = rb.acc.filter(function(b){ return b !== top; });
+    old.forEach(function(b){ tips[b] = {better: top, why: w}; });
+    return {resp: rb.resp, acc: [top].concat(old), why: w, tips: tips};
+  }
   function makeProblem(want){
     var hand, a, tries = 0;
     for (;;){
@@ -652,8 +690,8 @@ function plusOne(text, el){
     var vulHTML = "<div class=\"vul\"><b>" + vul[0] + "</b>" + (vul[1] ? " (" + vul[1] + ")" : "") + " · You are the dealer</div>";
     var base = vulHTML + "<div class=\"hand\">" + big + "<div class=\"hcpline\">" + h + " HCP</div></div>";
     if (mode === "rebid"){
-      var rb = rebidFor(hand, a.bid);
-      return noteStiff({q: line.join(" ") + " →", base: base, big: base + "<div class=\"rb-step\">Step 1: your opening bid</div>", openAns: a.bid, resp: rb.resp, ans: rb.acc[0], rebidAcc: rb.acc, ansH: bidHTML(rb.acc[0]), val: rb.acc[0], key: line.join(""),
+      var rb = betterRebid(hand, a.bid, rebidFor(hand, a.bid));
+      return noteStiff({q: line.join(" ") + " →", base: base, big: base + "<div class=\"rb-step\">Step 1: your opening bid</div>", openAns: a.bid, resp: rb.resp, ans: rb.acc[0], rebidAcc: rb.acc, tips: rb.tips, ansH: bidHTML(rb.acc[0]), val: rb.acc[0], key: line.join(""),
         why: "Opening: " + a.bid + ". " + a.why + " Then partner bids " + rb.resp + ". Rebid: " + rb.acc.join(" or ") + ". " + rb.why}, hand);
     }
     return noteStiff({q: line.join(" ") + " →", big: base, ans: a.bid, alt: a.alt || "", ansH: bidHTML(a.bid), val: a.bid, key: line.join(""), why: a.why}, hand);
@@ -1059,7 +1097,11 @@ function plusOne(text, el){
     done.push({q: cur.q, ans: ansPair, given: given, ok: ok, half: pair && gain === 0.5, fx: pair ? (cur.rebidAcc.indexOf(typed) >= 0 ? "good" : "bad") : ""});
     roundLog.push(done[done.length - 1]);
     if (window.Sfx) Sfx.play(ok);
-    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: cur.why, near: pair && gain === 0.5});
+    if (window.Quiz){
+      var info = {q: cur.big || cur.q, why: cur.why, near: pair && gain === 0.5};
+      if (ok && cur.tips && cur.tips[typed]){ info.tip = true; info.given = pairHTML(cur.openAns + " " + typed); info.ans = pairHTML(cur.openAns + " " + cur.tips[typed].better); info.why = cur.tips[typed].why; }
+      Quiz.answered(ok, info);
+    }
     if (done.length > 4) done.shift();
     queue.shift(); queue.push(draw());
     typed = "";

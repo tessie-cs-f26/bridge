@@ -831,6 +831,8 @@ function plusOne(text, el){
     var c = [0, 1, 2].filter(function(i){
       return i < o && i !== M && L[i] >= 4;
     }), s = c[0];
+    // a second 4-card suit below the first (like 0-4-5-4) isn't covered: there are two suits to show
+    if (L.some(function(n, i){ return i > o && n >= 4; })) return -1;
     return c.length === 1 && L[o] > L[s] && L[o] >= 5 && cheapest({level: 1, strain: M < 0 ? 4 : 3 - M}, 3 - s).level === 2 ? s : -1;
   }
   function ptTxt(hand, extra){
