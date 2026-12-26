@@ -274,7 +274,7 @@ footer p{margin:.25rem 0}
       <li><strong>Part 3, after partner rebids the major:</strong> with 3-card support, raise to 3 with a minimum or 4 with 20+. With no fit, pattern out (finish showing your shape):
         <ul>
           <li>5 cards in your second suit: bid it again.</li>
-          <li>3 spades after 1♣︎, 1♥︎, 2♦︎, 2♥︎: bid 2♠︎, like with 3-1-4-5. Likewise, 3 hearts after 1♣︎, 1♠︎, 2♦︎, 2♠︎: bid 3♥︎.</li>
+          <li>3 cards in the fourth suit, like 3-1-4-5 after 1♣︎, 1♥︎, 2♦︎, 2♥︎: with that suit unstopped, bid it (2♠︎ here). With it double-stopped (AK, AQ, AJ10 or KQJ), notrump is better. With a single stopper, like Axx, both are right. The same goes for 1-3-4-5 after 1♣︎, 1♠︎, 2♦︎, 2♠︎, where the fourth suit is 3♥︎.</li>
           <li>6 cards in your first suit: bid 3 of it, unless you have 20+ and partner could pass.</li>
           <li>Nothing more to show: 2NT with the unbid suit stopped or 3 of your first suit with a minimum, and 3NT or the fourth suit with 20+.</li>
         </ul></li>
@@ -933,6 +933,8 @@ function plusOne(text, el){
     return {acc: pts >= 12 ? ["2NT", "3NT"] : ["3NT", "2NT"], code: "nt", why: st + "Notrump skips the slow-down bid (" + slow + "), so it shows game values. " + (pts >= 12 ? "2NT leaves room to look for slam, and 3NT is right too." : "Bid 3NT. 2NT is right too, since it’s forcing here.")};
   }
 
+  // two stoppers when the lead comes up to you: AK, AQ, AJ10 or KQJ
+  function doubleStop(x){ return x[0] === 0 && (x[1] <= 2 || (x[1] === 3 && x[2] === 4)) || x[0] === 1 && x[1] === 2 && x[2] === 3; }
   // Part 3: you reversed into s and partner bid b
   function openerNext(hand, o, M, s, b, extra){
     var L = lensOf(hand), pts = ptsOf(hand) + (extra || 0), P = "You have " + ptTxt(hand, extra), big = pts >= 20, slow = slowBid(o, M, s);
@@ -962,11 +964,16 @@ function plusOne(text, el){
                                         : {acc: ["3" + S1(M)], code: "fit", why: hm + "With 3-card support, raise to 3" + S1(M) + "." + (gf ? " There’s no need to jump, since you’re already forced to game." : "")};
       if (L[s] >= 5) return {acc: ["3" + S1(s)], code: "game", why: hm + "Bid your " + SNAME[s] + " again to show 5 of them."};
       // no fit: pattern out. With 3 cards in the fourth suit (short in partner's major), bid it when it's cheap or the auction is forced to game
-      var frag = L[F] === 3 && s === 2 ? (M === 1 ? "2♠" : "3♥") : "", shp = L[F] + " " + SNAME[F] + ", " + L[s] + " " + SNAME[s] + " and " + L[o] + " " + SNAME[o];
+      var dbl = doubleStop(hand[F]), frag = L[F] === 3 && s === 2 ? (M === 1 ? "2♠" : "3♥") : "", shp = L[F] + " " + SNAME[F] + ", " + L[s] + " " + SNAME[s] + " and " + L[o] + " " + SNAME[o];
       if (frag){
-        var wp = hm + "Pattern out: bid " + frag + " to finish showing your shape, " + shp + ". Partner will know you’re short in " + SNAME[M] + ".", oth = gf ? (stop ? ["2NT", "3NT"] : []) : big ? (stop ? ["3NT"] : []) : stop ? ["2NT", three] : [three], tp = {};
-        oth.forEach(function(x){ tp[x] = {better: frag, why: wp}; });
-        return {acc: [frag].concat(oth), code: "shape", why: wp, tips: tp};
+        var nts = !stop ? [] : gf ? ["2NT", "3NT"] : big ? ["3NT"] : ["2NT"], out = gf || big ? [] : [three], tp = {}, wp;
+        var fw = "bidding " + frag + " finishes showing your shape, " + shp;
+        if (dbl) wp = hm + "Your " + SNAME[F] + " are double-stopped, so notrump is best: bid " + nts.join(" or ") + ". (" + fw.charAt(0).toUpperCase() + fw.slice(1) + ", but you don’t need partner’s help there.)";
+        else if (stop) wp = hm + "You have a single " + SNAME[F].slice(0, -1) + " stopper, so it’s close. Pattern out with " + frag + ", which finishes showing your shape, " + shp + ", or bid " + nts.join(" or ") + ". Both are right.";
+        else wp = hm + "Your " + SNAME[F] + " aren’t stopped, so pattern out with " + frag + ". It finishes showing your shape, " + shp + ", and partner can bid notrump with a stopper.";
+        var best = dbl ? nts : [frag].concat(nts), rest = (dbl ? [frag] : []).concat(out);
+        rest.forEach(function(x){ tp[x] = {better: best[0], why: wp}; });
+        return {acc: best.concat(rest), code: "shape", why: wp, tips: tp};
       }
       if (L[o] >= 6 && (gf || !big)){
         var w6 = hm + "Pattern out: bid " + three + " to show your sixth " + SNAME[o].slice(0, -1) + (gf ? "" : ", and partner can pass") + ".";
@@ -974,7 +981,7 @@ function plusOne(text, el){
       }
       if (gf) return stop ? {acc: ["2NT", "3NT"], code: "nt", why: hm + "With no spade fit and " + st + ", bid notrump. 2NT and 3NT are both right."} : null;
       if (big){
-        if (stop && s === 1 && L[F] === 3) return {acc: ["3NT", Fb], code: "game", why: hm + "With " + st + ", bid 3NT. Patterning out with " + Fb + " is right too: it shows 3 " + SNAME[F] + " and forces to game."};
+        if (stop && s === 1 && L[F] === 3) return {acc: ["3NT", Fb], code: "game", why: hm + (dbl ? "With " + SNAME[F] + " double-stopped, bid 3NT." : "With a single " + SNAME[F].slice(0, -1) + " stopper, bid 3NT, or pattern out with " + Fb + ", which shows 3 " + SNAME[F] + " and forces to game. Both are right."), tips: dbl ? singleTip(Fb, "3NT", hm + "With " + SNAME[F] + " double-stopped, notrump is best, so bid 3NT.") : {}};
         if (stop) return {acc: ["3NT"], code: "game", why: hm + "With " + st + ", bid 3NT. (2NT, " + three + " and 3" + S1(M) + " could all be passed.)"};
         var fb = M === 1 ? "2♠" : Fb;
         return {acc: [fb], code: "gf4", why: hm + "Your " + SNAME[F] + " aren’t stopped, so you can’t bid notrump. Bid the fourth suit, " + fb + ", to force to game."};
