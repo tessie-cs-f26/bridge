@@ -271,7 +271,13 @@ footer p{margin:.25rem 0}
       <li><strong>Part 2, with 8+ points</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with the unbid suit stopped. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
       <li><strong>Part 3, after the slow-down bid:</strong> with 17 to 19 points, make a bid partner can pass: 3 of your first suit, or 2NT if it’s available and the unbid suit is stopped. With 20+, bid 3NT with a stopper, or the fourth suit to force to game without one. After 1♣︎, 1♠︎, 2♦︎, 2♥︎, show 3 spades first: 2♠︎ with a minimum, 3♠︎ with 20+.</li>
-      <li><strong>Part 3, after partner rebids the major:</strong> with 3-card support, raise to 3 with a minimum or 4 with 20+. Otherwise, 2NT or 3 of your first suit with a minimum, and 3NT or the fourth suit with 20+.</li>
+      <li><strong>Part 3, after partner rebids the major:</strong> with 3-card support, raise to 3 with a minimum or 4 with 20+. With no fit, pattern out (finish showing your shape):
+        <ul>
+          <li>5 cards in your second suit: bid it again.</li>
+          <li>3 spades after 1♣︎, 1♥︎, 2♦︎, 2♥︎: bid 2♠︎, like with 3-1-4-5. Likewise, 3 hearts after 1♣︎, 1♠︎, 2♦︎, 2♠︎: bid 3♥︎.</li>
+          <li>6 cards in your first suit: bid 3 of it, unless you have 20+ and partner could pass.</li>
+          <li>Nothing more to show: 2NT with the unbid suit stopped or 3 of your first suit with a minimum, and 3NT or the fourth suit with 20+.</li>
+        </ul></li>
       <li><strong>Part 3, after partner raises a minor:</strong> you’re going to game. Bid 3NT with the unbid suit stopped.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx. <strong>Adjusted losers:</strong> count the missing A, K and Q among the top three cards of each suit, add half for each queen, and subtract half for each ace.</li>
       <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
@@ -955,8 +961,20 @@ function plusOne(text, el){
       if (L[M] === 3) return !gf && big ? {acc: ["4" + S1(M)], code: "fit", why: hm + "With 3-card support, bid game: 4" + S1(M) + ". (3" + S1(M) + " would show a minimum.)"}
                                         : {acc: ["3" + S1(M)], code: "fit", why: hm + "With 3-card support, raise to 3" + S1(M) + "." + (gf ? " There’s no need to jump, since you’re already forced to game." : "")};
       if (L[s] >= 5) return {acc: ["3" + S1(s)], code: "game", why: hm + "Bid your " + SNAME[s] + " again to show 5 of them."};
+      // no fit: pattern out. With 3 cards in the fourth suit (short in partner's major), bid it when it's cheap or the auction is forced to game
+      var frag = L[F] === 3 && s === 2 ? (M === 1 ? "2♠" : "3♥") : "", shp = L[F] + " " + SNAME[F] + ", " + L[s] + " " + SNAME[s] + " and " + L[o] + " " + SNAME[o];
+      if (frag){
+        var wp = hm + "Pattern out: bid " + frag + " to finish showing your shape, " + shp + ". Partner will know you’re short in " + SNAME[M] + ".", oth = gf ? (stop ? ["2NT", "3NT"] : []) : big ? (stop ? ["3NT"] : []) : stop ? ["2NT", three] : [three], tp = {};
+        oth.forEach(function(x){ tp[x] = {better: frag, why: wp}; });
+        return {acc: [frag].concat(oth), code: "shape", why: wp, tips: tp};
+      }
+      if (L[o] >= 6 && (gf || !big)){
+        var w6 = hm + "Pattern out: bid " + three + " to show your sixth " + SNAME[o].slice(0, -1) + (gf ? "" : ", and partner can pass") + ".";
+        return {acc: stop ? [three, "2NT"] : [three], code: "shape", why: w6 + (stop ? " With " + st + ", 2NT is right too." : "")};
+      }
       if (gf) return stop ? {acc: ["2NT", "3NT"], code: "nt", why: hm + "With no spade fit and " + st + ", bid notrump. 2NT and 3NT are both right."} : null;
       if (big){
+        if (stop && s === 1 && L[F] === 3) return {acc: ["3NT", Fb], code: "game", why: hm + "With " + st + ", bid 3NT. Patterning out with " + Fb + " is right too: it shows 3 " + SNAME[F] + " and forces to game."};
         if (stop) return {acc: ["3NT"], code: "game", why: hm + "With " + st + ", bid 3NT. (2NT, " + three + " and 3" + S1(M) + " could all be passed.)"};
         var fb = M === 1 ? "2♠" : Fb;
         return {acc: [fb], code: "gf4", why: hm + "Your " + SNAME[F] + " aren’t stopped, so you can’t bid notrump. Bid the fourth suit, " + fb + ", to force to game."};
