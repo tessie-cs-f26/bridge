@@ -243,7 +243,7 @@ footer p{margin:.25rem 0}
   <details class="rules">
     <summary>How to count</summary>
     <ul>
-      <li>Count each suit, then add the four suits together.</li>
+      <li>Count each suit, then add the four suits together. If the total is 14 or more, 13 counts as right too, because a deal has only 13 tricks.</li>
       <li><strong>Top winners in a suit:</strong> count your side’s top cards in a row (the A, then the K, then the Q, and so on, with no gap), but never more than the length of the longer holding.</li>
       <li>Axx opposite Kxx: 2 (out of 3). Axxx opposite KQxxx: 3 (out of 5). KJxx opposite AQxx: 4 (out of 4). KQJ10x opposite xxx: 0, with no ace. AJ opposite KQ: 2, since the longer holding has only 2 cards. AKQJ10x opposite x: 5 (out of 6).</li>
       <li><strong>Exception:</strong> if your top cards are at least as many as the opponents’ cards in the suit, even the worst break is cleared and the whole suit runs, so count all of it. AKxxx opposite Qxxxx: the opponents have 3 cards and the A, K and Q take 3 rounds, so all 5 are winners.</li>
@@ -390,12 +390,12 @@ function plusOne(text, el){
       line.push(sym + holding(N[su]) + "/" + holding(S[su]));
     }
     return {q: line.join(" ") + " →", big: handHTML(N, "Dummy (North)") + handHTML(S, "Declarer (South)"),
-      ans: String(total), val: total, key: line.join(""), split: parts.map(function(p){ return p.replace(/ \(.*\)$/, ""); }).length + " suits",
-      why: parts.join("; ") + ". Total: " + total + "."};
+      ans: total > 13 ? "13 or " + total : String(total), val: total, key: line.join(""), split: parts.map(function(p){ return p.replace(/ \(.*\)$/, ""); }).length + " suits",
+      why: parts.join("; ") + ". Total: " + total + "." + (total > 13 ? " There are only 13 tricks in a deal, so 13 is right too." : "")};
   }
   function allowChar(c, t){ return /[0-9]/.test(c) && t.length < 2; }
   function inputReady(t){ return /^[0-9]+$/.test(t); }
-  function checkAnswer(t, cur){ return parseInt(t, 10) === cur.val; }
+  function checkAnswer(t, cur){ var n = parseInt(t, 10); return n === cur.val || (cur.val > 13 && n === 13); }   // a deal has only 13 tricks
   var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
   var MODE_NAMES = {nt:"Top winners"};
 
