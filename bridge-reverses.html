@@ -254,7 +254,7 @@ footer p{margin:.25rem 0}
     </svg>
     <div>
       <h1>Reverses</h1>
-      <p class="sub">Is your hand strong enough to reverse? What do you do when partner reverses? And what comes next?</p>
+      <p class="sub">Is your hand strong enough to reverse? And what do you do when partner reverses?</p>
     </div>
   </header>
 
@@ -266,19 +266,10 @@ footer p{margin:.25rem 0}
       <li><strong>Part 1: reverse or not?</strong> With 17+ points and a 4-card or longer higher suit, reverse. Don’t jump in your first suit (that denies the second suit), and don’t jump in the second suit (the reverse is already forcing). A 6-4 or 6-5 hand with 4 adjusted losers or fewer can reverse with less.</li>
       <li><strong>5-4-2-2 with 18 or 19 points</strong> and the unbid suit stopped: 2NT is better than a reverse.</li>
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
-      <li><strong>Part 2, with 7 points or fewer:</strong> use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
-      <li><strong>Part 2, with a 5-card major:</strong> rebid it. If it’s cheaper than the slow-down bid, it can be weak or strong. If it skips the slow-down bid, it promises 8+ points.</li>
+      <li><strong>Part 2, with 7 points or fewer</strong> and no 5-card major (or with 4 hearts after a 2♥︎ reverse): use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
+      <li><strong>Part 2, with 5 or more cards in your major:</strong> rebid it. It can be weak or strong, so it’s forcing for one round but not to game.</li>
       <li><strong>Part 2, with 8+ points</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with the unbid suit stopped. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
-      <li><strong>Part 3, after the slow-down bid:</strong> with 17 to 19 points, make a bid partner can pass: 3 of your first suit, or 2NT if it’s available and the unbid suit is stopped. With 20+, bid 3NT with a stopper, or the fourth suit to force to game without one. After 1♣︎, 1♠︎, 2♦︎, 2♥︎, show 3 spades first: 2♠︎ with a minimum, 3♠︎ with 20+.</li>
-      <li><strong>Part 3, after partner rebids the major:</strong> with 3-card support, raise to 3 with a minimum or 4 with 20+. With no fit, pattern out (finish showing your shape):
-        <ul>
-          <li>5 cards in your second suit: bid it again.</li>
-          <li>3 cards in the fourth suit, like 3-1-4-5 after 1♣︎, 1♥︎, 2♦︎, 2♥︎: with that suit unstopped, bid it (2♠︎ here). With it double-stopped (AK, AQ, AJ10 or KQJ), notrump is better. With a single stopper, like Axx, both are right. The same goes for 1-3-4-5 after 1♣︎, 1♠︎, 2♦︎, 2♠︎, where the fourth suit is 3♥︎.</li>
-          <li>6 cards in your first suit: bid 3 of it, unless you have 20+ and partner could pass.</li>
-          <li>Nothing more to show: 2NT with the unbid suit stopped or 3 of your first suit with a minimum, and 3NT or the fourth suit with 20+.</li>
-        </ul></li>
-      <li><strong>Part 3, after partner raises a minor:</strong> you’re going to game. Bid 3NT with the unbid suit stopped.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx. <strong>Adjusted losers:</strong> count the missing A, K and Q among the top three cards of each suit, add half for each queen, and subtract half for each ace.</li>
       <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -293,7 +284,6 @@ footer p{margin:.25rem 0}
         <button type="button" data-v="all" aria-pressed="true">All</button>
         <button type="button" data-v="open" aria-pressed="false">Reverse?</button>
         <button type="button" data-v="resp" aria-pressed="false">Responder</button>
-        <button type="button" data-v="next" aria-pressed="false">Next bid</button>
       </div>
     </div>
   </div>
@@ -783,7 +773,7 @@ function plusOne(text, el){
     return null; // not covered by these rules; deal again
   }
 
-  // ----- Reverses: opener's rebid, responder's rebid after a reverse, and opener's next bid -----
+  // ----- Reverses: opener's rebid, and responder's rebid after a reverse -----
   // suits: 0 ♠, 1 ♥, 2 ♦, 3 ♣ (a lower index ranks higher). ranks: 0 A, 1 K, 2 Q, 3 J, 4 10, ...
   var SYM = "♠♥♦♣", SNAME = SUIT_NAME;
   var VULS2 = [["Neither side vulnerable", false], ["Both sides vulnerable", true], ["Favorable", false], ["Unfavorable", true]];
@@ -908,14 +898,12 @@ function plusOne(text, el){
       return weak ? {acc: [slow], code: "slow", why: P + "You have " + L[1] + " hearts, but 3♥ now would force to game. Start with " + slow + ", the slow-down bid, and support hearts next."}
                   : {acc: ["3♥"], code: "raise", why: P + "You have " + L[1] + " hearts and enough for game, so raise to 3♥. It’s forcing to game, so there’s no need to jump to 4♥."};
     if (M >= 0 && L[M] >= 5){
-      var two = "2" + S1(M), before = val({level: 2, strain: 3 - M}) < val({level: 2, strain: slow === "2NT" ? 4 : 3 - SYM.indexOf(slow.charAt(1))});
+      var two = "2" + S1(M);
       if (!weak && slow === "2NT" && L[F[0]] >= 5){
         var w5 = P + "You’re 5-5 or longer in " + SNAME[M] + " and " + SNAME[F[0]] + ". Above 2NT, the fourth suit is natural, so bid 3" + S1(F[0]) + " to show both.";
         return {acc: ["3" + S1(F[0]), two], code: "five5", why: w5, tips: singleTip(two, "3" + S1(F[0]), w5)};
       }
-      if (before) return {acc: [two], code: "major", why: P + "You have " + L[M] + " " + SNAME[M] + ", so rebid them: " + two + ". It’s cheaper than the slow-down bid (" + slow + "), so it can be weak or strong, and it’s forcing. Skipping it would deny 5 " + SNAME[M] + "."};
-      if (!weak) return {acc: [two], code: "major", why: P + "You have " + L[M] + " " + SNAME[M] + " and enough for game. " + two + " skips the slow-down bid (" + slow + "), so it shows 5 or more " + SNAME[M] + " and forces to game."};
-      return {acc: [slow], code: "slow", why: P + "You have " + L[M] + " " + SNAME[M] + ", but " + two + " would skip the slow-down bid and promise enough for game. Bid " + slow + " first. Partner can still bid " + two + " with 3-card support."};
+      return {acc: [two], code: "major", why: P + "You have " + L[M] + " " + SNAME[M] + ", so rebid them: " + two + ". It shows 5 or more " + SNAME[M] + " and can be weak or strong. It’s forcing for one round but not to game."};
     }
     if (weak) return {acc: [slow], code: "slow", why: P + "17 + " + pts + " may not be enough for game, so bid " + slowTxt + "."};
     if (s === 2 && L[2] >= 4) return {acc: L[o] >= 3 ? ["3♦", three] : ["3♦"], code: "raise", why: P + "You have " + L[2] + " diamonds and enough for game. Raise to 3♦, which is forcing." + (L[o] >= 3 ? " " + three + " is right too." : "")};
@@ -931,70 +919,6 @@ function plusOne(text, el){
                   : {acc: ["3NT"], code: "nt", why: st + "Nothing more to look for, so bid 3NT."};
     }
     return {acc: pts >= 12 ? ["2NT", "3NT"] : ["3NT", "2NT"], code: "nt", why: st + "Notrump skips the slow-down bid (" + slow + "), so it shows game values. " + (pts >= 12 ? "2NT leaves room to look for slam, and 3NT is right too." : "Bid 3NT. 2NT is right too, since it’s forcing here.")};
-  }
-
-  // two stoppers when the lead comes up to you: AK, AQ, AJ10 or KQJ
-  function doubleStop(x){ return x[0] === 0 && (x[1] <= 2 || (x[1] === 3 && x[2] === 4)) || x[0] === 1 && x[1] === 2 && x[2] === 3; }
-  // Part 3: you reversed into s and partner bid b
-  function openerNext(hand, o, M, s, b, extra){
-    var L = lensOf(hand), pts = ptsOf(hand) + (extra || 0), P = "You have " + ptTxt(hand, extra), big = pts >= 20, slow = slowBid(o, M, s);
-    var F = 6 - o - M - s, stop = stopper(hand[F]), three = "3" + S1(o), two = "2" + S1(M), Fb = "3" + S1(F);
-    var st = SNAME[F] + (stop ? " stopped" : " not stopped");
-    if (b === slow){
-      var hd = "Partner’s " + b + " is the slow-down bid, so partner is weak. " + P + (big ? ", enough for game anyway. " : ", a minimum for your reverse. ");
-      if (s === 2 && M === 0 && L[0] === 3)                          // 1♣ 1♠ 2♦ 2♥: partner may still have 5 spades
-        return big ? {acc: ["3♠"], code: "fit", why: hd + "Partner could still have 5 spades, so jump to 3♠ to show 3-card support and extras."}
-                   : {acc: ["2♠"], code: "fit", why: hd + "Partner could still have 5 spades, so show your 3-card support cheaply: 2♠."};
-      if (big){
-        if (L[s] >= 5) return {acc: ["3" + S1(s)], code: "game", why: hd + "Bid your " + SNAME[s] + " again to show 5 of them. It’s forcing."};
-        if (stop) return {acc: ["3NT"], code: "game", why: hd + "You have " + st + ", so bid 3NT."};
-        return {acc: [Fb], code: "gf4", why: hd + "Your " + SNAME[F] + " aren’t stopped, so you can’t bid notrump. Bid the fourth suit, " + Fb + ". It’s artificial and forces to game."};
-      }
-      if (slow === "2NT") return {acc: [three], code: "min", why: hd + "Go back to your first suit with " + three + ", which partner can pass."};
-      if (stop){
-        var w2 = hd + "2NT and " + three + " are the bids partner can pass. With " + st + ", bid 2NT.";
-        return L[o] >= 6 ? {acc: ["2NT", three], code: "min", why: w2 + " With " + L[o] + " " + SNAME[o] + ", " + three + " is right too."} : {acc: ["2NT", three], code: "min", why: w2, tips: singleTip(three, "2NT", w2)};
-      }
-      return {acc: [three], code: "min", why: hd + "2NT and " + three + " are the bids partner can pass. Your " + SNAME[F] + " aren’t stopped, so bid " + three + "."};
-    }
-    if (b === two){
-      var gf = s === 2 && M === 0, hm = gf ? "Partner’s 2♠ skipped the slow-down bid, so it shows 5 or more spades and forces to game. " : "Partner’s " + two + " shows 5 or more " + SNAME[M] + " and could be weak or strong. ";
-      hm += P + (gf ? ". " : big ? ", enough for game. " : ", a minimum for your reverse. ");
-      if (L[M] === 3) return !gf && big ? {acc: ["4" + S1(M)], code: "fit", why: hm + "With 3-card support, bid game: 4" + S1(M) + ". (3" + S1(M) + " would show a minimum.)"}
-                                        : {acc: ["3" + S1(M)], code: "fit", why: hm + "With 3-card support, raise to 3" + S1(M) + "." + (gf ? " There’s no need to jump, since you’re already forced to game." : "")};
-      if (L[s] >= 5) return {acc: ["3" + S1(s)], code: "game", why: hm + "Bid your " + SNAME[s] + " again to show 5 of them."};
-      // no fit: pattern out. With 3 cards in the fourth suit (short in partner's major), bid it when it's cheap or the auction is forced to game
-      var dbl = doubleStop(hand[F]), frag = L[F] === 3 && s === 2 ? (M === 1 ? "2♠" : "3♥") : "", shp = L[F] + " " + SNAME[F] + ", " + L[s] + " " + SNAME[s] + " and " + L[o] + " " + SNAME[o];
-      if (frag){
-        var nts = !stop ? [] : gf ? ["2NT", "3NT"] : big ? ["3NT"] : ["2NT"], out = gf || big ? [] : [three], tp = {}, wp;
-        var fw = "bidding " + frag + " finishes showing your shape, " + shp;
-        if (dbl) wp = hm + "Your " + SNAME[F] + " are double-stopped, so notrump is best: bid " + nts.join(" or ") + ". (" + fw.charAt(0).toUpperCase() + fw.slice(1) + ", but you don’t need partner’s help there.)";
-        else if (stop) wp = hm + "You have a single " + SNAME[F].slice(0, -1) + " stopper, so it’s close. Pattern out with " + frag + ", which finishes showing your shape, " + shp + ", or bid " + nts.join(" or ") + ". Both are right.";
-        else wp = hm + "Your " + SNAME[F] + " aren’t stopped, so pattern out with " + frag + ". It finishes showing your shape, " + shp + ", and partner can bid notrump with a stopper.";
-        var best = dbl ? nts : [frag].concat(nts), rest = (dbl ? [frag] : []).concat(out);
-        rest.forEach(function(x){ tp[x] = {better: best[0], why: wp}; });
-        return {acc: best.concat(rest), code: "shape", why: wp, tips: tp};
-      }
-      if (L[o] >= 6 && (gf || !big)){
-        var w6 = hm + "Pattern out: bid " + three + " to show your sixth " + SNAME[o].slice(0, -1) + (gf ? "" : ", and partner can pass") + ".";
-        return {acc: stop ? [three, "2NT"] : [three], code: "shape", why: w6 + (stop ? " With " + st + ", 2NT is right too." : "")};
-      }
-      if (gf) return stop ? {acc: ["2NT", "3NT"], code: "nt", why: hm + "With no spade fit and " + st + ", bid notrump. 2NT and 3NT are both right."} : null;
-      if (big){
-        if (stop && s === 1 && L[F] === 3) return {acc: ["3NT", Fb], code: "game", why: hm + (dbl ? "With " + SNAME[F] + " double-stopped, bid 3NT." : "With a single " + SNAME[F].slice(0, -1) + " stopper, bid 3NT, or pattern out with " + Fb + ", which shows 3 " + SNAME[F] + " and forces to game. Both are right."), tips: dbl ? singleTip(Fb, "3NT", hm + "With " + SNAME[F] + " double-stopped, notrump is best, so bid 3NT.") : {}};
-        if (stop) return {acc: ["3NT"], code: "game", why: hm + "With " + st + ", bid 3NT. (2NT, " + three + " and 3" + S1(M) + " could all be passed.)"};
-        var fb = M === 1 ? "2♠" : Fb;
-        return {acc: [fb], code: "gf4", why: hm + "Your " + SNAME[F] + " aren’t stopped, so you can’t bid notrump. Bid the fourth suit, " + fb + ", to force to game."};
-      }
-      if (stop){ var w3 = hm + "With " + st + ", bid 2NT, which partner can pass."; return {acc: ["2NT", three], code: "min", why: w3, tips: singleTip(three, "2NT", w3)}; }
-      return {acc: [three], code: "min", why: hm + "You have no fit and your " + SNAME[F] + " aren’t stopped, so bid " + three + ", which partner can pass."};
-    }
-    if (b === three || (s === 2 && b === "3♦")){
-      var hf = "Partner’s " + b + " shows a fit and forces to game. With a minor-suit fit, look for 3NT first. ";
-      if (stop) return {acc: ["3NT"], code: "game", why: hf + "You have " + st + ", so bid 3NT."};
-      return s === 2 ? {acc: [Fb], code: "ask", why: hf + "Your " + SNAME[F] + " aren’t stopped, so you can’t bid it yourself. Bid " + Fb + " and let partner bid 3NT with a stopper."} : null;
-    }
-    return null;
   }
 
   // ----- dealing -----
@@ -1017,8 +941,8 @@ function plusOne(text, el){
       return {part: 1, hand: hand, head: ["You", "West", "Partner", "East"], calls: ["1" + S1(o), "Pass", "1" + S1(M), "Pass"], a: a};
     }
   }
-  // Parts 2 and 3: a real reverse first, then partner's hand from the other cards
-  function dealTwo(part){
+  // Part 2: a real reverse first, then partner's hand from the other cards
+  function dealTwo(){
     for (;;){
       var c = newDeck(), north = take(c, 0), b0 = analyze(north, false).bid, o = SYM.indexOf(b0.charAt(1));
       if (!/^1[♣♦♥]$/.test(b0) || ptsOf(north) < 17) continue;
@@ -1034,17 +958,13 @@ function plusOne(text, el){
         var a2 = withNear(function(d){ return responderRebid(south, o, M, s, d); });
         if (!a2) continue;
         var calls = [b0, "Pass", rb, "Pass", "2" + S1(s), "Pass"];
-        if (part === 2) return {part: 2, hand: south, other: north, head: ["Partner", "East", "You", "West"], calls: calls, a: a2};
-        if (M < 0) continue;
-        var b = a2.acc[0], a3 = withNear(function(d){ return openerNext(north, o, M, s, b, d); });
-        if (!a3) continue;
-        return {part: 3, hand: north, other: south, head: ["You", "West", "Partner", "East"], calls: calls.concat(b, "Pass"), a: a3};
+        return {part: 2, hand: south, other: north, head: ["Partner", "East", "You", "West"], calls: calls, a: a2};
       }
     }
   }
   function makeProblem(){
-    var part = mode === "open" ? 1 : mode === "resp" ? 2 : mode === "next" ? 3 : pick([1, 2, 3]);
-    var d = part === 1 ? dealOne() : dealTwo(part), a = d.a, big = "", line = [];
+    var part = mode === "open" ? 1 : mode === "resp" ? 2 : pick([1, 2]);
+    var d = part === 1 ? dealOne() : dealTwo(), a = d.a, big = "", line = [];
     d.hand.forEach(function(x, s2){
       var ranks = x.map(function(q){ return RANKS[q]; });
       big += "<div class=\"suit " + SUITS[s2][2] + "\"><span class=\"sym\">" + SUITS[s2][0] + "</span>" + (ranks.length ? ranks.join(" ") : "—") + "</div>";
@@ -1060,7 +980,7 @@ function plusOne(text, el){
   function inputReady(t){ return t.length > 0; }
   function checkAnswer(t, cur){ if (cur.acc) return cur.acc.indexOf(t) >= 0; if (cur.rebidAcc) return cur.openGiven === cur.openAns && cur.rebidAcc.indexOf(t) >= 0; return t === cur.ans || (cur.alt && t === cur.alt); }
   var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
-  var MODE_NAMES = {all:"All three parts", open:"Reverse or not?", resp:"Responder’s rebid", next:"Opener’s next bid"};
+  var MODE_NAMES = {all:"Both parts", open:"Reverse or not?", resp:"Responder’s rebid"};
 
   var mode = "all", dur = 0, state = "ready";
   var deck = [], queue = [], done = [], typed = "", correct = 0, attempted = 0;
