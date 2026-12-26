@@ -268,9 +268,9 @@ footer p{margin:.25rem 0}
       <li><strong>Points</strong> = HCP + length points (1 for each card past four in a suit).</li>
       <li><strong>0–3 points:</strong> pass, even with both majors.</li>
       <li><strong>12+ points, or 9+ points with 5+ hearts:</strong> respond 1♠︎ (too strong, or too shapely, for reverse Flannery).</li>
-      <li><strong>Weak (4–8 points, 5+ spades, 4+ hearts):</strong> 1♣︎–2♦︎, or 1♦︎–2♥︎.</li>
+      <li><strong>Weak (4–8 points, 5+ spades, 4+ hearts):</strong> 1♣︎–2♦︎, or 1♦︎–2♥︎. A 6-4 hand with 9 points but only 7 HCP counts as weak too.</li>
       <li><strong>Invitational (9–11 points, 5–6 spades, exactly 4 hearts):</strong> over 1♣︎, 2♥︎ with 5 spades, 2♠︎ with 6; over 1♦︎, 2♠︎ with either.</li>
-      <li><strong>After opener’s 3♣︎ (asks you to describe):</strong> weak: 3 of a major with extra length; otherwise 3♦︎ with 4–6, 3NT with 6–8. Invitational: 3♥︎ or 3♠︎ with a good suit (2 of the top 3 or 3 of the top 5 honors); otherwise 3♦︎ with 9, or 10 with 3+ queens and jacks; 3NT with 10–11.</li>
+      <li><strong>After opener’s 3♣︎ (asks you to describe):</strong> weak: 3 of a major with extra length; otherwise 3♦︎ with 4–6, 3NT with 6–8. Invitational: 3♥︎ or 3♠︎ with a good suit (2 of the top 3 or 3 of the top 5 honors); otherwise 3♦︎ with 9 or 10 (a minimum), 3NT with 11. With 10 and fewer than 3 queens and jacks, 3NT counts too.</li>
       <li><strong>Opener’s rebids:</strong> 2♥︎, 2♠︎ and 3NT are to play; 3♥︎ and 3♠︎ are natural game invitations, except that after a 2♠︎ response 3♥︎ is to play (no room for both, and playing in hearts takes priority); 3♣︎ asks responder to describe; 3♦︎ is game forcing with 6+ cards in the minor opened; 2NT is a signoff in the minor or a slam try in a major.</li>
       <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 questions, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
@@ -418,6 +418,7 @@ var FlanGen = (function(){
     "1♣2♠": "Over 1♣, 2♠ shows 6 spades, 4 hearts and 9–11 points (invitational).",
     "1♦2♠": "Over 1♦, 2♠ shows 5–6 spades, 4 hearts and 9–11 points (invitational)."
   };
+  var LIGHT = " You have 9 points, but only 7 HCP. That’s too light to invite, so treat the hand as weak.";
   FlanGen_bidH = bidH;
 
   // the 39 cards partner doesn't hold
@@ -437,11 +438,12 @@ var FlanGen = (function(){
       if (L[0] >= 5 && L[1] >= 4 && L[1] <= 5 && pts(h) <= 12) break; // skip 13+ points and 6+ hearts (12s stay, to test the boundary)
     }
     p = pts(h);
-    var kind = p <= 3 ? "pass" : p <= 8 ? "weak" : (p >= 12 || L[1] >= 5 || L[0] >= 7) ? "one" : "inv";
+    var light = p === 9 && L[0] === 6 && L[1] === 4 && hcp(h) <= 7;   // 6-4 with only 7 HCP: too light to invite
+    var kind = p <= 3 ? "pass" : p <= 8 || light ? "weak" : (p >= 12 || L[1] >= 5 || L[0] >= 7) ? "one" : "inv";
     var resp = kind === "one" ? "1♠" : responseFor(open, kind, h);
     if ((kind === "weak" || kind === "inv") && Math.random() < 0.2){
       // continuation after opener's 3♣ game inquiry
-      var opts = ["3♦", "3♥", "3♠", "3NT"], acc = [], why;
+      var opts = ["3♦", "3♥", "3♠", "3NT"], acc = [], tips = {}, why;
       if (kind === "weak"){
         var xs = h[0].length >= 6, xh = h[1].length >= 5;
         if (xs || xh){ if (xh) acc.push("3♥"); if (xs) acc.push("3♠"); why = "Weak (" + p + " points) with extra length: bid 3 of the longer-than-promised major."; }
@@ -449,19 +451,22 @@ var FlanGen = (function(){
       } else {
         var gh = goodSuit(h[1]), gs = goodSuit(h[0]);
         if (gh || gs){ if (gh) acc.push("3♥"); if (gs) acc.push("3♠"); why = "Invitational (" + p + " points) with a good suit (2 of the top 3 or 3 of the top 5 honors): show it."; }
-        else if (p === 9 || (p === 10 && quacks(h) >= 3)){ acc.push("3♦"); why = "Invitational with no good suit: 3♦ with 9, or 10 with 3+ queens and jacks (" + quacks(h) + " here)."; }
-        else { acc.push("3NT"); why = "Invitational with no good suit and " + p + " points" + (p === 10 ? " but fewer than 3 queens and jacks" : "") + ": 3NT."; }
+        else if (p <= 10){
+          acc.push("3♦"); why = "Invitational with no good suit and " + p + " points (" + hcp(h) + " HCP): that’s a minimum, so bid 3♦.";
+          if (p === 10 && quacks(h) < 3){ acc.push("3NT"); tips["3NT"] = {better: "3♦", why: why + " 3NT is close, since you have fewer than 3 queens and jacks."}; }
+        }
+        else { acc.push("3NT"); why = "Invitational with no good suit and 11 points, a maximum: bid 3NT."; }
       }
       return { id: "c" + Math.random(), probH: handLine(h) + " · " + seqLine([open, resp, "3♣"]) + " – ?", bigH: "<div class=\"ask\">Partner asks with 3♣. Your rebid?</div>" + handH(h) +
           auctionH(["West", "Partner", "East", "You"], [["", open, "Pass", resp], ["Pass", "3♣", "Pass", "?"]]),
-        bid: true, minBid: "3♣", accBids: acc, optH: [],
-        ansH: acc.map(bidH).join(" or "), steps: RESP_WHY[open + resp] + " Partner’s 3♣ asks you to describe your hand. " + why };
+        bid: true, minBid: "3♣", accBids: acc, tips: tips, optH: [],
+        ansH: acc.filter(function(b){ return !tips[b]; }).map(bidH).join(" or "), steps: RESP_WHY[open + resp] + (light ? LIGHT : "") + " Partner’s 3♣ asks you to describe your hand. " + why };
     }
     return { id: "r" + Math.random(), probH: handLine(h) + " · " + bidH(open) + " – ?", bigH: "<div class=\"ask\">Partner opens " + open + ". Your response?</div>" + handH(h) + auctionH(["West", "Partner", "East", "You"], [["", open, "Pass", "?"]]),
       bid: true, minBid: open, accBids: [resp], optH: [], ansH: bidH(resp),
       steps: kind === "pass" ? "With only " + p + " points (0–3), pass, even with both majors."
         : kind === "one" ? (p >= 12 ? "With " + p + " points (12+), too strong for reverse Flannery: respond 1♠." : L[1] >= 5 ? "With 9+ points and 5+ hearts, respond 1♠ and show the hearts later." : "With 9–11 points and 7+ spades, respond 1♠.")
-        : RESP_WHY[open + resp] };
+        : RESP_WHY[open + resp] + (light ? LIGHT : "") };
   }
 
   // opener: a hand that opens 1♣ or 1♦ (12–21 points, no 5-card major, not 15–17 or 20–21 balanced)
@@ -914,7 +919,8 @@ var FlanGen = (function(){
     }
     updateScore();
     if (window.Sfx) Sfx.play(ok);
-    if (window.Quiz) Quiz.answered(ok, {q: cur.bigH || cur.probH, given: cur.bid ? FlanGen_bidH(i) : cur.optH[i], ans: cur.ansH, why: cur.steps});
+    var tip = ok && cur.tips && cur.tips[i];
+    if (window.Quiz) Quiz.answered(ok, {q: cur.bigH || cur.probH, given: cur.bid ? FlanGen_bidH(i) : cur.optH[i], ans: tip ? FlanGen_bidH(tip.better) : cur.ansH, why: tip ? tip.why : cur.steps, tip: !!tip});
     if (cur.bid){
       var msg = document.getElementById("bbmsg");
       msg.className = "bbmsg " + (ok ? "ok" : "no");
