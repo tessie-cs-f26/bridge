@@ -612,11 +612,13 @@ function plusOne(text, el){
       }
     }
   }
-  var OPEN_KINDS = ["min", "stop", "stop", "stop", "stop", "nt", "nt", "splinter", "none"], RESP_KINDS = ["stop", "stop", "stop", "signoff", "signoff", "signoff", "nt", "nt", "nt", "afterNT", "afterNT", "afterMin"];
+  // "min" also takes the rare 13-14 HCP hands with no stopper
+  function kindOf(a){ return a.code === "none" ? "min" : a.code; }
+  var OPEN_KINDS = ["min", "min", "stop", "stop", "stop", "stop", "nt", "nt", "splinter"], RESP_KINDS = ["stop", "stop", "stop", "signoff", "signoff", "signoff", "nt", "nt", "nt", "afterNT", "afterNT", "afterMin"];
   function dealFor(part){
     var want = part === 1 ? pick(["mixed", "inverted"]) : pick(part === 2 ? OPEN_KINDS : RESP_KINDS);
     for (;;){
-      var d = dealPair(function(h, sh, p, L){ return part === 1 ? h >= 5 && !(sh === "5332" && h >= 12) && !(h >= 13 && Math.min(L[0], L[1]) <= 1) && h <= 17 : p >= 11; }, part === 2 ? function(n, m2){ var x = openerFor(n, m2, 0); return x && x.code === want; } : null), m = d.m, a;   // part 1 leaves out balanced 12+ hands (they might bid notrump) and 13+ with a short major (they might splinter)
+      var d = dealPair(function(h, sh, p, L){ return part === 1 ? h >= 5 && !(sh === "5332" && h >= 12) && !(h >= 13 && Math.min(L[0], L[1]) <= 1) && h <= 17 : p >= 11; }, part === 2 ? function(n, m2){ var x = openerFor(n, m2, 0); return x && kindOf(x) === want; } : null), m = d.m, a;   // part 1 leaves out balanced 12+ hands (they might bid notrump) and 13+ with a short major (they might splinter)
       if (part === 1){
         a = withNear(function(k){ return raiseFor(d.south, m, k); }, function(c2, w){ return !(w.long && c2.charAt(0) === "3"); });
         if (!a || a.code !== want) continue;
@@ -625,7 +627,7 @@ function plusOne(text, el){
       var raise = "2" + S1(m);
       if (part === 2){
         a = withNear(function(k){ return openerFor(d.north, m, k); });
-        if (!a || a.code !== want) continue;
+        if (!a || kindOf(a) !== want) continue;
         return {part: 2, hand: d.north, other: d.south, m: m, calls: [d.open, "Pass", raise, "Pass"], a: a};
       }
       var o = openerFor(d.north, m, 0); if (!o || o.code === "splinter") continue;
