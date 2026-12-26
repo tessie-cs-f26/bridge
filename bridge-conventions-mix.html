@@ -781,7 +781,7 @@ function plusOne(text, el){
     function six(w0){
       var t3 = XFER[my], t4 = TEXAS[my], g = "4" + S, o = {};
       if (pts >= 14) return {acc: [t3, t4], texas: 1, code: "own", why: head + w0 + "Bid " + show(my) + ", and plan to raise to " + g + ", which shows slam interest. (Jumping straight to " + g + " would be a sign-off.) " + t4 + ", a Texas transfer, is right too."};
-      if (weak || (n === 6 && hcp <= 6 && !goodSix(hand[my]))){
+      if (weak || (n === 6 && hcp <= 5 && !goodSix(hand[my]))){
         var w = w0 + "With a weak hand" + (goodSix(hand[my]) ? "" : " and a ragged suit") + ", stop at 3" + S + ": bid " + show(my) + ", then pass.";
         o[t4] = {better: t3, why: head + w}; o[g] = {better: t3, why: head + w};
         return {acc: [t3, t4, g], texas: 1, code: "own", why: head + w, tips: o};

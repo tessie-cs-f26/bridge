@@ -267,7 +267,7 @@ footer p{margin:.25rem 0}
       <li><strong>Your first bid</strong>, after you responded 1♥︎ or 1♠︎:
         <ul>
           <li><strong>5 cards in your major:</strong> transfer to it. With a balanced hand, 6 HCP or fewer, and no ace or king in another suit, just pass 2NT.</li>
-          <li><strong>6 or more cards in your major:</strong> jump to 4 of it to sign off. Texas transfers (4♦︎ shows hearts, 4♥︎ shows spades) and the 3-level transfer are right too. With 14+ points, transfer and then raise to show slam interest. With 6 HCP or fewer and a ragged suit, transfer at the 3-level and pass.</li>
+          <li><strong>6 or more cards in your major:</strong> jump to 4 of it to sign off. Texas transfers (4♦︎ shows hearts, 4♥︎ shows spades) and the 3-level transfer are right too. With 14+ points, transfer and then raise to show slam interest. With 5 HCP or fewer and a ragged suit (no A, K or Q with another honor), transfer at the 3-level and pass.</li>
           <li><strong>4-4 in the majors:</strong> transfer to the one you haven’t bid.</li>
           <li><strong>5 spades with 4 or 5 hearts:</strong> 3♦︎, to show the hearts. With a hand too weak for game, transfer to spades and pass.</li>
           <li><strong>5 hearts with 4 spades:</strong> 3♦︎, then bid 3♠︎ next.</li>
@@ -855,7 +855,7 @@ function plusOne(text, el){
     function six(w0){
       var t3 = XFER[my], t4 = TEXAS[my], g = "4" + S, o = {};
       if (pts >= 14) return {acc: [t3, t4], texas: 1, code: "own", why: head + w0 + "Bid " + show(my) + ", and plan to raise to " + g + ", which shows slam interest. (Jumping straight to " + g + " would be a sign-off.) " + t4 + ", a Texas transfer, is right too."};
-      if (weak || (n === 6 && hcp <= 6 && !goodSix(hand[my]))){
+      if (weak || (n === 6 && hcp <= 5 && !goodSix(hand[my]))){
         var w = w0 + "With a weak hand" + (goodSix(hand[my]) ? "" : " and a ragged suit") + ", stop at 3" + S + ": bid " + show(my) + ", then pass.";
         o[t4] = {better: t3, why: head + w}; o[g] = {better: t3, why: head + w};
         return {acc: [t3, t4, g], texas: 1, code: "own", why: head + w, tips: o};
@@ -1068,7 +1068,7 @@ function plusOne(text, el){
     if (b === XFER[my]){
       if (weak) return {acc: ["Pass"], code: "stop", why: h + "With a weak hand, you just wanted to play in 3" + S + ". Pass."};
       if (n === 6 && L[1 - my] < 4 && L[2] < 5 && L[3] < 5){
-        if (hcp <= 6 && !goodSix(hand[my])) return {acc: ["Pass"], code: "stop", why: h + "With a weak hand and a ragged suit, you just wanted to play in 3" + S + ". Pass."};
+        if (hcp <= 5 && !goodSix(hand[my])) return {acc: ["Pass"], code: "stop", why: h + "With a weak hand and a ragged suit, you just wanted to play in 3" + S + ". Pass."};
         if (pts === 14 || pts === 15) return {acc: ["4" + S], code: "slam", why: h + "Raise to 4" + S + ". Transferring first and then raising shows 6 or more " + nm + " and slam interest. (Jumping straight to 4" + S + " would have been a sign-off.)"};
         return null;
       }
