@@ -325,6 +325,7 @@ footer p{margin:.25rem 0}
   </footer>
 </div>
 
+<script src="quit-confirm.js?v=1"></script>
 <script src="scores-config.js"></script>
 <script src="sfx.js?v=8"></script>
 <script src="quiz.js?v=16"></script>
@@ -1000,14 +1001,14 @@ var LebGen = (function(){
       else if (kk === "p") b = els.choices.querySelector("[data-pass]");
       else { var m = {s: "♠", h: "♥", d: "♦", c: "♣", n: "NT"}[kk]; if (m) b = els.choices.querySelector("[data-st=\"" + m + "\"]"); }
       if (b && !locked){ e.preventDefault(); bidClick(b); }
-      else if (k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === "Escape") { e.preventDefault(); askQuit(reset, function(){ return state === "playing"; }); }
       return;
     }
     if (state === "playing") {
       var idx = "123456".indexOf(k);
       if (idx < 0) idx = "abcdef".indexOf(k.toLowerCase());
       if (k.length === 1 && idx >= 0) { e.preventDefault(); choose(idx); }
-      else if (k === "Escape") { e.preventDefault(); reset(); }
+      else if (k === "Escape") { e.preventDefault(); askQuit(reset, function(){ return state === "playing"; }); }
       else if (k === " " || k === "Enter") { e.preventDefault(); }
       return;
     }
