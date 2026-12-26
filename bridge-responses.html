@@ -266,11 +266,12 @@ footer p{margin:.25rem 0}
       <li><strong>1♥︎:</strong> the same, using heart support, but with 5+ spades always bid 1♠︎ first (even with 13+ points) (splinters are 3♠︎, 4♣︎ and 4♦︎), but bid 1♠︎ instead of 1NT with 4 spades. With 13+ points, 4 spades and fewer than 4 hearts, prefer a 2/1 to set up a game force.</li>
       <li><strong>1♣︎ or 1♦︎:</strong> respond with any ace or 6+ points. Bid your longer 4+ card major (1♥︎ with 4-4, 1♠︎ with 5-5 or 6-6).</li>
       <li><strong>Over 1♣︎ with 5+ diamonds:</strong> bid 1♦︎, unless you also hold a 4-card major and fewer than 13 points (then bid the major).</li>
-      <li><strong>5-card support for the minor</strong> (no 4-card major): with 6–9 HCP (or 5 HCP and 6-card support), jump to 3 of the minor. With 11+ points, counting length, raise to 2, the inverted raise. If both fit, 2 is better and 3 counts too. With 13+ HCP with a singleton or void in a major, splinter in that major at the 3-level. Raising beats notrump.</li>
+      <li><strong>5-card support for the minor</strong> (no 4-card major): with 6–9 HCP (or 5 HCP and 6-card support), jump to 3 of the minor. With 11+ points, counting length, raise to 2, the inverted raise. With 9 HCP and 6-card support, always raise to 2. With 13+ HCP with a singleton or void in a major, splinter in that major at the 3-level. Raising beats notrump.</li>
       <li><strong>Over 1♦︎ with 5+ clubs:</strong> 13+ bid 2♣︎ (even with a 4-card major, to set up the game force); 10–12 with 6 clubs jump to 3♣︎ (invitational jump shift), with 5 clubs and 4+ diamonds raise to 2♦︎ (otherwise 1NT with 10, 2NT with 11–12); 6–9 with (31)45 shape, lie with 1NT.</li>
       <li><strong>Otherwise, balanced with no 4-card major:</strong> 6–10 1NT, 11–12 2NT, 13–15 3NT.</li>
       <li><strong>Invitational jump shift over a major:</strong> with fewer than 3-card support, 10–12 points and a 6-card suit ranking below partner’s, jump in it (1♠︎–3♣︎, 1♥︎–3♦︎).</li>
       <li><strong>Rosie’s responses (Michael Rosenberg’s rules).</strong> With 0–5 points and no ace, passing is never wrong, but Rosie responds anyway: with an ace; with a 5-card major you can bid at the 1-level (bid it); with 6 hearts over 1♠︎ (bid 1NT); with a void after a first-seat 1♥︎ or 1♠︎; with 4-card support for partner’s major; with 3-card support for partner’s major when not vulnerable (1NT, or 1♠︎ over 1♥︎ with 4 spades); over 1♦︎ vulnerable with a singleton or void diamond; over 1♣︎ with a singleton or void club; over 1♣︎ vulnerable with a doubleton club.</li>
+      <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
       <li><strong>Singleton K, Q or J:</strong> take 1 point off your count for each one.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
@@ -604,10 +605,33 @@ function plusOne(text, el){
   // ----- Responding to one of a suit (2/1 with a semi-forcing 1NT) -----
   // Partner (North) opens one of a suit; you (South) hold 13 of the other 39 cards.
   // A weak hand (0–5 points, no ace) is never wrong to pass; when Rosenberg's rules say to respond, show his bid too.
-  function respondTo(open, hand, vul){
-    var r = respondCore(open, hand, vul);
+  // one point off: a call that would be right with one point more or fewer still counts, with a popup
+  function withNear(calc, keep){
+    var a = calc(0); if (!a) return a;
+    a.near = []; a.tips = a.tips || {};
+    var say = function(b){ return b === "X" ? "Dbl" : b === "XX" ? "Rdbl" : b === "Pass" ? "pass" : b; }, main = a.acc[0];
+    [1, -1].forEach(function(d){
+      var b = calc(d); if (!b) return;
+      (b.soft ? b.acc.slice(0, 1) : b.acc).forEach(function(c){       // soft: its second choice is itself a close call, so don't stretch it further
+        if (a.acc.indexOf(c) >= 0 || (keep && !keep(c, a))) return;
+        a.acc.push(c); a.near.push(c);
+        a.tips[c] = {better: main, why: "You’re only one point " + (d > 0 ? "short of" : "too strong for") + " " + (c === "Pass" ? "a pass" : say(c)) + ", so it counts, but " + say(main) + " is better. " + a.why};
+      });
+    });
+    return a;
+  }
+  function respondNear(open, hand, vul){
+    var m = SYM_R.indexOf(open.charAt(1)), h = 0, p = 0;
+    hand.forEach(function(x){ p += Math.max(0, x.length - 4); x.forEach(function(q){ h += (HCP[RANKS[q]] || 0) - stiffOff(x); }); });
+    // 9 HCP or fewer that reaches 11 with length (like 9 HCP and 6-card support): always the inverted raise, never the jump
+    var noJump = m >= 2 && hand[m].length >= 5 && h <= 9 && h + p >= 11;
+    return withNear(function(d){ return respondTo(open, hand, vul, d); }, function(c){ return !(noJump && c === "3" + open.charAt(1)); });
+  }
+  var SYM_R = "♠♥♦♣";
+  function respondTo(open, hand, vul, extra){
+    var r = respondCore(open, hand, vul, extra);
     if (!r) return r;
-    var hp = 0, ace = false;
+    var hp = extra || 0, ace = false;
     hand.forEach(function(x){ x.forEach(function(q){ hp += (HCP[RANKS[q]] || 0) - stiffOff(x); if (q === 0) ace = true; }); });
     var weak = !ace && hp + hand.reduce(function(a, x){ return a + Math.max(0, x.length - 4); }, 0) <= 5;
     if (weak && r.acc.indexOf("Pass") < 0){
@@ -616,9 +640,9 @@ function plusOne(text, el){
     }
     return r;
   }
-  function respondCore(open, hand, vul){
+  function respondCore(open, hand, vul, extra){
     var lens = hand.map(function(x){ return x.length; });
-    var hcp = 0, aces = 0;
+    var hcp = extra || 0, aces = 0;
     hand.forEach(function(x){ x.forEach(function(r){ hcp += (HCP[RANKS[r]] || 0) - stiffOff(x); if (r === 0) aces++; }); });
     var lp = lens.reduce(function(a, l){ return a + Math.max(0, l - 4); }, 0), pts = hcp + lp;
     var o = parseBid(open), oSuit = 3 - o.strain, major = oSuit <= 1;
@@ -729,7 +753,7 @@ function plusOne(text, el){
       var inv = pts >= 11, mix = hcp <= 9 && hcp >= (supM >= 6 ? 5 : 6), ptsTxt = pts + " points (" + hcp + " HCP + " + lp + " for length)";
       if (inv){
         var wi = "5-card or longer support and " + ptsTxt + ": raise to 2" + m + ", the inverted raise. It’s forcing and promises 11 or more, counting length.";
-        return mix ? {acc: ["2" + m, "3" + m], why: wi, tips: {["3" + m]: {better: "2" + m, why: wi + " (3" + m + " shows 6 to 9 HCP, but your length makes the hand worth more.)"}}} : {acc: ["2" + m], why: wi};
+        return {acc: ["2" + m], why: wi + (mix ? " (With only 5-card support, " + hcp + " HCP would be a jump to 3" + m + ", but your length makes the hand too strong for that.)" : "")};
       }
       if (mix) return {acc: ["3" + m], why: supM + "-card support with " + hcp + " HCP: jump to 3" + m + ", the mixed raise. It shows 6 to 9 HCP with 5-card support, or 5 HCP with 6-card support."};
     }
@@ -765,7 +789,7 @@ function plusOne(text, el){
       if (a.alt || !/^1[♣♦♥♠]$/.test(a.bid)) continue;
       open = a.bid;
       vulUs = Math.random() < 0.5;
-      r = respondTo(open, hand, vulUs);
+      r = respondNear(open, hand, vulUs);
       if (r) break;
     }
     var h = 0; hand.forEach(function(x){ x.forEach(function(q){ h += HCP[RANKS[q]] || 0; }); });

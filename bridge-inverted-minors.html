@@ -265,7 +265,7 @@ footer p{margin:.25rem 0}
         <ul>
           <li>6 to 9 HCP, or 5 HCP with 6-card support: jump to 3 of the minor, the <strong>mixed raise</strong>.</li>
           <li>11 or more points, counting length: raise to 2 of the minor, the <strong>inverted raise</strong>. It’s forcing to 3 of the minor.</li>
-          <li>If both fit (like 9 HCP and 6-card support), 2 of the minor is better, and 3 counts with a popup.</li>
+          <li>With 9 HCP and 6-card support, that’s 11 points, so always raise to 2 of the minor.</li>
         </ul></li>
       <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit. Short suits don’t add points, because you’re often headed for notrump. Take 1 point off for each singleton K, Q or J.</li>
       <li><strong>Opener’s rebid</strong> after the inverted raise:
@@ -536,7 +536,7 @@ function plusOne(text, el){
     var mix = h <= 9 && h >= (n >= 6 ? 5 : 6), w = "You have " + ptxt(hand, d) + ", " + n + " " + SNAME[m] + " and no 4-card major. ";
     if (p >= 11){
       var wi = w + "With 11 or more points, counting length, bid 2" + S + ", the inverted raise. It’s forcing to at least 3" + S + ", so partner can’t pass.";
-      return mix ? {acc: ["2" + S, "3" + S], code: "inverted", why: wi, tips: tipsFor(["3" + S], "2" + S, wi + " (3" + S + " shows 6 to 9 HCP, but your length makes the hand worth more.)")} : {acc: ["2" + S], code: "inverted", why: wi};
+      return {acc: ["2" + S], code: "inverted", long: mix, why: wi + (mix ? " (With only 5-card support, " + h + " HCP would be a jump to 3" + S + ", but your length makes the hand too strong for that.)" : "")};
     }
     return mix ? {acc: ["3" + S], code: "mixed", why: w + "Jump to 3" + S + ", the mixed raise. It shows 6 to 9 HCP with 5-card support, or 5 HCP with 6-card support. (Don’t add points for short suits: partner may bid 3NT.)"} : null;
   }
@@ -618,7 +618,7 @@ function plusOne(text, el){
     for (;;){
       var d = dealPair(function(h, sh, p, L){ return part === 1 ? h >= 5 && !(sh === "5332" && h >= 12) && !(h >= 13 && Math.min(L[0], L[1]) <= 1) && h <= 17 : p >= 11; }, part === 2 ? function(n, m2){ var x = openerFor(n, m2, 0); return x && x.code === want; } : null), m = d.m, a;   // part 1 leaves out balanced 12+ hands (they might bid notrump) and 13+ with a short major (they might splinter)
       if (part === 1){
-        a = withNear(function(k){ return raiseFor(d.south, m, k); });
+        a = withNear(function(k){ return raiseFor(d.south, m, k); }, function(c2, w){ return !(w.long && c2.charAt(0) === "3"); });
         if (!a || a.code !== want) continue;
         return {part: 1, hand: d.south, other: d.north, m: m, calls: [d.open, "Pass"], a: a};
       }
