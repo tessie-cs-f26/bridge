@@ -123,7 +123,7 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
       <li><strong>The deal:</strong> your side always has at least 22 HCP. The opponents’ high cards are split about evenly (within 2 HCP), and neither has a 7-card suit.</li>
       <li><strong>The bidding:</strong> the players take turns being dealer, and the turns swap every four deals, so you each deal at every vulnerability. The bidding ends when one of you passes. If the dealer passes first, partner still gets a chance to open.</li>
       <li><strong>The score:</strong> a double dummy solver plays your contract on 25 layouts: the real one, and 24 more that keep your two hands and deal the opponents’ cards again. Double dummy means everyone plays perfectly, seeing all four hands.</li>
-      <li><strong>IMPs:</strong> your score on each layout is compared with the score your side should expect. The difference turns into IMPs, and your result is the average. Above 0 beats the expected score. (On a slow device it may use fewer layouts, and the result says how many.)</li>
+      <li><strong>IMPs:</strong> your score on each layout is compared with the score your side should expect. The difference turns into IMPs, and your result is the average. Above 0 beats the expected score. If even the best contract can’t reach that score on a deal, you’re compared with the best contract instead, so finding it is never worth less than 0. (On a slow device it may use fewer layouts, and the result says how many.)</li>
       <li><strong>Best contract:</strong> the one that does best over those layouts. The game keeps track of how often you reach it. With an 8-card fit and 5 or more HCP in each hand, that suit counts at the 2-level or higher, because nobody stops at the 1-level there in real play.</li>
       <li>Click a level and then a strain, or Pass. Keyboard: 1 to 7, then C, D, H, S or N; P to pass; X to double; R to redouble; U to undo.</li>
       <li><strong>Undo:</strong> take back your last bid at any time. If your partner has already bid after it, they have to allow it, and their bid goes too. After the last pass you have 4 seconds to undo it before the hands are shown.</li>
@@ -156,6 +156,6 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
 <script src="quit-confirm.js?v=1"></script>
 <script src="peerjs.min.js"></script>
 <script src="bridge-robots.js?v=1"></script>
-<script src="bridge-together.js?v=13"></script>
+<script src="bridge-together.js?v=14"></script>
 </body>
 </html>

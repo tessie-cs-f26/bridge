@@ -136,6 +136,8 @@ var Core = (function(){
     var exp = par(d, vul);
     // each layout's score against the table, in IMPs, then the average
     [mine, best].forEach(function(r){ r.real = r.pts[0]; r.imps = mean(r.pts.map(function(p){ return imps(p - exp.pts); })); });
+    // when even the best contract falls short of the table, it becomes the comparison, layout by layout: finding it is worth exactly 0
+    if (best.imps < 0 && mine.imps < 0){ mine.imps = -gain; best.imps = 0; exp.pts = best.avg; exp.best = true; }
     function out(r){ return {c: r.c, avg: r.avg, tricks: r.tricks, first: r.first, makes: r.makes, real: r.real, imps: r.imps}; }
     return {mine: out(mine), best: out(best), lost: gain, par: exp, n: tables.length,
       tricks: STR.split("").map(function(s){ var i = "SHDCN".indexOf(s); return {s: s, N: mean(tables.map(function(t){ return t[i][0]; })), S: mean(tables.map(function(t){ return t[i][2]; }))}; })};
@@ -416,7 +418,7 @@ if (typeof document !== "undefined") (function(){
     if (r.comp) return compHTML(v);
     var perfect = r.lost < 0.05, p = r.par, m = r.mine.imps, lay = r.n + " layout" + (r.n > 1 ? "s" : "");
     function line(name, x){ return "<tr><td>" + name + "<br>" + con(x.c) + "</td><td>" + (x.c ? x.makes + "\u00a0of\u00a0" + r.n : "–") + "</td><td>" + pts(x.avg) + "</td><td><b>" + signed(x.imps) + "</b></td><td>" + pts(x.real) + "</td></tr>"; }
-    return "<div class=\"res\"><div class=\"imps" + (m >= 0.05 ? " good" : m <= -0.05 ? " bad" : "") + "\">" + signed(m) + " IMPs</div><p>Expected score: <b>" + pts(p.pts) + "</b></p><p class=\"small\">Averaged over " + lay + " of the opponents’ cards.</p>" +
+    return "<div class=\"res\"><div class=\"imps" + (m >= 0.05 ? " good" : m <= -0.05 ? " bad" : "") + "\">" + signed(m) + " IMPs</div><p>Expected score: <b>" + pts(p.pts) + "</b></p><p class=\"small\">" + (p.best ? "That’s the best contract’s average, because this deal is worth less than usual. " : "") + "Averaged over " + lay + " of the opponents’ cards.</p>" +
       "<p class=\"verdict" + (perfect ? " good" : "") + "\">" + (perfect ? "You found the best contract!" : "The best contract was " + con(r.best.c) + ".") + "</p></div>" +
       "<table class=\"cmp\"><thead><tr><th scope=\"col\">Contract</th><th scope=\"col\">Makes</th><th scope=\"col\">Average score</th><th scope=\"col\">IMPs</th><th scope=\"col\">This deal</th></tr></thead><tbody>" +
       line("Yours", r.mine) + (perfect ? "" : line("Best", r.best)) + "</tbody></table>" +
