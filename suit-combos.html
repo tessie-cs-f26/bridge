@@ -414,7 +414,7 @@ var ComboGen = (function(){
   function lbEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
   function lbGet(){ try { var a = JSON.parse(localStorage.getItem(lbKey()) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
   function lbSet(a){ try { localStorage.setItem(lbKey(), JSON.stringify(a)); return true; } catch(e){ return false; } }
-  function lbCmp(x, y){ return (y.s - x.s) || ((y.s / Math.max(1, y.a)) - (x.s / Math.max(1, x.a))) || (x.t - y.t); }
+  function lbCmp(x, y){ return (y.s - x.s) || ((y.s / Math.max(1, y.a)) - (x.s / Math.max(1, x.a))) || (y.t - x.t); }
   function lbQualifies(s, a){
     if (s <= 0) return false;
     var l = lbGet();
@@ -427,6 +427,7 @@ var ComboGen = (function(){
   function lvRows(top, myName, pre){
     pre = pre || "";
     var me = String(myName || "").toLowerCase().replace(/\s+/g, " ").trim();
+    top = top.slice().sort(function(a, b){ return (b.score - a.score) || (b.t - a.t); });   // a tie goes to the most recent score
     return "<ol>" + top.map(function(r){
       var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
       return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"" + pre + "n\">" + lbEsc(r.name) + "</span><span class=\"" + pre + "s\">Level " + lbEsc(r.score) + "</span></li>";

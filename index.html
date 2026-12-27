@@ -364,12 +364,12 @@ footer a{color:inherit}
     "bridge-together.html": ["bid-with-partner", "levels-pairs:5000"]        // average IMPs a deal, saved as 2500 + 100 times the average
   };
   // the leader: the best score; if several tie, the one who got it most recently
-  function leaderOf(top, race){
+  function leaderOf(top, race, lvb){
     var best = top[0];
     top.forEach(function(r){
-      // a tie: same right and same time in a race; same score and same accuracy otherwise
+      // a tie: same right and same time in a race; same score and same accuracy otherwise (just the same level or average on level boards)
       var acc = function(x){ return x.wrong == null ? 0 : x.right / Math.max(1, x.right + x.wrong); };
-      var tie = r.score === top[0].score && (race ? r.right === top[0].right : acc(r) === acc(top[0]));
+      var tie = r.score === top[0].score && (race ? r.right === top[0].right : acc(r) === acc(top[0]) || lvb);
       if (tie && (r.t || 0) > (best.t || 0)) best = r;
     });
     return best;
@@ -479,7 +479,7 @@ footer a{color:inherit}
     getTop(g[0], g[1]).then(function(d){
         if (!d || !d.ok || !d.top.length){ p.textContent = "🏆 No champion yet"; pbTail(p, spec); return; }
         var lvb = /^levels/.test(g[1]);
-        var r = lvb ? d.top[0] : leaderOf(d.top, /^time-/.test(g[1])), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
+        var r = leaderOf(d.top, /^time-/.test(g[1]), lvb), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
         var sc = g[0] === "bid-with-partner" ? (r.score > 2500 ? "+" : r.score < 2500 ? "−" : "") + (Math.abs(r.score - 2500) / 100).toFixed(2) + " IMPs a deal" : lvb ? "Level " + r.score : /^streak/.test(g[1]) ? r.score + " in a row" : race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
         p.innerHTML = "🏆 Champ" + (g[0] === "bid-with-partner" ? "s" : "") + ": <b>" + esc(r.name) + "</b> · " + sc;
         pbTail(p, spec, r.name);
@@ -507,13 +507,13 @@ footer a{color:inherit}
         var by = {};
         all.forEach(function(x){ (x.d[which] || x.d.top).forEach(function(r){
           var m = medalOf(x.b[1], r.score), k = pbNorm(r.name); if (!m) return;
-          var q = by[k] || (by[k] = {name: r.name, k: k.replace(/ teacher$/, ""), g: {}});
-          q.g[x.b[0]] = Math.max(q.g[x.b[0]] || 0, m);
+          var q = by[k] || (by[k] = {name: r.name, k: k.replace(/ teacher$/, ""), g: {}, t: 0});
+          q.g[x.b[0]] = Math.max(q.g[x.b[0]] || 0, m); q.t = Math.max(q.t, r.t || 0);
         }); });
         return Object.keys(by).map(function(k){
           var q = by[k], n = [0, 0, 0, 0]; Object.keys(q.g).forEach(function(g){ n[q.g[g]]++; });
-          return {name: q.name, k: q.k, n: n, pts: n[1] + 3 * n[2] + 10 * n[3]};
-        }).sort(function(a, b){ return (b.pts - a.pts) || (b.n[3] - a.n[3]) || (b.n[2] - a.n[2]) || (a.name < b.name ? -1 : 1); });
+          return {name: q.name, k: q.k, n: n, t: q.t, pts: n[1] + 3 * n[2] + 10 * n[3]};
+        }).sort(function(a, b){ return (b.pts - a.pts) || (b.n[3] - a.n[3]) || (b.n[2] - a.n[2]) || (b.t - a.t); })   // the same medals: the most recent medal goes first;
       }
       var kids = tally("top"), every = tally("topAll");
       function draw(){

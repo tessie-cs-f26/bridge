@@ -525,7 +525,8 @@ if (typeof document !== "undefined") (function(){
       (d && d.teachers ? "<p class=\"hsnote\"><button type=\"button\" class=\"link\" data-teach>" + (board.teachers ? "Hide teacher scores" : "Show teacher scores") + "</button></p>" : "") + "</section>";
   }
   function drawBoard(){ $("startBoard").innerHTML = boardHTML(); if (view && view.phase === "final" && !$("game").hidden) render(); }
-  function gotBoard(d){ if (!d || !d.ok) throw new Error(d && d.error || "no board"); board.data = {top: d.top || [], topAll: d.topAll || d.top || [], teachers: d.teachers || 0}; board.bad = false; }
+  function gotBoard(d){ if (!d || !d.ok) throw new Error(d && d.error || "no board"); var by = function(a, b){ return (b.score - a.score) || (b.t - a.t); };   // a tie goes to the most recent match
+    board.data = {top: (d.top || []).sort(by), topAll: (d.topAll || d.top || []).sort(by), teachers: d.teachers || 0}; board.bad = false; }
   function loadBoard(){ if (!URL2) return; ask({action: "top"}).then(gotBoard).catch(function(){ board.bad = !board.data; }).then(drawBoard); }
   document.addEventListener("click", function(e){ if (e.target.closest && e.target.closest("[data-teach]")){ board.teachers = !board.teachers; drawBoard(); } });
   // One score for the pair, posted once a match by the host's device, which then tells the partner. The two names go in alphabetical order, so a pair
@@ -552,7 +553,7 @@ if (typeof document !== "undefined") (function(){
     ask({action: "add", name: shortPair(p), pair: p.join(" + "), score: score, right: v.totals.best, wrong: v.len - v.totals.best}).then(function(d){
       gotBoard(d); if (!G || G.mid !== v.mid) return;
       var row = board.data.topAll.filter(function(r){ return r.id === d.id; })[0];
-      G.posted = {rank: d.rank || 0, best: row && row.score > score ? row.score : 0}; push();
+      G.posted = {rank: row ? 1 + board.data.topAll.indexOf(row) : d.rank || 0, best: row && row.score > score ? row.score : 0}; push();
     }).catch(function(e){ board.note = "Your score didn’t post" + (/name/.test(e.message) ? ": " + esc(e.message) : ".") + " <button type=\"button\" class=\"link\" data-post>Try again</button>"; drawBoard(); });
   }
 
