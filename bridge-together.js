@@ -2,7 +2,7 @@
 // player (North) only what they may see. Cards are 0-51: suit = c / 13 (0 spades, 1 hearts, 2 diamonds, 3 clubs), rank = c % 13 (0 ace ... 12 two).
 var Core = (function(){
   "use strict";
-  var LAYOUTS = 25, SEATS = "NESW", RANK = "AKQJT98765432", STR = "CDHSN";       // strains from low to high
+  var LAYOUTS = 100, SEATS = "NESW", RANK = "AKQJT98765432", STR = "CDHSN";       // strains from low to high
   function shuffle(a){ for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function hcp(h){ return h.reduce(function(n, c){ return n + Math.max(0, 4 - c % 13); }, 0); }
   function sort(h){ return h.slice().sort(function(a, b){ return a - b; }); }
@@ -90,7 +90,7 @@ if (typeof document !== "undefined") (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var PRE = "tessie-bridge-pair-", KEY = "bridge-together";
-  var role = "", code = "", myName = "", client = "", peer = null, conn = null, G = null, view = null, level = 0, worker = null, tables = [], lastSeen = 0, joinedOnce = false, retry = 0, calcAt = 0, holdT = 0, HOLD = 4000;
+  var role = "", code = "", myName = "", client = "", peer = null, conn = null, G = null, view = null, level = 0, workers = [], tables = [], solved = 0, lastSeen = 0, joinedOnce = false, retry = 0, calcAt = 0, holdT = 0, HOLD = 4000;
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }
   function clean(s){ return String(s || "").replace(/\s+/g, " ").trim().slice(0, 20); }
   function rnd(n){ return Math.floor(Math.random() * n); }
@@ -111,19 +111,25 @@ if (typeof document !== "undefined") (function(){
     solve(); push();
   }
   function solve(){
-    tables = []; var id = G.n * 1000 + rnd(1000);
-    if (worker) worker.terminate();
-    function fail(){ if (!G || G.phase === "over") return; G.noScore = "The double dummy solver couldn’t run on " + Core.labels(G.names).S + "’s device."; tryFinish(); }
-    try { worker = new Worker("dds-worker.js?v=1"); } catch(e){ worker = null; fail(); return; }
-    worker.onerror = fail;
-    worker.onmessage = function(e){
-      if (e.data.id !== id || !G) return;
-      if (e.data.error){ fail(); return; }
-      tables[e.data.i] = e.data.t;
-      if (G.phase === "calc"){ tryFinish(); if (G.phase === "calc") push(); }
-    };
-    worker.postMessage({id: id, deals: G.deal.ew.map(function(x, k){ return Core.pbn(G.deal, k); })});
+    stopSolvers(); tables = []; solved = 0; var id = G.n * 1000 + rnd(1000), all = G.deal.ew.map(function(x, k){ return Core.pbn(G.deal, k); });
+    // several solvers side by side, leaving one processor core for the page; solver w takes layouts w, w + n, w + 2n...
+    var n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    function fail(){ stopSolvers(); if (!G || G.phase === "over") return; if (!tables[0]) G.noScore = "The double dummy solver couldn’t run on " + Core.labels(G.names).S + "’s device."; tryFinish(); }
+    try {
+      for (var w = 0; w < n; w++) (function(w){
+        var k = new Worker("dds-worker.js?v=1"); workers.push(k);
+        k.onerror = fail;
+        k.onmessage = function(e){
+          if (e.data.id !== id || !G) return;
+          if (e.data.error){ fail(); return; }
+          tables[w + e.data.i * n] = e.data.t; solved++;
+          if (G.phase === "calc"){ tryFinish(); if (G.phase === "calc" && solved % 5 === 0) push(); }
+        };
+        k.postMessage({id: id, deals: all.filter(function(x, i){ return i % n === w; })});
+      })(w);
+    } catch(e){ fail(); }
   }
+  function stopSolvers(){ workers.forEach(function(w){ w.terminate(); }); workers = []; }
   function hostCall(seat, b, n, len){
     if (!G || G.phase !== "bid" || n !== G.n || len !== G.auction.length || !G.on || Core.turn(G.dealer, G.auction) !== seat || !Core.legal(G.auction, b)) return;
     G.auction.push(b); G.ask = null;
@@ -135,7 +141,9 @@ if (typeof document !== "undefined") (function(){
     if (!G || G.phase !== "calc") return;
     var t = Date.now() - calcAt;
     if (t < HOLD){ clearTimeout(holdT); holdT = setTimeout(tryFinish, HOLD - t + 20); return; }
-    if (tables.length >= Core.LAYOUTS || G.noScore || t > 40000) finish();
+    // on a slow device, settle for 25 or more after 12 seconds, or for whatever there is after 40. The real deal is always included
+    if (solved >= Core.LAYOUTS || G.noScore || !workers.length || (tables[0] && ((t > 12000 && solved >= 25) || t > 40000))){ finish(); return; }
+    clearTimeout(holdT); holdT = setTimeout(tryFinish, 1000);
   }
   // take back your last call: at once if partner hasn't called since, otherwise partner has to agree
   function hostUndo(seat, n, len){
@@ -152,9 +160,9 @@ if (typeof document !== "undefined") (function(){
   }
   function finish(){
     G.ask = null;
-    if (tables.length){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables, G.vul[0], G.deal); G.noScore = "";
+    if (tables[0]){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables.filter(Boolean), G.vul[0], G.deal); G.noScore = "";
       G.totals.hands++; G.totals.lost += G.result.lost; if (G.result.lost < 0.05) G.totals.best++; }
-    G.phase = "over"; if (worker){ worker.terminate(); worker = null; }
+    G.phase = "over"; stopSolvers();
     push();
   }
   function hostReady(seat, n){
@@ -164,7 +172,7 @@ if (typeof document !== "undefined") (function(){
   }
   // what one seat may see: the other hands only once the bidding is over
   function viewFor(seat){
-    var v = {t: "view", seat: seat, ask: G.ask || null, names: Core.labels(G.names), on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, progress: tables.length};
+    var v = {t: "view", seat: seat, ask: G.ask || null, names: Core.labels(G.names), on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, progress: solved};
     if (G.deal){ v.hand = G.deal[seat]; if (G.phase === "over") v.hands = {N: G.deal.N, S: G.deal.S, E: G.deal.ew[0].E, W: G.deal.ew[0].W}; }
     v.result = G.result; v.noScore = G.noScore || "";
     return v;
@@ -257,7 +265,7 @@ if (typeof document !== "undefined") (function(){
 
   function reset(text, bad){
     role = ""; clearTimeout(retry); if (peer) peer.destroy(); peer = conn = null; G = view = null; tables = []; joinedOnce = false; level = 0;
-    if (worker){ worker.terminate(); worker = null; }
+    stopSolvers();
     forget(); document.title = "Bid with a Partner"; show("login"); say(text || "", bad); $("start").disabled = $("join").disabled = false;
   }
   function leave(){ send({t: "bye"}); setTimeout(function(){ reset("", false); }, 150); }
