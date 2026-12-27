@@ -61,7 +61,7 @@ h1 span{color:var(--gold)}
   box-shadow:0 3px 0 var(--line);
 }
 .game.dev{opacity:.5; filter:grayscale(1)}
-/* what you have done on this device: 10 in a row turns a game silver, 25 gold, and 50 (the cap) turns it cherry; in Suit Combinations, beating levels 2, 4 and 7; in Count to 13, scoring 50, 75 and 100; in the books, finishing 25%, 60% and 100% */
+/* what you have done on this device: 10 in a row turns a game silver, 25 gold, and 50 (the cap) turns it cherry; in Suit Combinations, beating levels 2, 4 and 7; in Count to 13, scoring 50, 75 and 100; in the books, getting 25%, 60% and 100% of the exercises right */
 .game.silver{background:linear-gradient(135deg, color-mix(in srgb, #8d97a8 48%, var(--field)), color-mix(in srgb, #8d97a8 20%, var(--field))); border-color:#8d97a8; box-shadow:0 3px 0 #8d97a8}
 .game.silver p, .game.silver .champ, .game.silver .champ b{color:inherit}
 .game.gold{background:linear-gradient(135deg, color-mix(in srgb, var(--gold) 32%, var(--field)), color-mix(in srgb, var(--gold) 12%, var(--field))); border-color:var(--gold); box-shadow:0 3px 0 var(--gold)}
@@ -138,7 +138,7 @@ footer a{color:inherit}
     <h2 id="leadersH">🏅 Medal leaders</h2>
     <div id="leadersList"><p>Loading…</p></div>
     <button type="button" id="leadersT" aria-pressed="false" hidden>Show teacher scores</button>
-    <p>🎁 = 1 point, ⭐ = 3, 🍒 = 10. Your best medal in each game counts. In most games that’s 10, 25 or 50 in a row. For a book, it’s 25%, 60% or all of it finished.</p>
+    <p>🎁 = 1 point, ⭐ = 3, 🍒 = 10. Your best medal in each game counts. In most games that’s 10, 25 or 50 in a row. For a book, it’s getting 25%, 60% or all of its exercises right.</p>
   </section>
   <ul class="games">
     <li><a class="game" href="bridge-count13.html">
@@ -495,7 +495,7 @@ footer a{color:inherit}
     var sec = document.getElementById("leaders"), box = document.getElementById("leadersList"), btn = document.getElementById("leadersT");
     var boards = Object.keys(GAMES).map(function(h){ return GAMES[h]; }).filter(function(b){ return b[0] !== "bid-with-partner"; });   // no medals there
     boards.push(["count-13", "pts-voice:10"]);                     // Count to 13 by voice counts too
-    ["book-overcalls", "book-takeout-doubles", "book-passed-hand", "book-card-play", "book-defense"].forEach(function(b){ boards.push([b, "levels-book:100"]); });   // percent of each book finished
+    ["book-overcalls", "book-takeout-doubles", "book-passed-hand", "book-card-play", "book-defense"].forEach(function(b){ boards.push([b, "levels-booksolved:100"]); });   // percent of each book’s exercises right
     sec.hidden = false;
     var missing = 0, teachers = false;
     Promise.all(boards.map(function(b){
@@ -533,15 +533,22 @@ footer a{color:inherit}
 })();
 </script>
 <script>
-// how much of each book has been finished on this device: [saved place, pages in the book, board].
+// how much of each book has been solved on this device: the exercises answered right.
 // 25% earns a gift, 60% a gold and 100% a cherry. Each new medal is posted once to the class board, with the saved name.
 (function(){
+  // [pages read, pages in the book, board, answers, exercises in the book, how an answer is marked right]
+  // bids: every call on the hand matched the book. steps: every part of the exercise was right. marks: "Got it" (this book's exercises are marked by the reader)
+  var RIGHT = {
+    bids: function(R){ return Object.keys(R).filter(function(k){ var r = R[k]; if (!r || !r.done || !r.book) return false; var n = 0; return r.book.every(function(b, i){ if (!b) return true; n++; return r.ok ? r.ok[i] : r.calls[i] === b; }) && n > 0; }).length; },
+    steps: function(R){ return Object.keys(R).filter(function(k){ return Array.isArray(R[k]) && R[k].length && R[k].every(Boolean); }).length; },
+    marks: function(R){ var x = R.ex || {}; return Object.keys(x).filter(function(k){ return x[k] === 1; }).length; }
+  };
   var BOOKS = {
-    "overcall-practice.html": ["ocp-read", 948, "book-overcalls"],
-    "takeout-doubles.html": ["tdp-read", 664, "book-takeout-doubles"],
-    "passed-hand-bidding.html": ["phb-read", 484, "book-passed-hand"],
-    "card-play-technique.html": ["cpt-read", 235, "book-card-play"],
-    "modern-defensive-thinking.html": ["mdt1", 140, "book-defense"]
+    "overcall-practice.html": ["ocp-read", 948, "book-overcalls", "ocp3", 795, "bids"],
+    "takeout-doubles.html": ["tdp-read", 664, "book-takeout-doubles", "tdp1", 612, "bids"],
+    "passed-hand-bidding.html": ["phb-read", 484, "book-passed-hand", "phb1", 419, "bids"],
+    "card-play-technique.html": ["cpt-read", 235, "book-card-play", "cpt1", 159, "steps"],
+    "modern-defensive-thinking.html": ["mdt1", 140, "book-defense", "mdt1", 45, "marks"]
   };
   var URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "", busy = {};
   function tierOf(pct){ return pct >= 100 ? 3 : pct >= 60 ? 2 : pct >= 25 ? 1 : 0; }
@@ -549,28 +556,29 @@ footer a{color:inherit}
   function post(board, pct){
     var tier = tierOf(pct), name = "", dev = "";
     try { name = (localStorage.getItem("trivia:name") || "").trim(); dev = localStorage.getItem("tessie:device") || ""; } catch(e){}
-    if (!URL || !tier || !name || busy[board] || (get("book:posted")[board] || 0) >= tier) return;
+    if (!URL || !tier || !name || busy[board] || (get("book:solvedposted")[board] || 0) >= tier) return;
     busy[board] = true;
-    var q = {action: "add", sheet: "bridge", game: board, setting: "levels-book:100", name: name, score: pct, right: pct, wrong: 0, device: dev};
+    var q = {action: "add", sheet: "bridge", game: board, setting: "levels-booksolved:100", name: name, score: pct, right: pct, wrong: 0, device: dev};
     fetch(URL + "?" + Object.keys(q).map(function(k){ return k + "=" + encodeURIComponent(q[k]); }).join("&")).then(function(r){ return r.json(); }).then(function(d){
       busy[board] = false;
-      if (d && d.ok){ var p = get("book:posted"); p[board] = tier; try { localStorage.setItem("book:posted", JSON.stringify(p)); } catch(e){} }
+      if (d && d.ok){ var p = get("book:solvedposted"); p[board] = tier; try { localStorage.setItem("book:solvedposted", JSON.stringify(p)); } catch(e){} }
     }).catch(function(){ busy[board] = false; });                    // tries again the next time this page opens
   }
   function show(){
     Object.keys(BOOKS).forEach(function(href){
-      var a = document.querySelector('a.game[href="' + href + '"]'), n = Object.keys(get(BOOKS[href][0]).read || {}).length, all = BOOKS[href][1]; if (!a) return;
-      n = Math.min(n, all);
+      var a = document.querySelector('a.game[href="' + href + '"]'), bk = BOOKS[href]; if (!a) return;
       // never round up to 100, or down to 0 once started
-      var pct = n === all ? 100 : n ? Math.max(1, Math.floor(100 * n / all)) : 0;
+      function of(n, all){ n = Math.min(n, all); return n === all ? 100 : n ? Math.max(1, Math.floor(100 * n / all)) : 0; }
+      var solved = 0; try { solved = Math.min(bk[4], RIGHT[bk[5]](get(bk[3]))); } catch(e){}
+      var pct = of(solved, bk[4]), read = of(Object.keys(get(bk[0]).read || {}).length, bk[1]);   // medals go by the exercises; pages read are only shown
       var p = a.querySelector(".book-pct"), tier = tierOf(pct), md = a.querySelector(".medal");
       if (!p){ p = document.createElement("div"); p.className = "book-pct"; p.innerHTML = '<i aria-hidden="true"></i><span></span>'; a.querySelector("h2").parentNode.appendChild(p); }
-      p.firstChild.style.setProperty("--p", pct + "%"); p.lastChild.textContent = pct + "% complete";
+      p.firstChild.style.setProperty("--p", pct + "%"); p.lastChild.textContent = pct + "% solved (" + solved + " of " + bk[4] + ") · " + read + "% read";
       ["silver", "gold", "cherry"].forEach(function(c, i){ a.classList.toggle(c, tier === i + 1); });
       if (tier && !md){ md = document.createElement("span"); md.className = "medal"; md.setAttribute("role", "img"); a.querySelector("h2").appendChild(md); }
       if (md && !tier) md.remove();
-      else if (md){ md.textContent = ["", "🎁", "⭐", "🍒"][tier]; md.setAttribute("aria-label", ["", "Gift: 25% finished", "Gold: 60% finished", "Cherry: finished"][tier]); }
-      post(BOOKS[href][2], pct);
+      else if (md){ md.textContent = ["", "🎁", "⭐", "🍒"][tier]; md.setAttribute("aria-label", ["", "Gift: 25% of the exercises right", "Gold: 60% of the exercises right", "Cherry: every exercise right"][tier]); }
+      post(bk[2], pct);
     });
   }
   show();
