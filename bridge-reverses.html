@@ -269,7 +269,7 @@ footer p{margin:.25rem 0}
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
       <li><strong>Part 2, with 7 or fewer (HCP, plus shortness with a fit)</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
       <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+.</li>
-      <li><strong>Part 2, with 8+ (HCP, plus shortness with a fit)</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with every unbid suit stopped. 2NT is best when 3NT isn’t clear: with 11+ points counting length, or after a 2♥︎ reverse with 3 hearts headed by the Q or better. You can still bid 3NT next. On other hands with those stoppers, 2NT counts with a popup. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
+      <li><strong>Part 2, with 8+ (HCP, plus shortness with a fit)</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with every unbid suit stopped. After a 2♥︎ reverse, if you have 4+ hearts but only 7 HCP or fewer (shortness got you to 8), jump to 4♥︎; 3♥︎ still counts, with a popup. 2NT is best when 3NT isn’t clear: with 11+ points counting length, or after a 2♥︎ reverse with 3 hearts headed by the Q or better. You can still bid 3NT next. On other hands with those stoppers, 2NT counts with a popup. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx. <strong>Adjusted losers:</strong> count the missing A, K and Q among the top three cards of each suit, add half for each queen, and subtract half for each ace.</li>
       <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
@@ -915,10 +915,14 @@ function plusOne(text, el){
       if (!weak && L[1] <= 2) return {acc: ["2NT"], code: "exc", why: P + "After 1♥, 1NT, 2♠ there’s no slow-down bid. 2NT forces to game and asks partner to say more, so bid 2NT."};
       return null;
     }
-    // 4-card support for a major reverse
+    // 4-card support for a major reverse. Game values that come from shortness: jump to game, so 3♥ shows real high cards
+    if (s === 1 && L[1] >= 4 && !weak && hp <= 7){
+      var w4 = P + "That’s enough for game, but it’s mostly shape. Jump to 4♥ to show a fit with few high cards.";
+      return {acc: ["4♥", "3♥"], soft: true, code: "raise", why: w4, tips: singleTip("3♥", "4♥", w4 + " 3♥ is forcing to game too, but it shows 8+ HCP and leaves room to look for slam.")};
+    }
     if (s === 1 && L[1] >= 4)
       return weak ? {acc: [slow], code: "slow", why: P + "You have " + L[1] + " hearts, but 3♥ now would force to game. Start with " + slow + ", the slow-down bid, and support hearts next."}
-                  : {acc: ["3♥"], code: "raise", why: P + "You have " + L[1] + " hearts and enough for game, so raise to 3♥. It’s forcing to game, so there’s no need to jump to 4♥."};
+                  : {acc: ["3♥"], code: "raise", why: P + "You have " + L[1] + " hearts and enough for game, so raise to 3♥. It’s forcing to game and leaves room to look for slam. A jump to 4♥ would show a shapely hand with 7 HCP or fewer."};
     if (M >= 0 && L[M] >= 5){
       var two = "2" + S1(M), before = val({level: 2, strain: 3 - M}) < val({level: 2, strain: slow === "2NT" ? 4 : 3 - SYM.indexOf(slow.charAt(1))});
       if (!weak && slow === "2NT" && L[F[0]] >= 5){
