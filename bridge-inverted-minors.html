@@ -268,6 +268,7 @@ footer p{margin:.25rem 0}
           <li>With 9 HCP and 6-card support, that’s 11 points, so always raise to 2 of the minor.</li>
         </ul></li>
       <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit. Short suits don’t add points, because you’re often headed for notrump. Take 1 point off for each singleton K, Q or J.</li>
+      <li><strong>Not in this game:</strong> responder hands with 15 or more HCP and a singleton or void. Those would splinter right away instead of raising.</li>
       <li><strong>Opener’s rebid</strong> after the inverted raise:
         <ul>
           <li>12 HCP or fewer, a dead minimum: 3 of the minor, even with stoppers.</li>
@@ -601,14 +602,15 @@ function plusOne(text, el){
     return {acc: [three], code: "signoff", why: hd + "You don’t have a stopper in " + list(after).replace(" and ", " or ") + ", so you have nothing to show. Bid " + three + "."};
   }
 
-  // ----- dealing: a real 1♣ or 1♦ opening, and a responder with 5 or more of the minor and at most 3 cards in each major -----
+  // ----- dealing: a real 1♣ or 1♦ opening, and a responder with 5 or more of the minor and at most 3 cards in each major.
+  // Responder never has 15+ HCP with a singleton or void: that hand would splinter instead, which this lesson doesn't cover -----
   function dealPair(ok, okNorth){
     for (;;){
       var c = newDeck(), north = take(c, 0), b = analyze(north, false).bid, m = b === "1♣" ? 3 : b === "1♦" ? 2 : -1;
       if (m < 0 || (okNorth && !okNorth(north, m))) continue;
       for (var i = 0; i < 40; i++){
         var south = take(c, 13), L = lensOf(south);
-        if (L[m] < 5 || L[0] > 3 || L[1] > 3 || L[5 - m] >= 5 || !ok(hcpOf(south), shapeOf(L), ptsOf(south), L)) continue;
+        if (L[m] < 5 || L[0] > 3 || L[1] > 3 || L[5 - m] >= 5 || (hcpOf(south) >= 15 && Math.min.apply(null, L) <= 1) || !ok(hcpOf(south), shapeOf(L), ptsOf(south), L)) continue;
         return {north: north, south: south, m: m, open: b};
       }
     }
