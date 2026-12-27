@@ -361,7 +361,7 @@ footer a{color:inherit}
     "bridge-dont-escapes.html": ["dont-escapes", "streak-all:1"],
     "bridge-conventions-mix.html": ["conventions-mix", "streak-all:1"],
     "bridge-leads.html": ["opening-leads", "streak-tl:1"],
-    "bridge-together.html": ["bid-with-partner", "levels-imps:5000"]        // average IMPs a deal, saved as 2500 + 100 times the average
+    "bridge-together.html": ["bid-with-partner", "levels-pairs:5000"]        // average IMPs a deal, saved as 2500 + 100 times the average
   };
   // the leader: the best score; if several tie, the one who got it most recently
   function leaderOf(top, race){
@@ -481,7 +481,7 @@ footer a{color:inherit}
         var lvb = /^levels/.test(g[1]);
         var r = lvb ? d.top[0] : leaderOf(d.top, /^time-/.test(g[1])), race = /^time-/.test(g[1]), n = parseInt(g[1].split(":")[1], 10);
         var sc = g[0] === "bid-with-partner" ? (r.score > 2500 ? "+" : r.score < 2500 ? "−" : "") + (Math.abs(r.score - 2500) / 100).toFixed(2) + " IMPs a deal" : lvb ? "Level " + r.score : /^streak/.test(g[1]) ? r.score + " in a row" : race ? (r.right == null ? "" : r.right + "/" + n + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : r.score + " pts";
-        p.innerHTML = "🏆 Champ: <b>" + esc(r.name) + "</b> · " + sc;
+        p.innerHTML = "🏆 Champ" + (g[0] === "bid-with-partner" ? "s" : "") + ": <b>" + esc(r.name) + "</b> · " + sc;
         pbTail(p, spec, r.name);
       }).catch(function(){ p.remove(); });
   });

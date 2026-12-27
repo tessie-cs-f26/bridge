@@ -141,6 +141,7 @@ if (typeof document !== "undefined") (function(){
   function newMatch(len){ G.len = len === 24 ? 24 : 12; G.n = 0; G.log = []; G.solo = G.names.N.toLowerCase() === G.names.S.toLowerCase() || G.sameDevice; G.totals = {hands: 0, imps: 0, best: 0}; G.first = Math.random() < 0.5 ? "N" : "S"; nextHand(); }
   function nextHand(){
     var d = Core.deal();
+    if (!G.n) G.posted = null;
     if (!G.n) G.mid = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     G.n++; var s = Core.setup(G.n, G.first); G.dealer = s.dealer; G.vul = s.vul; G.deal = d; G.auction = []; G.ask = null; G.ready = {}; G.result = null; G.noScore = ""; G.phase = "bid";
     solve(); push();
@@ -209,7 +210,7 @@ if (typeof document !== "undefined") (function(){
   }
   // what one seat may see: the other hands only once the bidding is over
   function viewFor(seat){
-    var v = {t: "view", seat: seat, ask: G.ask || null, names: Core.labels(G.names), on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, len: G.len, log: G.phase === "final" ? G.log : null, mid: G.mid, solo: !!G.solo, progress: solved};
+    var v = {t: "view", seat: seat, ask: G.ask || null, names: Core.labels(G.names), on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, len: G.len, log: G.phase === "final" ? G.log : null, mid: G.mid, solo: !!G.solo, posted: G.posted || "", progress: solved};
     if (G.deal){ v.hand = G.deal[seat]; if (G.phase === "over") v.hands = {N: G.deal.N, S: G.deal.S, E: G.deal.ew[0].E, W: G.deal.ew[0].W}; }
     v.result = G.result; v.noScore = G.noScore || "";
     return v;
@@ -420,12 +421,12 @@ if (typeof document !== "undefined") (function(){
     if (/^[1-7]$/.test(k)) pickLevel(+k); else if (/^[CDHSN]$/.test(k) && level) myCall(level + k); else if (k === "P") myCall("P"); else if (k === "U") undoMine();
   });
 
-  // ----- the high score board: average IMPs a deal over a finished match, each player's best -----
+  // ----- the high score board: average IMPs a deal over a finished match, each pair's best -----
   // The class script keeps whole numbers from 1 up, so the average is sent as 2500 + 100 times itself (2735 is +2.35). Right and wrong hold the
   // best contracts reached and missed
   var URL2 = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "", board = {data: null, bad: false, note: "", teachers: false}, posting = "";
   function ask(p){
-    p.sheet = "bridge"; p.game = "bid-with-partner"; p.setting = "levels-imps:5000";
+    p.sheet = "bridge"; p.game = "bid-with-partner"; p.setting = "levels-pairs:5000";
     return fetch(URL2 + "?" + Object.keys(p).map(function(k){ return k + "=" + encodeURIComponent(p[k]); }).join("&")).then(function(r){ return r.json(); });
   }
   function key(s){ return String(s).toLowerCase().replace(/ \(teacher\)$/, "").replace(/[<>&"]/g, "").replace(/\s+/g, " ").trim().slice(0, 15).trim(); }
@@ -435,29 +436,40 @@ if (typeof document !== "undefined") (function(){
     var d = board.data, l = d ? (board.teachers ? d.topAll : d.top).slice(0, 10) : [], me = key(myName || $("name").value);
     return "<section class=\"hs\" aria-label=\"High scores\"><h3 class=\"sec\">🏆 High scores</h3>" + (board.note ? "<p class=\"hsnote\" role=\"status\">" + board.note + "</p>" : "") +
       (!d ? "<p class=\"hsnote\">" + (board.bad ? "The high scores didn’t load." : "Loading…") + "</p>" : !l.length ? "<p class=\"hsnote\">No scores yet. Finish a match to be the first!</p>" :
-        "<table class=\"cmp\"><thead><tr><th scope=\"col\">Player</th><th scope=\"col\">Best contracts</th><th scope=\"col\">IMPs a deal</th></tr></thead><tbody>" + l.map(function(r, i){
-          var n = r.right + r.wrong;
-          return "<tr" + (key(r.name) === me && me ? " class=\"me\"" : "") + "><td>" + (i + 1) + ". " + esc(r.name) + (i ? "" : " <b class=\"champ\">Champ</b>") + "</td><td>" + (n ? Math.round(100 * r.right / n) + "%" : "–") + "</td><td><b>" + two((r.score - 2500) / 100) + "</b></td></tr>"; }).join("") + "</tbody></table>") +
+        "<table class=\"cmp\"><thead><tr><th scope=\"col\">Pair</th><th scope=\"col\">Best contracts</th><th scope=\"col\">IMPs a deal</th></tr></thead><tbody>" + l.map(function(r, i){
+          var n = r.right + r.wrong, mine = me && r.name.split("+").some(function(x){ x = key(x); return x === me || x === me.split(" ")[0]; });
+          return "<tr" + (mine ? " class=\"me\"" : "") + "><td>" + (i + 1) + ". " + esc(r.name) + (i ? "" : " <b class=\"champ\">Champs</b>") + "</td><td>" + (n ? Math.round(100 * r.right / n) + "%" : "–") + "</td><td><b>" + two((r.score - 2500) / 100) + "</b></td></tr>"; }).join("") + "</tbody></table>") +
       (d && d.teachers ? "<p class=\"hsnote\"><button type=\"button\" class=\"link\" data-teach>" + (board.teachers ? "Hide teacher scores" : "Show teacher scores") + "</button></p>" : "") + "</section>";
   }
   function drawBoard(){ $("startBoard").innerHTML = boardHTML(); if (view && view.phase === "final" && !$("game").hidden) render(); }
   function gotBoard(d){ if (!d || !d.ok) throw new Error(d && d.error || "no board"); board.data = {top: d.top || [], topAll: d.topAll || d.top || [], teachers: d.teachers || 0}; board.bad = false; }
   function loadBoard(){ if (!URL2) return; ask({action: "top"}).then(gotBoard).catch(function(){ board.bad = !board.data; }).then(drawBoard); }
   document.addEventListener("click", function(e){ if (e.target.closest && e.target.closest("[data-teach]")){ board.teachers = !board.teachers; drawBoard(); } });
-  // each player's own device posts their own score, once a match
+  // One score for the pair, posted once a match by the host's device, which then tells the partner. The two names go in alphabetical order, so a pair
+  // is the same whoever starts the table. The script allows 15 letters for a name: "name" is cut to fit, and "pair" has both full names
+  function pairOf(n){ return [n.N, n.S].map(function(x){ return clean(x.replace(/\+/g, " ")).slice(0, 15).trim(); }).sort(function(a, b){ return a.toLowerCase() < b.toLowerCase() ? -1 : 1; }); }
+  function shortPair(p){
+    var a = p.map(function(x){ return x.split(" ")[0]; });
+    while (a[0].length + a[1].length > 14){ var k = a[0].length >= a[1].length ? 0 : 1; a[k] = a[k].slice(0, -1); }
+    return a.join("+");
+  }
   function postMatch(v){
-    if (!URL2 || !v.mid || posting === v.mid) return;
-    posting = v.mid; board.note = "Posting your score…";
-    var done = ""; try { done = localStorage.getItem("bridge-together:posted") || ""; } catch(e){}
-    if (v.solo){ board.note = "This match wasn’t posted: high scores need two different players on two devices."; loadBoard(); return; }
-    if (v.totals.hands !== v.len){ board.note = "This match wasn’t posted, because some deals couldn’t be scored."; loadBoard(); return; }
-    if (done === v.mid + v.seat){ board.note = "Your score is posted."; loadBoard(); return; }
-    var score = Math.max(1, Math.min(5000, 2500 + Math.round(100 * v.totals.imps / v.len)));
-    ask({action: "add", name: myName, score: score, right: v.totals.best, wrong: v.len - v.totals.best}).then(function(d){
-      gotBoard(d); try { localStorage.setItem("bridge-together:posted", v.mid + v.seat); } catch(e){}
-      var best = board.data.topAll.concat(board.data.top).filter(function(r){ return key(r.name) === key(myName); })[0];
-      board.note = "Your score is posted" + (best && best.score > score ? ". Your best is still " + two((best.score - 2500) / 100) : "") + (d.rank ? ". You’re #" + d.rank + "." : ".");
-    }).catch(function(e){ board.note = "Your score didn’t post" + (/name/.test(e.message) ? ": " + esc(e.message) : ".") + " <button type=\"button\" class=\"link\" data-post>Try again</button>"; }).then(drawBoard);
+    var stamp = v.mid + ":" + (v.posted ? "yes" : "no");
+    if (!URL2 || !v.mid || posting === stamp) return;
+    posting = stamp;
+    if (v.solo) board.note = "This match wasn’t posted: high scores need two different players on two devices.";
+    else if (v.totals.hands !== v.len) board.note = "This match wasn’t posted, because some deals couldn’t be scored.";
+    else if (v.posted) board.note = "Your score is posted" + (v.posted.best ? ". Your best together is still " + two((v.posted.best - 2500) / 100) : "") + (v.posted.rank ? ". You’re #" + v.posted.rank + "." : ".");
+    else { board.note = "Posting your score…"; if (role === "host") sendScore(v); }
+    loadBoard();
+  }
+  function sendScore(v){
+    var p = pairOf(v.names), score = Math.max(1, Math.min(5000, 2500 + Math.round(100 * v.totals.imps / v.len)));
+    ask({action: "add", name: shortPair(p), pair: p.join(" + "), score: score, right: v.totals.best, wrong: v.len - v.totals.best}).then(function(d){
+      gotBoard(d); if (!G || G.mid !== v.mid) return;
+      var row = board.data.topAll.filter(function(r){ return r.id === d.id; })[0];
+      G.posted = {rank: d.rank || 0, best: row && row.score > score ? row.score : 0}; push();
+    }).catch(function(e){ board.note = "Your score didn’t post" + (/name/.test(e.message) ? ": " + esc(e.message) : ".") + " <button type=\"button\" class=\"link\" data-post>Try again</button>"; drawBoard(); });
   }
 
   // ----- logging in -----
