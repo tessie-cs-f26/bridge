@@ -1,0 +1,344 @@
+// Bid with a Partner: two devices, one auction. The player who starts the table (South) runs the game and sends the other
+// player (North) only what they may see. Cards are 0-51: suit = c / 13 (0 spades, 1 hearts, 2 diamonds, 3 clubs), rank = c % 13 (0 ace ... 12 two).
+var Core = (function(){
+  "use strict";
+  var LAYOUTS = 25, SEATS = "NESW", RANK = "AKQJT98765432", STR = "CDHSN";       // strains from low to high
+  function shuffle(a){ for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function hcp(h){ return h.reduce(function(n, c){ return n + Math.max(0, 4 - c % 13); }, 0); }
+  function sort(h){ return h.slice().sort(function(a, b){ return a - b; }); }
+  function suits(h){ return [0, 1, 2, 3].map(function(s){ return sort(h).filter(function(c){ return Math.floor(c / 13) === s; }); }); }
+  // Split the opponents' 26 cards: no 7-card suit, then keep those shapes and move the cards within each suit until the HCP are within 2
+  function splitEW(cards){
+    for (var k = 0; k < 400; k++){
+      var c = shuffle(cards.slice()), e = suits(c.slice(0, 13)).map(function(x){ return x.length; }), all = suits(c);
+      if (e.some(function(n, s){ return n > 6 || all[s].length - n > 6; })) continue;
+      for (var j = 0; j < 60; j++){
+        var E = [], W = [];
+        all.forEach(function(x, s){ var y = shuffle(x.slice()); E = E.concat(y.slice(0, e[s])); W = W.concat(y.slice(e[s])); });
+        if (Math.abs(hcp(E) - hcp(W)) <= 2) return {E: sort(E), W: sort(W)};
+      }
+    }
+    return null;
+  }
+  // hands for N and S, plus LAYOUTS ways to deal the other cards (the first is the real one)
+  function deal(n){
+    for (;;){
+      var d = []; for (var i = 0; i < 52; i++) d.push(i); shuffle(d);
+      var N = sort(d.slice(0, 13)), S = sort(d.slice(13, 26)), rest = d.slice(26);
+      if (hcp(N) + hcp(S) < 22) continue;
+      var ew = []; for (var k = 0; k < (n || LAYOUTS); k++){ var x = splitEW(rest); if (!x) break; ew.push(x); }
+      if (ew.length === (n || LAYOUTS)) return {N: N, S: S, ew: ew};
+    }
+  }
+  function pbn(d, k){ return "N:" + [d.N, d.ew[k].E, d.S, d.ew[k].W].map(function(h){ return suits(h).map(function(x){ return x.map(function(c){ return RANK[c % 13]; }).join(""); }).join("."); }).join(" "); }
+
+  // calls: "P" or level + strain letter, like "3N"
+  function val(b){ return b === "P" ? -1 : (b.charCodeAt(0) - 49) * 5 + STR.indexOf(b.charAt(1)); }
+  function valid(b){ return b === "P" || /^[1-7][CDHSN]$/.test(b); }
+  function other(s){ return s === "N" ? "S" : "N"; }
+  function last(a){ for (var i = a.length - 1; i >= 0; i--) if (a[i] !== "P") return a[i]; return null; }
+  function legal(a, b){ return valid(b) && !done(a) && (b === "P" || !last(a) || val(b) > val(last(a))); }
+  // over when someone passes, except that a pass by the dealer gives partner a chance to open
+  function done(a){ return a.length > 1 && a[a.length - 1] === "P"; }
+  function turn(dealer, a){ return done(a) ? null : a.length % 2 ? other(dealer) : dealer; }
+  function contract(dealer, a){
+    var b = last(a); if (!b) return null;
+    for (var k = 0; k < a.length; k++) if (a[k] !== "P" && a[k].charAt(1) === b.charAt(1)) break;     // declarer is the partner who named the strain first
+    return {level: +b.charAt(0), strain: b.charAt(1), by: k % 2 ? other(dealer) : dealer};
+  }
+
+  function points(level, strain, tricks, vul){
+    var over = tricks - 6 - level;
+    if (over < 0) return over * (vul ? 100 : 50);
+    var each = strain === "C" || strain === "D" ? 20 : 30, base = level * each + (strain === "N" ? 10 : 0);
+    return base + over * each + (base >= 100 ? (vul ? 500 : 300) : 50) + (level === 6 ? (vul ? 750 : 500) : level === 7 ? (vul ? 1500 : 1000) : 0);
+  }
+  var IMP = [20, 50, 90, 130, 170, 220, 270, 320, 370, 430, 500, 600, 750, 900, 1100, 1300, 1500, 1750, 2000, 2250, 2500, 3000, 3500, 4000];
+  function imps(d){ var a = Math.abs(d), n = 0; while (n < IMP.length && a >= IMP[n]) n++; return d < 0 ? -n : n; }
+  function mean(a){ return a.reduce(function(x, y){ return x + y; }, 0) / a.length; }
+  // tables: one per layout, t[strain S H D C N][seat N E S W]
+  function judge(c, tables, vul){
+    function row(x){
+      if (!x) return {c: null, pts: tables.map(function(){ return 0; }), avg: 0, makes: 0, tricks: 0};
+      var tr = tables.map(function(t){ return t["SHDCN".indexOf(x.strain)][SEATS.indexOf(x.by)]; }), pts = tr.map(function(n){ return points(x.level, x.strain, n, vul); });
+      return {c: x, pts: pts, avg: mean(pts), tricks: mean(tr), first: tr[0], makes: tr.filter(function(n){ return n >= x.level + 6; }).length};
+    }
+    var mine = row(c), best = mine, gain = 0;
+    [null].concat([1, 2, 3, 4, 5, 6, 7].reduce(function(l, lv){ STR.split("").forEach(function(s){ ["N", "S"].forEach(function(by){ l.push({level: lv, strain: s, by: by}); }); }); return l; }, [])).forEach(function(x){
+      var r = row(x), g = mean(r.pts.map(function(p, i){ return imps(p - mine.pts[i]); }));
+      if (g > gain + 1e-9){ gain = g; best = r; }                    // the first (lowest) of equals
+    });
+    [mine, best].forEach(function(r){ r.real = r.pts[0]; });
+    function out(r){ return {c: r.c, avg: r.avg, tricks: r.tricks, first: r.first, makes: r.makes, real: r.real}; }
+    return {mine: out(mine), best: out(best), lost: gain, n: tables.length,
+      tricks: STR.split("").map(function(s){ var i = "SHDCN".indexOf(s); return {s: s, N: mean(tables.map(function(t){ return t[i][0]; })), S: mean(tables.map(function(t){ return t[i][2]; }))}; })};
+  }
+  return {LAYOUTS: LAYOUTS, deal: deal, splitEW: splitEW, pbn: pbn, hcp: hcp, suits: suits, legal: legal, done: done, turn: turn, contract: contract, points: points, imps: imps, judge: judge, other: other, val: val, last: last, STR: STR};
+})();
+if (typeof module !== "undefined") module.exports = Core;
+
+if (typeof document !== "undefined") (function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var PRE = "tessie-bridge-pair-", KEY = "bridge-together";
+  var role = "", code = "", myName = "", client = "", peer = null, conn = null, G = null, view = null, level = 0, worker = null, tables = [], lastSeen = 0, joinedOnce = false, retry = 0, calcAt = 0;
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }
+  function clean(s){ return String(s || "").replace(/\s+/g, " ").trim().slice(0, 20); }
+  function rnd(n){ return Math.floor(Math.random() * n); }
+  function say(t, bad){ $("msg").textContent = t; $("msg").className = "msg" + (bad ? " bad" : ""); }
+  function show(id){ ["login", "waiting", "game"].forEach(function(x){ $(x).hidden = x !== id; }); }
+  function peerOpts(){ return Object.assign({debug: 0}, window.PAIR_PEER || {}); }
+
+  // ----- remember the table in this tab, so a refresh comes back to it -----
+  function store(){ try { sessionStorage.setItem(KEY, JSON.stringify({role: role, code: code, name: myName, client: client, G: role === "host" ? G : null, tables: role === "host" ? tables : null})); } catch(e){} }
+  function forget(){ try { sessionStorage.removeItem(KEY); } catch(e){} }
+
+  // ----- the host runs the game -----
+  function newGame(){ return {names: {S: myName, N: ""}, on: false, guest: "", n: 0, phase: "wait", dealer: Math.random() < 0.5 ? "N" : "S", auction: [], ready: {}, totals: {hands: 0, lost: 0, best: 0}}; }
+  function nextHand(){
+    var d = Core.deal();
+    G.n++; if (G.n > 1) G.dealer = Core.other(G.dealer);
+    G.vul = [Math.random() < 0.5, Math.random() < 0.5]; G.deal = d; G.auction = []; G.ready = {}; G.result = null; G.noScore = ""; G.phase = "bid";
+    solve(); push();
+  }
+  function solve(){
+    tables = []; var id = G.n * 1000 + rnd(1000);
+    if (worker) worker.terminate();
+    function fail(){ if (!G || G.phase === "over") return; G.noScore = "The double dummy solver couldn’t run on " + G.names.S + "’s device."; if (G.phase === "calc") finish(); }
+    try { worker = new Worker("dds-worker.js?v=1"); } catch(e){ worker = null; fail(); return; }
+    worker.onerror = fail;
+    worker.onmessage = function(e){
+      if (e.data.id !== id || !G) return;
+      if (e.data.error){ fail(); return; }
+      tables[e.data.i] = e.data.t;
+      if (G.phase === "calc"){ if (tables.length >= Core.LAYOUTS || Date.now() - calcAt > 40000) finish(); else push(); }
+    };
+    worker.postMessage({id: id, deals: G.deal.ew.map(function(x, k){ return Core.pbn(G.deal, k); })});
+  }
+  function hostCall(seat, b, n, len){
+    if (!G || G.phase !== "bid" || n !== G.n || len !== G.auction.length || !G.on || Core.turn(G.dealer, G.auction) !== seat || !Core.legal(G.auction, b)) return;
+    G.auction.push(b);
+    if (Core.done(G.auction)){ G.phase = "calc"; calcAt = Date.now(); if (tables.length >= Core.LAYOUTS || G.noScore){ finish(); return; } }
+    push();
+  }
+  function finish(){
+    if (tables.length){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables, G.vul[0]); G.noScore = "";
+      G.totals.hands++; G.totals.lost += G.result.lost; if (G.result.lost < 0.05) G.totals.best++; }
+    G.phase = "over"; if (worker){ worker.terminate(); worker = null; }
+    push();
+  }
+  function hostReady(seat, n){
+    if (!G || G.phase !== "over" || n !== G.n || !G.on) return;
+    G.ready[seat] = true;
+    if (G.ready.N && G.ready.S) nextHand(); else push();
+  }
+  // what one seat may see: the other hands only once the bidding is over
+  function viewFor(seat){
+    var v = {t: "view", seat: seat, names: G.names, on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, progress: tables.length};
+    if (G.deal){ v.hand = G.deal[seat]; if (G.phase === "over") v.hands = {N: G.deal.N, S: G.deal.S, E: G.deal.ew[0].E, W: G.deal.ew[0].W}; }
+    v.result = G.result; v.noScore = G.noScore || "";
+    return v;
+  }
+  function send(o){ if (conn && conn.open){ try { conn.send(o); } catch(e){} } }
+  function push(){ store(); send(viewFor("N")); view = viewFor("S"); render(); }
+
+  function host(resume){
+    role = "host"; show("waiting"); $("bigCode").textContent = code; $("waitMsg").textContent = "Setting up your table…";
+    var tries = 0;
+    (function open(){
+      if (role !== "host") return;
+      peer = new Peer(PRE + code, peerOpts());
+      peer.on("open", function(){ tries = 0; $("waitMsg").textContent = "Waiting for your partner to join…"; });
+      peer.on("connection", accept);
+      peer.on("disconnected", function(){ var p = peer; setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
+      peer.on("error", function(e){
+        if (e.type === "unavailable-id"){                            // after a refresh, the old connection can hold the code for a while
+          peer.destroy();
+          if (resume && ++tries < 25){ setTimeout(open, 3000); return; }
+          if (!resume){ code = newCode(); $("bigCode").textContent = code; store(); open(); return; }
+        }
+        if (e.type === "browser-incompatible"){ reset("This browser can’t connect two players. Try Chrome or Safari.", true); return; }
+        if ($("waiting").hidden) return;
+        $("waitMsg").textContent = "Can’t reach the connection service. Check your internet. Trying again…";
+        if (peer.destroyed || !peer.open){ peer.destroy(); if (++tries < 40) setTimeout(open, 4000); }
+      });
+    })();
+  }
+  function accept(c){
+    c.on("data", function(m){
+      if (!m || !G) return;
+      if (m.t === "hello"){
+        if (G.on && G.guest !== m.client && conn && conn.open && Date.now() - lastSeen < 9000){ c.send({t: "full"}); setTimeout(function(){ c.close(); }, 500); return; }
+        var old = conn; conn = c; if (old && old !== c) try { old.close(); } catch(e){}
+        lastSeen = Date.now(); G.on = true;
+        if (G.guest && G.guest !== m.client) G.totals = {hands: 0, lost: 0, best: 0};
+        G.guest = String(m.client); G.names.N = clean(m.name) || "Partner";
+        if (G.phase === "wait") nextHand(); else push();
+        return;
+      }
+      if (c !== conn) return;
+      lastSeen = Date.now();
+      if (m.t === "call") hostCall("N", String(m.b), m.n, m.len);
+      else if (m.t === "ready") hostReady("N", m.n);
+      else if (m.t === "ping") send({t: "pong"});
+      else if (m.t === "bye") lostGuest();
+    });
+    c.on("close", function(){ if (c === conn) lostGuest(); });
+  }
+  function lostGuest(){ if (!G || !G.on) return; G.on = false; conn = null; push(); }
+
+  // ----- the guest shows what the host sends -----
+  function guest(){
+    role = "guest"; clearTimeout(retry);
+    if (peer) peer.destroy();
+    var p = peer = new Peer(peerOpts());
+    p.on("open", dial);
+    p.on("disconnected", function(){ setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
+    p.on("error", function(e){
+      if (p !== peer) return;
+      if (joinedOnce){ again(); return; }
+      if (e.type === "peer-unavailable") reset("No table with the code " + code + ". Check it with your partner.", true);
+      else reset(e.type === "browser-incompatible" ? "This browser can’t connect two players. Try Chrome or Safari." : "Couldn’t connect. Check your internet and try again.", true);
+    });
+    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Your network may block this kind of connection. Try another Wi-Fi or a phone hotspot.", true); }, 20000);
+  }
+  function dial(){
+    if (role !== "guest") return;
+    var c = peer.connect(PRE + code, {reliable: true, serialization: "json"}); conn = c;
+    c.on("open", function(){ lastSeen = Date.now(); c.send({t: "hello", name: myName, client: client}); });
+    c.on("data", function(m){
+      if (c !== conn || !m) return;
+      lastSeen = Date.now();
+      if (m.t === "view"){ if (!joinedOnce){ joinedOnce = true; clearTimeout(retry); store(); } view = m; render(); }
+      else if (m.t === "full") reset("Table " + code + " already has two players.", true);
+      else if (m.t === "bye") reset((view ? view.names.S : "Your partner") + " closed the table.", false);
+    });
+    c.on("close", function(){ if (c === conn && role === "guest" && joinedOnce) again(); });
+  }
+  function again(){ if (role !== "guest") return; if (view){ view.on = false; render(); } clearTimeout(retry); retry = setTimeout(guest, 2500); }
+
+  // a quiet line means the other device is gone (asleep, closed or offline)
+  setInterval(function(){
+    if (role === "guest" && joinedOnce && conn && conn.open){ send({t: "ping"}); if (Date.now() - lastSeen > 10000) { lastSeen = Date.now(); again(); } }
+    if (role === "host" && G && G.on && Date.now() - lastSeen > 12000) lostGuest();
+  }, 3000);
+
+  function reset(text, bad){
+    role = ""; clearTimeout(retry); if (peer) peer.destroy(); peer = conn = null; G = view = null; tables = []; joinedOnce = false; level = 0;
+    if (worker){ worker.terminate(); worker = null; }
+    forget(); document.title = "Bid with a Partner"; show("login"); say(text || "", bad); $("start").disabled = $("join").disabled = false;
+  }
+  function leave(){ send({t: "bye"}); setTimeout(function(){ reset("", false); }, 150); }
+
+  // ----- drawing -----
+  var SUIT = [["♠", "blk"], ["♥\uFE0E", "red"], ["♦\uFE0E", "org"], ["♣", "grn"]];
+  function strain(s){ if (s === "N") return "NT"; var x = SUIT["SHDC".indexOf(s)]; return "<span class=\"" + x[1] + "\">" + x[0] + "</span>"; }
+  function bid(b){ return b === "P" ? "Pass" : b.charAt(0) + strain(b.charAt(1)); }
+  function con(c){ return c ? "<b>" + c.level + strain(c.strain) + "</b> by " + esc(view.names[c.by]) : "<b>Passed out</b>"; }
+  function handHTML(h, who, cls){
+    return "<div class=\"hand " + (cls || "") + "\"><div class=\"who\">" + who + " · " + Core.hcp(h) + " HCP</div>" + Core.suits(h).map(function(x, s){
+      return "<div><span class=\"sym " + SUIT[s][1] + "\">" + SUIT[s][0] + "</span>" + (x.map(function(c){ return c % 13 === 4 ? "10" : "AKQJT98765432".charAt(c % 13); }).join(" ") || "—") + "</div>"; }).join("") + "</div>";
+  }
+  function auctionHTML(v){
+    var cols = ["W", "N", "E", "S"], cells = [], start = cols.indexOf(v.dealer), t = Core.turn(v.dealer, v.auction), names = {W: "West", E: "East", N: v.names.N, S: v.names.S};
+    for (var i = 0; i < start; i++) cells.push("<td></td>");
+    v.auction.forEach(function(b, i){ cells.push("<td>" + bid(b) + "</td>"); cells.push("<td class=\"opp\">Pass</td>"); });
+    if (t) cells.push("<td class=\"q\">?</td>");
+    while (cells.length % 4) cells.push("<td></td>");
+    var rows = ""; for (var r = 0; r < cells.length; r += 4) rows += "<tr>" + cells.slice(r, r + 4).join("") + "</tr>";
+    return "<table class=\"auc\"><thead><tr>" + cols.map(function(c){ var vul = c === "N" || c === "S" ? v.vul[0] : v.vul[1]; return "<th scope=\"col\"" + (vul ? " class=\"vul\" title=\"Vulnerable\"" : "") + ">" + (c === v.seat ? "You" : esc(names[c])) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+  function pts(n){ var r = Math.round(n); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r); }
+  function resultHTML(v){
+    var r = v.result; if (!r) return "<div class=\"res\"><p>" + esc(v.noScore || "No score for this hand.") + "</p></div>";
+    var perfect = r.lost < 0.05, L = r.lost.toFixed(1);
+    function line(name, x){ return "<tr><td>" + name + "<br>" + con(x.c) + "</td><td>" + (x.c ? x.makes + "\u00a0of\u00a0" + r.n : "–") + "</td><td>" + (x.c ? x.tricks.toFixed(1) : "–") + "</td><td><b>" + pts(x.avg) + "</b></td><td>" + pts(x.real) + "</td></tr>"; }
+    return "<div class=\"res\"><div class=\"imps" + (perfect ? " good" : "") + "\">" + (perfect ? "Best contract!" : L + " IMPs lost") + "</div><p class=\"small\">" +
+      (perfect ? "Nothing beats it over " + r.n + " layout" + (r.n > 1 ? "s" : "") + "." : "Compared with the best contract, averaged over " + r.n + " layout" + (r.n > 1 ? "s" : "") + " of the opponents’ cards.") + "</p></div>" +
+      "<table class=\"cmp\"><thead><tr><th scope=\"col\">Contract</th><th scope=\"col\">Makes</th><th scope=\"col\">Average tricks</th><th scope=\"col\">Average score</th><th scope=\"col\">This deal</th></tr></thead><tbody>" +
+      line("Yours", r.mine) + (perfect ? "" : line("Best", r.best)) + "</tbody></table>" +
+      "<table class=\"cmp\"><caption>Average tricks, by declarer</caption><thead><tr><th scope=\"col\">Declarer</th>" + r.tricks.map(function(x){ return "<th scope=\"col\">" + strain(x.s) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      ["N", "S"].map(function(s){ return "<tr><td>" + esc(v.names[s]) + "</td>" + r.tricks.map(function(x){ return "<td>" + x[s].toFixed(1) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+  }
+  var drawn = "";
+  function render(){
+    var v = view; if (!v) return;
+    if (v.phase === "wait"){ show("waiting"); return; }
+    show("game");
+    var mate = Core.other(v.seat), t = v.phase === "bid" ? Core.turn(v.dealer, v.auction) : null, mine = t === v.seat && v.on, stamp = v.n + ":" + v.auction.length + ":" + v.phase;
+    if (stamp !== drawn){ level = 0; }
+    document.title = (mine ? "● Your bid" : "Bid with a Partner");
+    var T = v.totals, h = "<div class=\"bar\"><span>Table <b>" + esc(code) + "</b> · Hand <b>" + v.n + "</b></span><span>" + (T.hands ? "Average: <b>" + (T.lost / T.hands).toFixed(1) + "</b> IMPs lost · Best contracts: <b>" + T.best + "</b> of " + T.hands : "") + "</span></div>";
+    if (!v.on) h += "<div class=\"banner\" role=\"alert\">" + esc(v.names[mate]) + " isn’t connected right now. The hand is saved and goes on when they’re back" + (v.seat === "S" ? ", using the code <b>" + esc(code) + "</b>" : "") + ".</div>";
+    var vul = v.vul[0] ? (v.vul[1] ? "Both sides" : "You two only") : v.vul[1] ? "Opponents only" : "Neither side";
+    h += "<div class=\"facts\"><span>Dealer: <b>" + (v.dealer === v.seat ? "you" : esc(v.names[v.dealer])) + "</b></span><span>Vulnerable: <b>" + vul + "</b></span><span>Scoring: <b>IMPs</b></span></div>";
+    if (v.phase === "over"){
+      h += resultHTML(v);
+      h += "<h3 class=\"sec\">All four hands</h3><div class=\"four\">" + ["N", "W", "E", "S"].map(function(s){ return handHTML(v.hands[s], "<b>" + (s === "E" ? "East" : s === "W" ? "West" : esc(v.names[s])) + "</b>" + (s === v.seat ? " (you)" : ""), s); }).join("") + "</div>";
+      h += "<h3 class=\"sec\">The bidding</h3>" + auctionHTML(v);
+      h += "<div class=\"acts\">" + (v.ready[v.seat] ? "<span role=\"status\">Waiting for " + esc(v.names[mate]) + "…</span>" : "<button type=\"button\" class=\"primary\" data-next" + (v.on ? "" : " disabled") + ">Next hand</button>" + (v.ready[mate] ? "<span role=\"status\">" + esc(v.names[mate]) + " is ready.</span>" : ""));
+    } else {
+      h += "<div class=\"table2\">" + handHTML(v.hand, "<b>Your hand</b>") + auctionHTML(v) + "</div>";
+      if (v.phase === "calc") h += "<p class=\"turn off\" role=\"status\">The bidding is over. Playing it out: " + v.progress + " of " + Core.LAYOUTS + "…</p><div class=\"acts\">";
+      else {
+        h += "<p class=\"turn" + (mine ? "" : " off") + "\" role=\"status\">" + (mine ? "Your bid" : "Waiting for " + esc(v.names[t]) + " to bid…") + "</p>";
+        if (t === v.seat){
+          var top = Core.last(v.auction), low = top ? Core.val(top) : -1;
+          h += "<div class=\"bidbox\"><div class=\"bb-row\" role=\"group\" aria-label=\"Level\">" + [1, 2, 3, 4, 5, 6, 7].map(function(n){ return "<button type=\"button\" class=\"bb" + (n === level ? " on" : "") + "\" data-lv=\"" + n + "\" aria-pressed=\"" + (n === level) + "\"" + (mine && Core.val(n + "N") > low ? "" : " disabled") + ">" + n + "</button>"; }).join("") +
+            "</div><div class=\"bb-row\" role=\"group\" aria-label=\"Strain\">" + Core.STR.split("").map(function(s){ var x = s === "N" ? "" : SUIT["SHDC".indexOf(s)][1]; return "<button type=\"button\" class=\"bb st " + x + "\" data-st=\"" + s + "\" aria-label=\"" + {C: "clubs", D: "diamonds", H: "hearts", S: "spades", N: "notrump"}[s] + "\"" + (mine && level && Core.val(level + s) > low ? "" : " disabled") + ">" + (s === "N" ? "NT" : SUIT["SHDC".indexOf(s)][0]) + "</button>"; }).join("") +
+            "</div><div class=\"bb-row\"><button type=\"button\" class=\"bb pass\" data-pass" + (mine ? "" : " disabled") + ">Pass</button></div></div>";
+        }
+        h += "<div class=\"acts\">";
+      }
+    }
+    h += "<button type=\"button\" class=\"link\" data-leave>Leave the table</button></div>";
+    var f = document.activeElement, keep = f && $("game").contains(f) ? ["data-lv", "data-st"].map(function(a){ return f.hasAttribute(a) ? "[" + a + "=\"" + f.getAttribute(a) + "\"]" : ""; }).join("") : "";
+    $("game").innerHTML = h;
+    if (keep && $("game").querySelector(keep)) $("game").querySelector(keep).focus({preventScroll: true});
+    if (stamp !== drawn && v.phase === "over") window.scrollTo(0, 0);
+    drawn = stamp;
+  }
+  function myCall(b){
+    var v = view; if (!v || v.phase !== "bid" || !v.on || Core.turn(v.dealer, v.auction) !== v.seat || !Core.legal(v.auction, b)) return;
+    level = 0;
+    if (role === "host") hostCall("S", b, v.n, v.auction.length);
+    else { send({t: "call", b: b, n: v.n, len: v.auction.length}); view.auction = v.auction.concat(b); if (Core.done(view.auction)) view.phase = "calc"; render(); }
+  }
+  function pickLevel(n){ var v = view; if (!v || v.phase !== "bid" || Core.turn(v.dealer, v.auction) !== v.seat || !v.on) return; if (Core.legal(v.auction, n + "N")){ level = n; render(); } }
+  function ready(){ var v = view; if (!v || v.phase !== "over" || v.ready[v.seat] || !v.on) return; if (role === "host") hostReady("S", v.n); else { send({t: "ready", n: v.n}); v.ready[v.seat] = true; render(); } }
+  function askLeave(){ if (window.askQuit) askQuit(leave, function(){ return !!role; }); else leave(); }
+  $("game").addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.lv) pickLevel(+b.dataset.lv); else if (b.dataset.st) myCall(level + b.dataset.st); else if (b.hasAttribute("data-pass")) myCall("P");
+    else if (b.hasAttribute("data-next")) ready(); else if (b.hasAttribute("data-leave")) askLeave();
+  });
+  window.addEventListener("keydown", function(e){
+    if (!view || $("game").hidden || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    var k = e.key.toUpperCase();
+    if (/^[1-7]$/.test(k)) pickLevel(+k); else if (/^[CDHSN]$/.test(k) && level) myCall(level + k); else if (k === "P") myCall("P");
+  });
+
+  // ----- logging in -----
+  function newCode(){ var A = "ABCDEFGHJKLMNPQRSTUVWXYZ", s = ""; for (var i = 0; i < 4; i++) s += A.charAt(rnd(A.length)); return s; }
+  function login(){ myName = clean($("name").value); if (!myName){ say("Type your name first.", true); $("name").focus(); return false; } try { localStorage.setItem("trivia:name", myName); } catch(e){} client = client || Math.random().toString(36).slice(2) + Date.now().toString(36); return true; }
+  $("start").addEventListener("click", function(){ if (!login()) return; say(""); code = newCode(); G = newGame(); store(); host(false); });
+  $("joinForm").addEventListener("submit", function(e){
+    e.preventDefault(); if (!login()) return;
+    code = $("code").value.toUpperCase().replace(/[^A-Z]/g, "");
+    if (code.length !== 4){ say("The table code is 4 letters.", true); $("code").focus(); return; }
+    say("Joining table " + code + "…"); $("start").disabled = $("join").disabled = true; joinedOnce = false; guest();
+  });
+  $("leave1").addEventListener("click", leave);
+  $("copy").addEventListener("click", function(){
+    var u = location.href.split(/[?#]/)[0] + "?table=" + code, b = $("copy");
+    (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ b.textContent = "Copied"; }, function(){ window.prompt("Copy this link:", u); }).then(function(){ setTimeout(function(){ b.textContent = "Copy the link"; }, 1500); });
+  });
+  try { $("name").value = localStorage.getItem("trivia:name") || ""; } catch(e){}
+  var q = (location.search.match(/[?&]table=([A-Za-z]{4})\b/) || [])[1]; if (q) $("code").value = q.toUpperCase();
+  var old = null; try { old = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch(e){}
+  if (old && old.code && (!q || q.toUpperCase() === old.code)){
+    code = old.code; myName = old.name; client = old.client;
+    if (old.role === "host" && old.G){ G = old.G; G.on = false; host(true); if (G.phase !== "wait"){ if (G.phase === "bid" || G.phase === "calc"){ calcAt = Date.now(); solve(); } push(); } }
+    else if (old.role === "guest"){ joinedOnce = false; say("Going back to table " + code + "…"); $("start").disabled = $("join").disabled = true; guest(); }
+  }
+})();
