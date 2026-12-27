@@ -267,6 +267,7 @@ footer p{margin:.25rem 0}
           <li><strong>6 or more HCP</strong> (with one exception below): pass. Your side has over half the points, so play 1NT doubled.</li>
           <li><strong>Exactly 6 HCP and one long suit without its ace:</strong> run anyway. The suit may not take tricks in notrump, but it will as trump.</li>
           <li><strong>3 to 5 HCP and 4-3-3-3 shape:</strong> pass and take your medicine. A 4-card suit isn’t worth running to.</li>
+          <li><strong>0 to 2 HCP and 4-3-3-3 shape:</strong> there is no really good call. A fake 2♣︎ is probably best (2♦︎ if they opened clubs). Passing and redoubling are right too, with a popup.</li>
           <li><strong>One suit of 5 or more cards:</strong> redouble. Partner must bid 2♣︎. Then pass with clubs, or bid your suit.</li>
           <li><strong>One long suit that’s spades:</strong> bid 2♠︎. A redouble, then 2♠︎, is right too.</li>
           <li><strong>Two suits of 4 or more cards:</strong> bid the cheaper one. 2♣︎ shows clubs and a higher suit, 2♦︎ shows diamonds and a higher suit, and 2♥︎ shows both majors.</li>
@@ -541,6 +542,11 @@ function plusOne(text, el){
     if (h >= RUN && !lone) return {acc: ["Pass"], code: "pass", why: w + ". Partner has at least 15, so your side has " + (15 + h) + " or more, over half the points. " + (h === RUN && p && p.one ? "You also have the ace of your long suit, so it can take tricks in notrump. " : "") + "Pass and play 1NT doubled."};
     // 4-3-3-3 with a few points: no second suit, so don't pin all your hopes on the 4-card one
     if (h >= 3 && shapeOf(lensOf(hand)) === "4333") return {acc: ["Pass"], code: "flat", why: w + " and a 4-3-3-3 hand, so you have nowhere good to run. Pass and take your medicine, rather than putting all your hopes in a 4-card suit."};
+    // 4-3-3-3 with nothing: every call is bad, so any of three is right. The fake skips a suit they opened
+    if (shapeOf(lensOf(hand)) === "4333"){
+      var fake = "2" + S1(o === 3 ? 2 : 3), fs = SNAME[o === 3 ? 2 : 3], wf = w + " and a 4-3-3-3 hand, so there is no really good call. 1NT doubled should go down a lot, and you have no suit to run to. Passing, redoubling and a fake " + fake + " are all right, but " + fake + " is probably best. It pretends to show " + fs + " and a higher suit, and with luck you’ll find a playable fit or they won’t double.";
+      return {acc: [fake, "Pass", "XX"], code: "broke", why: wf, tips: {"Pass": {better: fake, why: wf}, "XX": {better: fake, why: wf}}};
+    }
     if (!p) return null;
     var L = p.L, low = p.four[0], hi = p.four.slice(1), theirs = o >= 0 && L[o] >= 4 ? " (Their suit, " + SNAME[o] + ", doesn’t count.)" : "";
     w += lone ? ", which is usually enough to pass, but your long suit is missing the ace. It may never take tricks in 1NT, so make it trump. " : ", so 1NT doubled is likely to go down. ";
@@ -582,7 +588,7 @@ function plusOne(text, el){
   }
 
   // ----- dealing: a balanced 15 to 17 opening, or a 15 to 18 overcall with their suit stopped; then your partner's hand -----
-  var W1 = ["pass", "flat", "xx", "xx", "two", "two", "two", "spades"], W2 = ["relay", "relay", "fit", "fit", "correct", "correct", "correct", "majors", "majors", "stay"], W3 = ["relay", "relay", "ask", "ask"];
+  var W1 = ["pass", "flat", "broke", "xx", "xx", "two", "two", "two", "spades"], W2 = ["relay", "relay", "fit", "fit", "correct", "correct", "correct", "majors", "majors", "stay"], W3 = ["relay", "relay", "ask", "ask"];
   function dealFor(part){
     var want = pick(part === 1 ? W1 : part === 2 ? W2 : W3);
     for (;;){
