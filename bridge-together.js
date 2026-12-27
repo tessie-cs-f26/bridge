@@ -433,6 +433,31 @@ if (typeof document !== "undefined") (function(){
       v.log.map(function(x){ return "<tr><td>" + x.n + "</td><td>" + VUL[(x.vul[0] ? 1 : 0) + (x.vul[1] ? 2 : 0)] + "</td><td>" + con(x.c) + (x.best ? " <span class=\"star\" title=\"Best contract\">★<span class=\"sr\"> best contract</span></span>" : "") + "</td><td><b>" + (x.imps === null ? "–" : signed(x.imps)) + "</b></td></tr>"; }).join("") + "</tbody></table>" + (v.comp ? "" : "<p class=\"small starkey\">★ = the best contract</p>") +
       "<div class=\"acts\">" + (v.seat === "S" ? [12, 24].map(function(n){ return "<button type=\"button\" class=\"primary\" data-again=\"" + n + "\"" + (v.on ? "" : " disabled") + ">Play " + n + " more</button>"; }).join("") : "<span role=\"status\">" + esc(v.names.S) + " can start another match.</span>") + "<button type=\"button\" class=\"link\" data-leave>Leave the table</button></div>";
   }
+  // ----- flagging a deal: one row on the Flags tab, like the flags in the other games -----
+  // what's typed is kept here, because the page is redrawn whenever the partner does something
+  var flag = {n: 0, open: false, text: "", msg: "", sent: false, busy: false};
+  function flagHTML(v){
+    if (!URL2) return "";
+    if (flag.n !== v.mid + v.n) flag = {n: v.mid + v.n, open: false, text: "", msg: "", sent: false, busy: false};
+    if (!flag.open) return "<div class=\"flagrow\"><button type=\"button\" class=\"ghost sm\" data-flag>⚑ Flag this deal</button></div>";
+    return "<div class=\"flagbox\"><label for=\"flagText\">What looks wrong? (optional)</label><textarea id=\"flagText\" maxlength=\"500\" placeholder=\"" + (v.comp ? "A robot’s bid, the score..." : "The score, the best contract...") + "\"" + (flag.sent ? " disabled" : "") + ">" + esc(flag.text) + "</textarea><div class=\"row3\">" +
+      (flag.sent ? "" : "<button type=\"button\" class=\"primary sm\" data-sendflag" + (flag.busy ? " disabled" : "") + ">Send flag</button><button type=\"button\" class=\"link\" data-noflag>Cancel</button>") + "<span role=\"status\">" + esc(flag.msg) + "</span></div></div>";
+  }
+  function plainBid(b){ return b === "P" ? "Pass" : b === "X" ? "Dbl" : b === "XX" ? "Rdbl" : b.charAt(0) + (b.charAt(1) === "N" ? "NT" : "♠♥♦♣".charAt("SHDC".indexOf(b.charAt(1)))); }
+  function plainCon(c){ return c ? plainBid(c.level + c.strain) + (c.dbl === 1 ? " doubled" : c.dbl ? " redoubled" : "") + " by " + {N: "North", E: "East", S: "South", W: "West"}[c.by] : "Passed out"; }
+  function sendFlag(){
+    var v = view; if (!v || v.phase !== "over" || flag.busy || flag.sent) return;
+    var r = v.result, m = r && r.mine, S4 = ["N", "E", "S", "W"], full = v.auction.map(function(b, i){ return whoCalled(v, i) + " " + plainBid(b); });
+    flag.busy = true; flag.msg = "Sending…"; render();
+    ask({action: "flag", mode: v.comp ? "competitive" : "opponents pass", name: myName, device: window.TRIVIA_DEVICE || "",
+      hand: S4.map(function(s){ return s + ": " + Core.suits(v.hands[s]).map(function(x, i){ return "♠♥♦♣".charAt(i) + (x.map(function(c){ return c % 13 === 4 ? "10" : "AKQJT98765432".charAt(c % 13); }).join(" ") || "none"); }).join("  "); }).join("\n"),
+      hcp: S4.map(function(s){ return s + Core.hcp(v.hands[s]); }).join(" "),
+      auction: "Deal " + v.n + ". Dealer " + v.dealer + ". Vul " + VUL[(v.vul[0] ? 1 : 0) + (v.vul[1] ? 2 : 0)] + ". " + (v.comp ? "" : "E and W pass. ") + full.join(", "),
+      mine: plainCon(finalOf(v)) + (m ? ", " + signed(m.imps) + " IMPs" : ""), right: !r || r.comp ? "" : "Best: " + plainCon(r.best.c) + ", " + signed(r.best.imps) + " IMPs",
+      why: (r ? "Expected " + pts(r.par.pts) + (m.c ? ", average " + pts(m.avg) + ", this deal " + pts(m.real) + ". Makes " + m.makes + " of " + r.n + ". " : ". ") : (v.noScore || "") + " ") + (v.comp ? v.auction.map(function(b, i){ return b !== "P" && v.says[i] ? whoCalled(v, i) + " " + plainBid(b) + " = " + v.says[i] : ""; }).filter(Boolean).join("; ") : ""),
+      note: flag.text}).then(function(d){ if (!d || !d.ok) throw new Error(d && d.error || ""); flag.sent = true; flag.msg = "Sent. Thanks! Your teacher will take a look."; }).catch(function(){ flag.msg = "That didn’t send. Try again."; }).then(function(){ flag.busy = false; if (view && view.phase === "over") render(); });
+  }
+  document.addEventListener("input", function(e){ if (e.target.id === "flagText") flag.text = e.target.value; });
   var drawn = "";
   function render(){
     var v = view; if (!v) return;
@@ -456,7 +481,7 @@ if (typeof document !== "undefined") (function(){
     if (v.phase === "over"){
       h += resultHTML(v);
       h += "<h3 class=\"sec\">All four hands</h3><div class=\"four\">" + ["N", "W", "E", "S"].map(function(s){ return handHTML(v.hands[s], "<b>" + (s === "E" ? "East" : s === "W" ? "West" : esc(v.names[s])) + "</b>" + (s === v.seat ? " (you)" : ""), s); }).join("") + "</div>";
-      h += "<h3 class=\"sec\">The bidding</h3>" + auctionHTML(v);
+      h += "<h3 class=\"sec\">The bidding</h3>" + auctionHTML(v) + flagHTML(v);
       h += "<div class=\"acts\">" + (v.ready[v.seat] ? "<span role=\"status\">Waiting for " + esc(v.names[mate]) + "…</span>" : "<button type=\"button\" class=\"primary\" data-next" + (v.on ? "" : " disabled") + ">" + (v.n >= v.len ? "See the final score" : "Next deal") + "</button>" + (v.ready[mate] ? "<span role=\"status\">" + esc(v.names[mate]) + " is ready.</span>" : ""));
     } else {
       h += "<div class=\"table2\">" + handHTML(v.hand, "<b>Your hand</b>") + auctionHTML(v) + "</div>";
@@ -473,9 +498,11 @@ if (typeof document !== "undefined") (function(){
       }
     }
     h += "<button type=\"button\" class=\"link\" data-leave>Leave the table</button></div>";
+    var ft = document.activeElement && document.activeElement.id === "flagText" ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     var f = document.activeElement, keep = f && $("game").contains(f) ? ["data-lv", "data-st"].map(function(a){ return f.hasAttribute(a) ? "[" + a + "=\"" + f.getAttribute(a) + "\"]" : ""; }).join("") : "";
     $("game").innerHTML = h;
     if (keep && $("game").querySelector(keep)) $("game").querySelector(keep).focus({preventScroll: true});
+    if (ft && $("flagText") && !$("flagText").disabled){ $("flagText").focus({preventScroll: true}); $("flagText").setSelectionRange(ft[0], ft[1]); }
     if (stamp !== drawn && v.phase === "over") window.scrollTo(0, 0);
     drawn = stamp;
   }
@@ -495,6 +522,9 @@ if (typeof document !== "undefined") (function(){
     if (b.dataset.lv) pickLevel(+b.dataset.lv); else if (b.dataset.st) myCall(level + b.dataset.st); else if (b.hasAttribute("data-pass")) myCall("P"); else if (b.dataset.x) myCall(b.dataset.x);
     else if (b.hasAttribute("data-post")){ posting = ""; board.note = "Posting…"; render(); }
     else if (b.dataset.again){ if (role === "host" && G && G.on && G.phase === "final") newMatch(+b.dataset.again); }
+    else if (b.hasAttribute("data-flag")){ flag.open = true; render(); $("flagText").focus(); }
+    else if (b.hasAttribute("data-noflag")){ flag.open = false; render(); }
+    else if (b.hasAttribute("data-sendflag")) sendFlag();
     else if (b.hasAttribute("data-undo")) undoMine(); else if (b.dataset.ans) answer(b.dataset.ans === "1");
     else if (b.hasAttribute("data-next")) ready(); else if (b.hasAttribute("data-leave")) askLeave();
   });

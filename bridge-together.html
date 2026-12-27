@@ -72,7 +72,9 @@ input{font:inherit; font-size:1.05rem; padding:.6rem .9rem; border:1.5px solid v
 .bar{display:flex; flex-wrap:wrap; justify-content:space-between; gap:.2rem 1.2rem; margin-top:1rem; font-size:.92rem; color:var(--muted)} .bar b{color:var(--ink)}
 .banner{margin:.8rem 0 0; padding:.55rem .8rem; border-radius:10px; border:1.5px solid var(--bad); font-size:.92rem}
 .banner.ask{border-color:var(--rod); display:flex; flex-wrap:wrap; gap:.5rem .7rem; align-items:center} .banner.ask span{flex:1 1 14rem} .banner.ask button{font-size:.92rem; padding:.4rem 1rem}
-.ghost.sm{font-size:.92rem; padding:.4rem 1rem}
+.ghost.sm, .primary.sm{font-size:.92rem; padding:.4rem 1rem}
+.flagrow{margin-top:.9rem; text-align:right} .flagbox{margin-top:.9rem; display:flex; flex-direction:column; gap:.45rem} .flagbox label{font-size:.92rem; font-weight:500}
+.flagbox textarea{font:inherit; font-size:1rem; padding:.55rem .75rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); color:var(--ink); min-height:4.2em; resize:vertical} .row3{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; font-size:.92rem}
 .facts{display:flex; flex-wrap:wrap; gap:.2rem 1.4rem; margin:1.1rem 0 .7rem; font-size:.95rem}
 .table2{display:grid; grid-template-columns:minmax(11rem, 1fr) minmax(15rem, 1.3fr); gap:1rem 1.5rem; align-items:start}
 .hand{background:var(--field); border:1.5px solid var(--line); border-radius:12px; padding:.6rem .9rem; font-weight:600; font-size:1.45rem; line-height:1.4; letter-spacing:.03em}
@@ -126,6 +128,7 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
       <li><strong>IMPs:</strong> your score on each layout is compared with the score your side should expect. The difference turns into IMPs, and your result is the average. Above 0 beats the expected score. If even the best contract can’t reach that score on a deal, you’re compared with the best contract instead, so finding it is never worth less than 0. (On a slow device it may use fewer layouts, and the result says how many.)</li>
       <li><strong>Best contract:</strong> the one that does best over those layouts. The game keeps track of how often you reach it. With an 8-card fit and 5 or more HCP in each hand, that suit counts at the 2-level or higher, because nobody stops at the 1-level there in real play.</li>
       <li>Click a level and then a strain, or Pass. Keyboard: 1 to 7, then C, D, H, S or N; P to pass; X to double; R to redouble; U to undo.</li>
+      <li><strong>Flag a deal:</strong> if a score or a robot’s bid looks wrong, use the flag button under the bidding when the deal is over. It sends the whole deal to the teacher.</li>
       <li><strong>Undo:</strong> take back your last bid at any time. If your partner has already bid after it, they have to allow it, and their bid goes too. After the last pass you have 4 seconds to undo it before the hands are shown.</li>
       <li>If you both use the same name, you’re shown as Name-N and Name-S.</li>
     </ul>
@@ -155,7 +158,7 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
 <script src="scores-config.js"></script>
 <script src="quit-confirm.js?v=1"></script>
 <script src="peerjs.min.js"></script>
-<script src="bridge-robots.js?v=1"></script>
-<script src="bridge-together.js?v=15"></script>
+<script src="bridge-robots.js?v=2"></script>
+<script src="bridge-together.js?v=16"></script>
 </body>
 </html>

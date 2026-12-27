@@ -190,6 +190,14 @@ var Robots = (function(){
       }
       if (one) return h.l1 >= 6 && good(h, ls) && low(ls) <= 3 && !vulUs ? call(at(low(ls), ls), "natural, a long suit", 6, 12, o(ls, 6)) : PASS;
       // both opponents have bid
+      // 1M, pass, 2M: the same two-suiters as over 1M, a level higher, so they need a little more (over 2S, showing hearts
+      // forces partner to the four level, and the solver says that takes a hand with 4 1/2 losers or fewer). 2NT shows the minors; 3M shows the other major and a minor
+      if (calls.length >= 3 && lv === 2 && t < 2 && rho === b && calls[calls.length - 2] === "P" && calls[calls.length - 3] === "1" + b.charAt(1) && theirBids.length === 2 && h.losers < 14){
+        var more = vulUs ? 2 : 0;
+        if (near(L[2], L[3]) && h.hcp >= 8 + more) return call("2N", "unusual: 5-5 or longer in the minors", 8, 17, {2: 5, 3: 5});
+        if ((near(L[1 - t], L[2]) || near(L[1 - t], L[3])) && eh(h, 1 - t) && (t === 0 ? h.losers <= 9 && h.hcp >= 11 + more : h.hcp >= 9 + more))
+          return Object.assign(call(at(3, t), "Michaels: 5+ " + NAMES[1 - t] + " and a 5-card minor" + (t === 0 ? ", a strong playing hand" : ""), t === 0 ? 12 : 9, 17, o(1 - t, 5)), {mich: 1});
+      }
       if (lv <= 2 && theirSuits.indexOf(ls) < 0){
         var need = low(ls);
         if (need === 1 && over1(h, vulUs) && h.hcp >= 8 && ok(h, ls)) return call(at(1, ls), "overcall, 5+ " + NAMES[ls], 8, 16, o(ls, 5));
@@ -380,10 +388,10 @@ var Robots = (function(){
       if (/^Michaels|^unusual/.test(m.m || "")){
         if (rho !== "P" && rho !== "X" && !two.some(function(s){ return L[s] >= 4; })) return PASS;
         var best = two.sort(function(x, y){ return L[y] - L[x] || x - y; })[0];
-        if (a.m.mich && L[best] <= 1 && L[2] + L[3] >= 7 && low(3) <= 3) return Object.assign(call("3C", "pass or correct to your minor", 0, 10), {pc: 1});
+        if (a.m.mich && L[best] <= 1 && L[2] + L[3] >= 7 && low(3) <= 4) return Object.assign(call(at(low(3), 3), "pass or correct to your minor", 0, 10), {pc: 1});
         var v = h.dummypts, g = low(best);
-        if (best < 2 && ((v >= 12 && L[best] >= 3) || (L[best] >= 5 && !vulUs)) && g <= 4) return call(at(4, best), "to play", 0, 16, o(best, 3));
-        return g <= (L[best] >= 4 ? 4 : 3) ? call(at(g, best), "picks a suit", 0, 11, o(best, 2)) : PASS;
+        if (best < 2 && ((v >= 12 && L[best] >= 3) || (lv === 3 && v >= (L[best] >= 4 ? 9 : 11) && L[best] >= 3) || (L[best] >= 5 && !vulUs)) && g <= 4) return call(at(4, best), "to play", 0, 16, o(best, 3));
+        return g <= (L[best] >= 4 || rho === "P" ? 4 : 3) ? call(at(g, best), "picks a suit", 0, 11, o(best, 2)) : PASS;
       }
       if (t < 0) return null;
       var weak = m.hi <= 10, sup = L[t], dp = h.dummypts, l = low(t);
@@ -411,7 +419,7 @@ var Robots = (function(){
       var myLo = 0, myHi = 40; mine.forEach(function(a){ if (a.m.lo != null){ myLo = Math.max(myLo, a.m.lo); myHi = Math.min(myHi, a.m.hi); } });
       var game = lv >= 5 || (lv === 4 && (cur === 0 || cur === 1 || cur === 4)) || st.bid === "3N";
       if (mine.length && isBid(mine[mine.length - 1].c) && mine[mine.length - 1].m.pc) return PASS;
-      var pc = pard.length && pard[pard.length - 1].m.pc && oursNow; if (pc) return L[2] >= 5 && low(2) === 3 ? call("3D", "corrects to diamonds", 0, 40, {2: 5}) : PASS;
+      var pc = pard.length && pard[pard.length - 1].m.pc && oursNow; if (pc) return L[2] >= 5 && low(2) === +st.bid.charAt(0) ? call(at(low(2), 2), "corrects to diamonds", 0, 40, {2: 5}) : PASS;
       if (oursNow && /to play|raise to game/.test((pard.length && pard[pard.length - 1].m.m) || "")) return PASS;
       if (!(oursNow && game) && tot >= 25 && pard.length){
         if (major >= 0 && low(major) <= 4) return call(at(4, major), "to play", 0, 40);
