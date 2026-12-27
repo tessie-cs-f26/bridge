@@ -57,7 +57,11 @@ var Core = (function(){
   function imps(d){ var a = Math.abs(d), n = 0; while (n < IMP.length && a >= IMP[n]) n++; return d < 0 ? -n : n; }
   function mean(a){ return a.reduce(function(x, y){ return x + y; }, 0) / a.length; }
   // tables: one per layout, t[strain S H D C N][seat N E S W]
-  function judge(c, tables, vul){
+  // d: the deal. Nobody stops at the 1-level with a fit in real play, so a suit with 8+ cards between the hands is compared at 2 or higher,
+  // as long as both partners have 5+ HCP
+  function judge(c, tables, vul, d){
+    var sN = suits(d.N), sS = suits(d.S), both5 = hcp(d.N) >= 5 && hcp(d.S) >= 5;
+    function tooLow(x){ var i = "SHDC".indexOf(x.strain); return x.level === 1 && i >= 0 && both5 && sN[i].length + sS[i].length >= 8; }
     function row(x){
       if (!x) return {c: null, pts: tables.map(function(){ return 0; }), avg: 0, makes: 0, tricks: 0};
       var tr = tables.map(function(t){ return t["SHDCN".indexOf(x.strain)][SEATS.indexOf(x.by)]; }), pts = tr.map(function(n){ return points(x.level, x.strain, n, vul); });
@@ -65,8 +69,9 @@ var Core = (function(){
     }
     var mine = row(c), best = mine, gain = 0;
     [null].concat([1, 2, 3, 4, 5, 6, 7].reduce(function(l, lv){ STR.split("").forEach(function(s){ ["N", "S"].forEach(function(by){ l.push({level: lv, strain: s, by: by}); }); }); return l; }, [])).forEach(function(x){
+      if (x && tooLow(x)) return;
       var r = row(x), g = mean(r.pts.map(function(p, i){ return imps(p - mine.pts[i]); }));
-      if (g > gain + 1e-9){ gain = g; best = r; }                    // the first (lowest) of equals
+      if (g > gain + 1e-9 || (best !== mine && g > gain - 1e-9 && r.avg > best.avg + 1e-9)){ gain = g; best = r; }   // equal IMPs: the higher average score, then the lower bid
     });
     [mine, best].forEach(function(r){ r.real = r.pts[0]; });
     function out(r){ return {c: r.c, avg: r.avg, tricks: r.tricks, first: r.first, makes: r.makes, real: r.real}; }
@@ -122,7 +127,7 @@ if (typeof document !== "undefined") (function(){
     push();
   }
   function finish(){
-    if (tables.length){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables, G.vul[0]); G.noScore = "";
+    if (tables.length){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables, G.vul[0], G.deal); G.noScore = "";
       G.totals.hands++; G.totals.lost += G.result.lost; if (G.result.lost < 0.05) G.totals.best++; }
     G.phase = "over"; if (worker){ worker.terminate(); worker = null; }
     push();
