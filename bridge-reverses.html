@@ -269,7 +269,7 @@ footer p{margin:.25rem 0}
       <li><strong>5-4-2-2 with 18 or 19 points</strong> and the unbid suit stopped: 2NT is better than a reverse.</li>
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
       <li><strong>Part 2, with 7 HCP or fewer</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
-      <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. With 5 spades, 4 hearts and 7 HCP or fewer after a 2♥︎ reverse, 2♠︎ is best and 2NT counts too; with 8+ HCP, raise to 3♥︎. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+ HCP.</li>
+      <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. The exception is 5 spades and 4 hearts after a 2♥︎ reverse. With 8+ HCP, raise to 3♥︎. With 7 HCP or fewer, skip the spades: bid 2NT, then 3♥︎. Since 2♠︎ is unlimited, 2♠︎ and then 3♥︎ could sound like a good hand. 2♠︎ still counts, with a popup. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+ HCP.</li>
       <li><strong>Part 2, with 4 HCP or fewer, 4+ cards in partner’s second suit and a void:</strong> jump to 4 of that suit. It says you have support, shape and no interest in 3NT. The bid you’d make without the void (usually the slow-down bid) counts too, with a popup.</li>
       <li><strong>Part 2, with 8+ HCP</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with every unbid suit stopped. 2NT is best when 3NT isn’t clear: with 11+ points counting length, or after a 2♥︎ reverse with 3 hearts headed by the Q or better. You can still bid 3NT next. On other hands with those stoppers, 2NT counts with a popup. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
@@ -923,13 +923,16 @@ function plusOne(text, el){
     // a joke response: 4 HCP or fewer, 4+ cards in partner's second suit and a void. Jump to 4 of it
     if (hcpOf(hand) + (extra || 0) <= 4 && L[s] >= 4 && L.indexOf(0) >= 0){
       var j4 = "4" + S1(s), wj = P + "You have " + L[s] + " " + SNAME[s] + " and a void, so this is all shape. Jump to " + j4 + " to show a hand with support, a void and almost no high cards. It has no interest in 3NT.";
-      var low = s === 2 && M === 1 && L[1] >= 5 ? "2♥" : s === 1 && M === 0 && L[0] >= 5 ? "2♠" : slow;   // rebidding 5 of the major when that’s cheaper than slowing down
+      var low = s === 2 && M === 1 && L[1] >= 5 ? "2♥" : slow;       // after 1♣, 1♥, 2♦, rebidding 5 hearts is cheaper than slowing down
       return {acc: [j4, low], soft: true, code: "raise", why: wj, tips: singleTip(low, j4, wj + " " + low + (low === slow ? " slows down safely" : " is safe") + ", but it hides your support and your void.")};
     }
-    // 4-card support for a major reverse
+    // 4-card support for a major reverse. With 5 spades too, a weak hand skips 2♠ on purpose: 2♠ is unlimited, so hearts next would sound strong
+    if (s === 1 && L[1] >= 4 && weak && M === 0 && L[0] >= 5){
+      var w54 = P + "You have " + L[1] + " hearts, and you plan to support them, but only weakly. Start with " + slow + ", the slow-down bid, and bid 3♥ next. Skip your " + L[0] + " spades on purpose: 2♠ is unlimited, so 2♠ and then 3♥ could sound like a good hand with hearts. " + slow + " first limits your hand.";
+      return {acc: [slow, "2♠"], soft: true, code: "slow", why: w54, tips: singleTip("2♠", slow, w54)};
+    }
     if (s === 1 && L[1] >= 4)
-      return weak && M === 0 && L[0] >= 5 ? {acc: ["2♠", slow], code: "major", why: P + "You have " + L[0] + " spades, so rebid them: 2♠. It’s cheaper than the slow-down bid (" + slow + "), it can still be weak, and you can support hearts next. Starting with " + slow + " and then supporting hearts is right too."}
-           : weak ? {acc: [slow], code: "slow", why: P + "You have " + L[1] + " hearts, but 3♥ now would force to game. Start with " + slow + ", the slow-down bid, and support hearts next."}
+      return weak ? {acc: [slow], code: "slow", why: P + "You have " + L[1] + " hearts, but 3♥ now would force to game. Start with " + slow + ", the slow-down bid, and support hearts next."}
                   : {acc: ["3♥"], code: "raise", why: P + "You have " + L[1] + " hearts and enough for game, so raise to 3♥. It’s forcing to game, so there’s no need to jump to 4♥, which shows 4 HCP or fewer and a void."};
     if (M >= 0 && L[M] >= 5){
       var two = "2" + S1(M), before = val({level: 2, strain: 3 - M}) < val({level: 2, strain: slow === "2NT" ? 4 : 3 - SYM.indexOf(slow.charAt(1))});
