@@ -265,7 +265,7 @@ footer p{margin:.25rem 0}
       <li><strong>Points</strong>, for opener = HCP + 1 for each card past the fourth in a suit. Responder counts HCP only after a reverse: partner already has a 5-card suit, so your own long suit is less likely to set up.</li>
       <li><strong>Part 1: reverse or not?</strong> You need a 4-card or longer higher suit, and 17+ HCP with 5-4, 16+ HCP with 6-4, or 17+ points counting length with 6-5 (14 HCP). One point short still counts, with a popup. Don’t jump in your first suit (that denies the second suit), and don’t jump in the second suit (the reverse is already forcing). Any of these hands can reverse with less if it has 4 adjusted losers or fewer (add half a loser for each queen, subtract half for each ace).</li>
       <li><strong>5-4-3-1, too weak to reverse, with 3 cards in partner’s major:</strong> raise to 2 of the major. Rebidding your 5-card suit counts too, with a popup.</li>
-      <li><strong>5-4 with a weak 5-card suit, when you can’t reverse or raise:</strong> with 14 HCP or fewer and no void, bid 1NT, even with a singleton in partner’s major. Only repeat a 5-card suit with two of the top three honors or three of the top five.</li>
+      <li><strong>5-4 when you can’t reverse or raise:</strong> with 14 HCP or fewer and no void, choose between repeating your 5-card suit and 1NT, whichever is the milder lie. A 5-card suit is good enough with two of the top three honors or three of the top five. With two of the top four (like K-J), it’s close: repeat it if you have a low singleton and the last suit isn’t stopped, otherwise bid 1NT; the other bid counts, with a popup. With anything worse, bid 1NT.</li>
       <li><strong>5-4-2-2 with 18 or 19 points</strong> and the unbid suit stopped: 2NT is better than a reverse.</li>
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
       <li><strong>Part 2, with 7 HCP or fewer</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
@@ -637,8 +637,14 @@ function plusOne(text, el){
         // a 5-card suit is only worth repeating with two of the top three honors or three of the top five: otherwise 1NT is the only rebid, even with a low singleton in partner's suit
         var tops = function(k){ return hand[oSuit].filter(function(q){ return q < k; }).length; }, good5 = tops(3) >= 2 || tops(5) >= 3;
         if (resp.strain <= 3 && hcp <= 14 && nt.level === 1 && !hand.some(function(x){ return !x.length; }) && !good5){
-          var st1 = hand[3 - resp.strain].length === 1;
-          return {nearRev: nearRev, resp: bidStr(resp.level, resp.strain), acc: ["1NT"], why: "Bidding " + SUIT_NAME[sec] + " here would be a reverse, which needs " + rn.txt + " (" + rn.have + " here). Your " + SUIT_NAME[oSuit] + " are too weak to repeat: a 5-card suit needs two of the top three honors or three of the top five. So bid 1NT" + (st1 ? ", even with a singleton in partner’s suit" : "") + "."};
+          // pick the mildest lie. Close (two of the top four honors): with a low singleton and the last suit unstopped, repeat the suit; otherwise 1NT. Worse: 1NT only
+          var st1 = hand[3 - resp.strain].length === 1, close5 = tops(4) >= 2, last = 6 - oSuit - sec - (3 - resp.strain), stopL = stopper(hand[last]);
+          var two5 = bidStr(2, o.strain), best5 = close5 && weakSingle && !stopL ? two5 : "1NT", tip5 = {};
+          var w5 = "Bidding " + SUIT_NAME[sec] + " here would be a reverse, which needs " + rn.txt + " (" + rn.have + " here). " + (close5
+            ? "Any rebid is a small lie, so pick the mildest. Your " + SUIT_NAME[oSuit] + " are almost good enough to repeat, with two of the top four honors. " + (best5 === two5 ? "Your " + SUIT_NAME[last] + " aren’t stopped, so " + two5 + " is a milder lie than 1NT with a singleton." : (weakSingle ? "But your " + SUIT_NAME[last] + " are stopped too, so 1NT is milder, even with a singleton in partner’s suit." : "But 1NT is milder" + (st1 ? ", with an honor for your singleton." : ", with no singleton.")))
+            : "Your " + SUIT_NAME[oSuit] + " are too weak to repeat: that takes two of the top three honors, three of the top five, or something close. So bid 1NT" + (st1 ? ", even with a singleton in partner’s suit" : "") + ".");
+          if (close5) tip5[best5 === two5 ? "1NT" : two5] = {better: best5, why: w5};
+          return {nearRev: nearRev, resp: bidStr(resp.level, resp.strain), acc: close5 ? [best5, best5 === two5 ? "1NT" : two5] : ["1NT"], why: w5, tips: tip5};
         }
         var rep = "repeat your first suit" + (good5 ? " (treating a strong 5-card suit as 6)" : ", even though it’s weak");
         why = "Bidding " + SUIT_NAME[sec] + " here would be a reverse, which needs " + rn.txt + " (" + rn.have + " here). Make an ugly rebid instead: " + (resp.strain === 4 ? (acc[0] === "Pass" ? (acc.length > 1 ? "with no singleton and a bad 13, pass partner’s 1NT, or bid 2 of your longer minor (clubs if they’re equal)." : "with no singleton and only 12 HCP, pass partner’s 1NT.") : "after partner’s 1NT, bid 2 of your longer minor (clubs if they’re equal), even with only two or three cards.") : (acc.indexOf(bidStr(nt.level, nt.strain)) >= 0 ? rep + ", or bid 1NT with 12–14 points" + (hand.some(function(x){ return x.length === 1; }) ? " (treating a strong singleton, J or higher, as a doubleton)" : "") + "." : rep + ". Not notrump: " + (pts > 14 ? "1NT shows 12–14 points, and you have " + pts + "." : hand.some(function(x){ return x.length === 0; }) ? "not with a void." : "a singleton lower than the J is too weak to treat as a doubleton.")));
@@ -978,7 +984,7 @@ function plusOne(text, el){
       if (want === "single" ? (L[o] < 6 || p < 15) : (L[o] > 4 && !L.slice(0, o).some(function(n){ return n >= 4; }))) continue;
       if (want === "strong" ? p < 15 : want === "min" ? p > 17 : false) continue;
       M = Math.floor(Math.random() * 2); if (L[M] > 3) continue;
-      var a = withNear(function(d){ return openerRebid(hand, o, M, d); }, function(c, w){ return w.code !== "single" && w.code !== "fake"; });
+      var a = withNear(function(d){ return openerRebid(hand, o, M, d); }, function(c, w){ return w.code !== "single" && w.code !== "fake" && !(w.acc[0] === "1NT" && c === "2" + S1(o)); });
       if (!a) continue;
       var kind = a.code === "rev" || a.code === "nt" ? "strong" : a.code === "min" ? "min" : "single";
       if (kind !== want) continue;
