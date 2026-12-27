@@ -410,8 +410,8 @@ if (typeof document !== "undefined") (function(){
     var r = v.result, m = r.mine, x = m.imps, lay = r.n + " layout" + (r.n > 1 ? "s" : ""), them = m.c && (m.c.by === "E" || m.c.by === "W"), nm = {N: v.names.N, S: v.names.S, E: "East", W: "West"};
     return "<div class=\"res\"><div class=\"imps" + (x >= 0.05 ? " good" : x <= -0.05 ? " bad" : "") + "\">" + signed(x) + " IMPs</div><p>Expected score: <b>" + pts(r.par.pts) + "</b></p>" + (m.c ? "<p class=\"small\">Averaged over " + lay + " where the opponents would bid the same way.</p>" : "") + "</div>" +
       "<table class=\"cmp\"><thead><tr><th scope=\"col\">Final contract</th><th scope=\"col\">Makes</th><th scope=\"col\">Your average score</th><th scope=\"col\">This deal</th></tr></thead><tbody><tr><td>" + (m.c ? (them ? "Theirs" : "Yours") + "<br>" : "") + con(m.c) + "</td><td>" + (m.c ? m.makes + "\u00a0of\u00a0" + r.n : "–") + "</td><td><b>" + pts(m.avg) + "</b></td><td>" + pts(m.real) + "</td></tr></tbody></table>" +
-      "<table class=\"cmp\"><caption>Tricks on this deal, by declarer</caption><thead><tr><th scope=\"col\">Declarer</th>" + Core.STR.split("").map(function(s){ return "<th scope=\"col\">" + strain(s) + "</th>"; }).join("") + "</tr></thead><tbody>" +
-      ["N", "S", "E", "W"].map(function(s){ return "<tr><td>" + esc(nm[s]) + "</td>" + Core.STR.split("").map(function(k){ return "<td>" + r.full["SHDCN".indexOf(k)]["NESW".indexOf(s)] + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
+      "<table class=\"cmp\"><caption>Tricks on this deal, by declarer</caption><thead><tr><th scope=\"col\">Declarer</th>" + "SHDCN".split("").map(function(s){ return "<th scope=\"col\">" + strain(s) + "</th>"; }).join("") + "</tr></thead><tbody>" +
+      ["N", "S", "E", "W"].map(function(s){ return "<tr><td>" + esc(nm[s]) + "</td>" + "SHDCN".split("").map(function(k){ return "<td>" + r.full["SHDCN".indexOf(k)]["NESW".indexOf(s)] + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
   }
   function resultHTML(v){
     var r = v.result; if (!r) return "<div class=\"res\"><p>" + esc(v.noScore || "No score for this hand.") + "</p></div>";
