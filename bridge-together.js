@@ -306,8 +306,8 @@ if (typeof document !== "undefined") (function(){
   function bid(b){ return b === "P" ? "Pass" : b.charAt(0) + strain(b.charAt(1)); }
   function con(c){ return c ? "<b>" + c.level + strain(c.strain) + "</b> by " + esc(view.names[c.by]) : "<b>Passed out</b>"; }
   function handHTML(h, who, cls){
-    return "<div class=\"hand " + (cls || "") + "\"><div class=\"who\">" + who + " · " + Core.hcp(h) + " HCP</div>" + Core.suits(h).map(function(x, s){
-      return "<div><span class=\"sym " + SUIT[s][1] + "\">" + SUIT[s][0] + "</span>" + (x.map(function(c){ return c % 13 === 4 ? "10" : "AKQJT98765432".charAt(c % 13); }).join(" ") || "—") + "</div>"; }).join("") + "</div>";
+    return "<div class=\"hand " + (cls || "") + "\"><div class=\"who\">" + who + "</div>" + Core.suits(h).map(function(x, s){
+      return "<div><span class=\"sym " + SUIT[s][1] + "\">" + SUIT[s][0] + "</span>" + (x.map(function(c){ return c % 13 === 4 ? "10" : "AKQJT98765432".charAt(c % 13); }).join(" ") || "—") + "</div>"; }).join("") + "<div class=\"hcpline\">" + Core.hcp(h) + " HCP</div></div>";
   }
   function auctionHTML(v){
     var cols = ["W", "N", "E", "S"], cells = [], start = cols.indexOf(v.dealer), t = Core.turn(v.dealer, v.auction), names = {W: "West", E: "East", N: v.names.N, S: v.names.S};
