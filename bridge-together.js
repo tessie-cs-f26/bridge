@@ -41,6 +41,10 @@ var Core = (function(){
   // over when someone passes, except that a pass by the dealer gives partner a chance to open
   function done(a){ return a.length > 1 && a[a.length - 1] === "P"; }
   function turn(dealer, a){ return done(a) ? null : a.length % 2 ? other(dealer) : dealer; }
+  // where a seat's last call is in the auction, or -1
+  function lastBy(dealer, a, seat){ for (var i = a.length - 1; i >= 0; i--) if ((i % 2 ? other(dealer) : dealer) === seat) return i; return -1; }
+  // two players with one name become Name-N and Name-S
+  function labels(n){ return n.N && n.S && n.N.toLowerCase() === n.S.toLowerCase() ? {N: n.N + "-N", S: n.S + "-S"} : {N: n.N, S: n.S}; }
   function contract(dealer, a){
     var b = last(a); if (!b) return null;
     for (var k = 0; k < a.length; k++) if (a[k] !== "P" && a[k].charAt(1) === b.charAt(1)) break;     // declarer is the partner who named the strain first
@@ -78,7 +82,7 @@ var Core = (function(){
     return {mine: out(mine), best: out(best), lost: gain, n: tables.length,
       tricks: STR.split("").map(function(s){ var i = "SHDCN".indexOf(s); return {s: s, N: mean(tables.map(function(t){ return t[i][0]; })), S: mean(tables.map(function(t){ return t[i][2]; }))}; })};
   }
-  return {LAYOUTS: LAYOUTS, deal: deal, splitEW: splitEW, pbn: pbn, hcp: hcp, suits: suits, legal: legal, done: done, turn: turn, contract: contract, points: points, imps: imps, judge: judge, other: other, val: val, last: last, STR: STR};
+  return {lastBy: lastBy, labels: labels, LAYOUTS: LAYOUTS, deal: deal, splitEW: splitEW, pbn: pbn, hcp: hcp, suits: suits, legal: legal, done: done, turn: turn, contract: contract, points: points, imps: imps, judge: judge, other: other, val: val, last: last, STR: STR};
 })();
 if (typeof module !== "undefined") module.exports = Core;
 
@@ -86,7 +90,7 @@ if (typeof document !== "undefined") (function(){
   "use strict";
   var $ = function(id){ return document.getElementById(id); };
   var PRE = "tessie-bridge-pair-", KEY = "bridge-together";
-  var role = "", code = "", myName = "", client = "", peer = null, conn = null, G = null, view = null, level = 0, worker = null, tables = [], lastSeen = 0, joinedOnce = false, retry = 0, calcAt = 0;
+  var role = "", code = "", myName = "", client = "", peer = null, conn = null, G = null, view = null, level = 0, worker = null, tables = [], lastSeen = 0, joinedOnce = false, retry = 0, calcAt = 0, holdT = 0, HOLD = 4000;
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }
   function clean(s){ return String(s || "").replace(/\s+/g, " ").trim().slice(0, 20); }
   function rnd(n){ return Math.floor(Math.random() * n); }
@@ -103,30 +107,51 @@ if (typeof document !== "undefined") (function(){
   function nextHand(){
     var d = Core.deal();
     G.n++; if (G.n > 1) G.dealer = Core.other(G.dealer);
-    G.vul = [Math.random() < 0.5, Math.random() < 0.5]; G.deal = d; G.auction = []; G.ready = {}; G.result = null; G.noScore = ""; G.phase = "bid";
+    G.vul = [Math.random() < 0.5, Math.random() < 0.5]; G.deal = d; G.auction = []; G.ask = null; G.ready = {}; G.result = null; G.noScore = ""; G.phase = "bid";
     solve(); push();
   }
   function solve(){
     tables = []; var id = G.n * 1000 + rnd(1000);
     if (worker) worker.terminate();
-    function fail(){ if (!G || G.phase === "over") return; G.noScore = "The double dummy solver couldn’t run on " + G.names.S + "’s device."; if (G.phase === "calc") finish(); }
+    function fail(){ if (!G || G.phase === "over") return; G.noScore = "The double dummy solver couldn’t run on " + Core.labels(G.names).S + "’s device."; tryFinish(); }
     try { worker = new Worker("dds-worker.js?v=1"); } catch(e){ worker = null; fail(); return; }
     worker.onerror = fail;
     worker.onmessage = function(e){
       if (e.data.id !== id || !G) return;
       if (e.data.error){ fail(); return; }
       tables[e.data.i] = e.data.t;
-      if (G.phase === "calc"){ if (tables.length >= Core.LAYOUTS || Date.now() - calcAt > 40000) finish(); else push(); }
+      if (G.phase === "calc"){ tryFinish(); if (G.phase === "calc") push(); }
     };
     worker.postMessage({id: id, deals: G.deal.ew.map(function(x, k){ return Core.pbn(G.deal, k); })});
   }
   function hostCall(seat, b, n, len){
     if (!G || G.phase !== "bid" || n !== G.n || len !== G.auction.length || !G.on || Core.turn(G.dealer, G.auction) !== seat || !Core.legal(G.auction, b)) return;
-    G.auction.push(b);
-    if (Core.done(G.auction)){ G.phase = "calc"; calcAt = Date.now(); if (tables.length >= Core.LAYOUTS || G.noScore){ finish(); return; } }
+    G.auction.push(b); G.ask = null;
+    if (Core.done(G.auction)){ G.phase = "calc"; calcAt = Date.now(); tryFinish(); }
     push();
   }
+  // the hands stay hidden for a few seconds after the last pass, so that pass can still be undone
+  function tryFinish(){
+    if (!G || G.phase !== "calc") return;
+    var t = Date.now() - calcAt;
+    if (t < HOLD){ clearTimeout(holdT); holdT = setTimeout(tryFinish, HOLD - t + 20); return; }
+    if (tables.length >= Core.LAYOUTS || G.noScore || t > 40000) finish();
+  }
+  // take back your last call: at once if partner hasn't called since, otherwise partner has to agree
+  function hostUndo(seat, n, len){
+    if (!G || !G.on || n !== G.n || len !== G.auction.length || (G.phase !== "bid" && G.phase !== "calc")) return;
+    var i = Core.lastBy(G.dealer, G.auction, seat); if (i < 0) return;
+    if (i === len - 1) undoTo(i);
+    else if (G.phase === "bid"){ G.ask = {by: seat, to: i}; push(); }
+  }
+  function undoTo(i){ G.auction = G.auction.slice(0, i); G.ask = null; G.phase = "bid"; push(); }
+  function hostAnswer(seat, ok, n, len){
+    if (!G || !G.ask || n !== G.n || len !== G.auction.length || !G.on) return;
+    if (seat === G.ask.by){ if (!ok){ G.ask = null; push(); } return; }      // whoever asked can only cancel
+    if (ok) undoTo(G.ask.to); else { G.ask = null; push(); }
+  }
   function finish(){
+    G.ask = null;
     if (tables.length){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables, G.vul[0], G.deal); G.noScore = "";
       G.totals.hands++; G.totals.lost += G.result.lost; if (G.result.lost < 0.05) G.totals.best++; }
     G.phase = "over"; if (worker){ worker.terminate(); worker = null; }
@@ -139,7 +164,7 @@ if (typeof document !== "undefined") (function(){
   }
   // what one seat may see: the other hands only once the bidding is over
   function viewFor(seat){
-    var v = {t: "view", seat: seat, names: G.names, on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, progress: tables.length};
+    var v = {t: "view", seat: seat, ask: G.ask || null, names: Core.labels(G.names), on: G.on, n: G.n, phase: G.phase, dealer: G.dealer, vul: G.vul, auction: G.auction, ready: G.ready, totals: G.totals, progress: tables.length};
     if (G.deal){ v.hand = G.deal[seat]; if (G.phase === "over") v.hands = {N: G.deal.N, S: G.deal.S, E: G.deal.ew[0].E, W: G.deal.ew[0].W}; }
     v.result = G.result; v.noScore = G.noScore || "";
     return v;
@@ -185,6 +210,8 @@ if (typeof document !== "undefined") (function(){
       lastSeen = Date.now();
       if (m.t === "call") hostCall("N", String(m.b), m.n, m.len);
       else if (m.t === "ready") hostReady("N", m.n);
+      else if (m.t === "undo") hostUndo("N", m.n, m.len);
+      else if (m.t === "answer") hostAnswer("N", !!m.ok, m.n, m.len);
       else if (m.t === "ping") send({t: "pong"});
       else if (m.t === "bye") lostGuest();
     });
@@ -275,6 +302,13 @@ if (typeof document !== "undefined") (function(){
     document.title = (mine ? "● Your bid" : "Bid with a Partner");
     var T = v.totals, h = "<div class=\"bar\"><span>Table <b>" + esc(code) + "</b> · Hand <b>" + v.n + "</b></span><span>" + (T.hands ? "Average: <b>" + (T.lost / T.hands).toFixed(1) + "</b> IMPs lost · Best contracts: <b>" + T.best + "</b> of " + T.hands : "") + "</span></div>";
     if (!v.on) h += "<div class=\"banner\" role=\"alert\">" + esc(v.names[mate]) + " isn’t connected right now. The hand is saved and goes on when they’re back" + (v.seat === "S" ? ", using the code <b>" + esc(code) + "</b>" : "") + ".</div>";
+    if (v.ask && v.phase === "bid"){
+      var what = "<b>" + bid(v.auction[v.ask.to]) + "</b>";
+      h += "<div class=\"banner ask\" role=\"alert\">" + (v.ask.by === v.seat ? "<span>Asking " + esc(v.names[mate]) + " to let you take back your " + what + "…</span><button type=\"button\" class=\"ghost\" data-ans=\"0\">Never mind</button>"
+        : "<span>" + esc(v.names[mate]) + " wants to take back their " + what + ". Your bid after it goes too.</span><button type=\"button\" class=\"primary\" data-ans=\"1\"" + (v.on ? "" : " disabled") + ">Allow</button><button type=\"button\" class=\"ghost\" data-ans=\"0\"" + (v.on ? "" : " disabled") + ">No</button>") + "</div>";
+    }
+    var at = v.phase === "over" ? -1 : Core.lastBy(v.dealer, v.auction, v.seat), canUndo = at >= 0 && v.on && !v.ask && (v.phase === "bid" || at === v.auction.length - 1);
+    var undo = canUndo ? "<button type=\"button\" class=\"ghost sm\" data-undo>Undo my " + bid(v.auction[at]) + "</button>" : "";
     var vul = v.vul[0] ? (v.vul[1] ? "Both sides" : "You two only") : v.vul[1] ? "Opponents only" : "Neither side";
     h += "<div class=\"facts\"><span>Dealer: <b>" + (v.dealer === v.seat ? "you" : esc(v.names[v.dealer])) + "</b></span><span>Vulnerable: <b>" + vul + "</b></span><span>Scoring: <b>IMPs</b></span></div>";
     if (v.phase === "over"){
@@ -284,7 +318,7 @@ if (typeof document !== "undefined") (function(){
       h += "<div class=\"acts\">" + (v.ready[v.seat] ? "<span role=\"status\">Waiting for " + esc(v.names[mate]) + "…</span>" : "<button type=\"button\" class=\"primary\" data-next" + (v.on ? "" : " disabled") + ">Next hand</button>" + (v.ready[mate] ? "<span role=\"status\">" + esc(v.names[mate]) + " is ready.</span>" : ""));
     } else {
       h += "<div class=\"table2\">" + handHTML(v.hand, "<b>Your hand</b>") + auctionHTML(v) + "</div>";
-      if (v.phase === "calc") h += "<p class=\"turn off\" role=\"status\">The bidding is over. Playing it out: " + v.progress + " of " + Core.LAYOUTS + "…</p><div class=\"acts\">";
+      if (v.phase === "calc") h += "<p class=\"turn off\" role=\"status\">The bidding is over. Playing it out: " + v.progress + " of " + Core.LAYOUTS + "…</p><div class=\"acts\">" + undo;
       else {
         h += "<p class=\"turn" + (mine ? "" : " off") + "\" role=\"status\">" + (mine ? "Your bid" : "Waiting for " + esc(v.names[t]) + " to bid…") + "</p>";
         if (t === v.seat){
@@ -293,7 +327,7 @@ if (typeof document !== "undefined") (function(){
             "</div><div class=\"bb-row\" role=\"group\" aria-label=\"Strain\">" + Core.STR.split("").map(function(s){ var x = s === "N" ? "" : SUIT["SHDC".indexOf(s)][1]; return "<button type=\"button\" class=\"bb st " + x + "\" data-st=\"" + s + "\" aria-label=\"" + {C: "clubs", D: "diamonds", H: "hearts", S: "spades", N: "notrump"}[s] + "\"" + (mine && level && Core.val(level + s) > low ? "" : " disabled") + ">" + (s === "N" ? "NT" : SUIT["SHDC".indexOf(s)][0]) + "</button>"; }).join("") +
             "</div><div class=\"bb-row\"><button type=\"button\" class=\"bb pass\" data-pass" + (mine ? "" : " disabled") + ">Pass</button></div></div>";
         }
-        h += "<div class=\"acts\">";
+        h += "<div class=\"acts\">" + undo;
       }
     }
     h += "<button type=\"button\" class=\"link\" data-leave>Leave the table</button></div>";
@@ -311,16 +345,19 @@ if (typeof document !== "undefined") (function(){
   }
   function pickLevel(n){ var v = view; if (!v || v.phase !== "bid" || Core.turn(v.dealer, v.auction) !== v.seat || !v.on) return; if (Core.legal(v.auction, n + "N")){ level = n; render(); } }
   function ready(){ var v = view; if (!v || v.phase !== "over" || v.ready[v.seat] || !v.on) return; if (role === "host") hostReady("S", v.n); else { send({t: "ready", n: v.n}); v.ready[v.seat] = true; render(); } }
+  function undoMine(){ var v = view; if (!v || !v.on || v.ask) return; if (role === "host") hostUndo("S", v.n, v.auction.length); else send({t: "undo", n: v.n, len: v.auction.length}); }
+  function answer(ok){ var v = view; if (!v || !v.ask) return; if (role === "host") hostAnswer("S", ok, v.n, v.auction.length); else send({t: "answer", ok: ok, n: v.n, len: v.auction.length}); }
   function askLeave(){ if (window.askQuit) askQuit(leave, function(){ return !!role; }); else leave(); }
   $("game").addEventListener("click", function(e){
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.lv) pickLevel(+b.dataset.lv); else if (b.dataset.st) myCall(level + b.dataset.st); else if (b.hasAttribute("data-pass")) myCall("P");
+    else if (b.hasAttribute("data-undo")) undoMine(); else if (b.dataset.ans) answer(b.dataset.ans === "1");
     else if (b.hasAttribute("data-next")) ready(); else if (b.hasAttribute("data-leave")) askLeave();
   });
   window.addEventListener("keydown", function(e){
     if (!view || $("game").hidden || e.ctrlKey || e.metaKey || e.altKey || /INPUT|TEXTAREA/.test(e.target.tagName)) return;
     var k = e.key.toUpperCase();
-    if (/^[1-7]$/.test(k)) pickLevel(+k); else if (/^[CDHSN]$/.test(k) && level) myCall(level + k); else if (k === "P") myCall("P");
+    if (/^[1-7]$/.test(k)) pickLevel(+k); else if (/^[CDHSN]$/.test(k) && level) myCall(level + k); else if (k === "P") myCall("P"); else if (k === "U") undoMine();
   });
 
   // ----- logging in -----
@@ -343,7 +380,7 @@ if (typeof document !== "undefined") (function(){
   var old = null; try { old = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch(e){}
   if (old && old.code && (!q || q.toUpperCase() === old.code)){
     code = old.code; myName = old.name; client = old.client;
-    if (old.role === "host" && old.G){ G = old.G; G.on = false; host(true); if (G.phase !== "wait"){ if (G.phase === "bid" || G.phase === "calc"){ calcAt = Date.now(); solve(); } push(); } }
+    if (old.role === "host" && old.G){ G = old.G; G.on = false; host(true); if (G.phase !== "wait"){ if (G.phase === "bid" || G.phase === "calc"){ calcAt = Date.now(); solve(); tryFinish(); } push(); } }
     else if (old.role === "guest"){ joinedOnce = false; say("Going back to table " + code + "…"); $("start").disabled = $("join").disabled = true; guest(); }
   }
 })();
