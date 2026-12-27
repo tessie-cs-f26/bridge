@@ -59,7 +59,7 @@ var Core = (function(){
   }
   var IMP = [20, 50, 90, 130, 170, 220, 270, 320, 370, 430, 500, 600, 750, 900, 1100, 1300, 1500, 1750, 2000, 2250, 2500, 3000, 3500, 4000];
   function imps(d){ var a = Math.abs(d), n = 0; while (n < IMP.length && a >= IMP[n]) n++; return d < 0 ? -n : n; }
-  // The compensation table (CompensationTable.com): the score a side should expect. A row for each HCP from 20 to 33, not vulnerable then vulnerable for
+  // The compensation table: the score a side should expect. A row for each HCP from 20 to 33, not vulnerable then vulnerable for
   // an 8, 9 and 10+ card major fit, the same for a minor fit, then no fit. Past 33, add 100 or 150 a point
   var TABLE = [
     [30,10,90,70,120,120,-20,-40,-40,-60,-60,-70,20,-10],
@@ -324,7 +324,7 @@ if (typeof document !== "undefined") (function(){
     var r = v.result; if (!r) return "<div class=\"res\"><p>" + esc(v.noScore || "No score for this hand.") + "</p></div>";
     var perfect = r.lost < 0.05, p = r.par, m = r.mine.imps, lay = r.n + " layout" + (r.n > 1 ? "s" : "");
     function line(name, x){ return "<tr><td>" + name + "<br>" + con(x.c) + "</td><td>" + (x.c ? x.makes + "\u00a0of\u00a0" + r.n : "–") + "</td><td>" + pts(x.avg) + "</td><td><b>" + signed(x.imps) + "</b></td><td>" + pts(x.real) + "</td></tr>"; }
-    return "<div class=\"res\"><div class=\"imps" + (m >= 0.05 ? " good" : m <= -0.05 ? " bad" : "") + "\">" + signed(m) + " IMPs</div><p>Expected score: <b>" + pts(p.pts) + "</b></p><p class=\"small\">" + p.hcp + " HCP, " + (p.len ? (p.len === 8 ? "an " : "a ") + p.len + "-card " + p.kind + " fit" : "no fit") + ", " + (p.vul ? "vulnerable" : "not vulnerable") + ". Averaged over " + lay + " of the opponents’ cards.</p>" +
+    return "<div class=\"res\"><div class=\"imps" + (m >= 0.05 ? " good" : m <= -0.05 ? " bad" : "") + "\">" + signed(m) + " IMPs</div><p>Expected score: <b>" + pts(p.pts) + "</b></p><p class=\"small\">Averaged over " + lay + " of the opponents’ cards.</p>" +
       "<p class=\"verdict" + (perfect ? " good" : "") + "\">" + (perfect ? "You found the best contract!" : "The best contract was " + con(r.best.c) + ".") + "</p></div>" +
       "<table class=\"cmp\"><thead><tr><th scope=\"col\">Contract</th><th scope=\"col\">Makes</th><th scope=\"col\">Average score</th><th scope=\"col\">IMPs</th><th scope=\"col\">This deal</th></tr></thead><tbody>" +
       line("Yours", r.mine) + (perfect ? "" : line("Best", r.best)) + "</tbody></table>" +
