@@ -2,7 +2,7 @@
 // player (North) only what they may see. Cards are 0-51: suit = c / 13 (0 spades, 1 hearts, 2 diamonds, 3 clubs), rank = c % 13 (0 ace ... 12 two).
 var Core = (function(){
   "use strict";
-  var LAYOUTS = 100, SEATS = "NESW", RANK = "AKQJT98765432", STR = "CDHSN";       // strains from low to high
+  var LAYOUTS = 25, SEATS = "NESW", RANK = "AKQJT98765432", STR = "CDHSN";       // strains from low to high
   function shuffle(a){ for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
   function hcp(h){ return h.reduce(function(n, c){ return n + Math.max(0, 4 - c % 13); }, 0); }
   function sort(h){ return h.slice().sort(function(a, b){ return a - b; }); }
@@ -142,8 +142,8 @@ if (typeof document !== "undefined") (function(){
     if (!G || G.phase !== "calc") return;
     var t = Date.now() - calcAt;
     if (t < HOLD){ clearTimeout(holdT); holdT = setTimeout(tryFinish, HOLD - t + 20); return; }
-    // on a slow device, settle for 25 or more after 12 seconds, or for whatever there is after 40. The real deal is always included
-    if (solved >= Core.LAYOUTS || G.noScore || !workers.length || (tables[0] && ((t > 12000 && solved >= 25) || t > 40000))){ finish(); return; }
+    // on a slow device, settle for 10 or more after 12 seconds, or for whatever there is after 40. The real deal is always included
+    if (solved >= Core.LAYOUTS || G.noScore || !workers.length || (tables[0] && ((t > 12000 && solved >= 10) || t > 40000))){ finish(); return; }
     clearTimeout(holdT); holdT = setTimeout(tryFinish, 1000);
   }
   // take back your last call: at once if partner hasn't called since, otherwise partner has to agree
