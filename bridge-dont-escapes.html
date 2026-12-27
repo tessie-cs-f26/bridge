@@ -264,7 +264,7 @@ footer p{margin:.25rem 0}
       <li><strong>When it’s on:</strong> partner opens 1NT (15 to 17) or overcalls 1NT (15 to 18), and the next player doubles for penalty.</li>
       <li><strong>Escape, when you’re 1NT’s partner:</strong>
         <ul>
-          <li><strong>7 or more HCP:</strong> pass. Your side has over half the points, so play 1NT doubled.</li>
+          <li><strong>6 or more HCP:</strong> pass. Your side has over half the points, so play 1NT doubled.</li>
           <li><strong>One suit of 5 or more cards:</strong> redouble. Partner must bid 2♣︎. Then pass with clubs, or bid your suit.</li>
           <li><strong>One long suit that’s spades:</strong> bid 2♠︎. A redouble, then 2♠︎, is right too.</li>
           <li><strong>Two suits of 4 or more cards:</strong> bid the cheaper one. 2♣︎ shows clubs and a higher suit, 2♦︎ shows diamonds and a higher suit, and 2♥︎ shows both majors.</li>
@@ -524,7 +524,7 @@ function plusOne(text, el){
   function names(a, w){ return a.map(function(i){ return SNAME[i]; }).join(a.length > 2 ? ", " : " " + (w || "and") + " ").replace(/, ([^,]*)$/, " " + (w || "and") + " $1"); }
 
   // ----- DONT escapes. o is the suit the opponents opened (0 ♠ to 3 ♣), or -1 when partner opened 1NT -----
-  var RUN = 7;                                                      // with this many HCP or more, pass and play 1NT doubled
+  var RUN = 6;                                                      // with this many HCP or more, pass and play 1NT doubled
   function plan(hand, o){                                           // the suits worth running to; their suit doesn't count
     var L = lensOf(hand), four = [3, 2, 1, 0].filter(function(i){ return i !== o && L[i] >= 4; }), m = four.slice().sort(function(a, b){ return L[b] - L[a]; })[0];
     if (!four.length || (o >= 0 && L[o] >= 5) || (four.length === 1 && L[m] < 5)) return null;     // no place to run that these rules cover
