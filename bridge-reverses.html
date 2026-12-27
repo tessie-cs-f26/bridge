@@ -262,14 +262,14 @@ footer p{margin:.25rem 0}
     <summary>How it works</summary>
     <ul>
       <li><strong>What a reverse is:</strong> you open a suit, then bid a higher-ranking suit at the 2-level, like 1♣︎, 1♠︎, 2♥︎. It shows 17+ points and more cards in your first suit than your second. It’s forcing for one round, but not to game.</li>
-      <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit.</li>
+      <li><strong>Points</strong>, for opener = HCP + 1 for each card past the fourth in a suit. Responder counts HCP only after a reverse: partner already has a 5-card suit, so your own long suit is less likely to set up.</li>
       <li><strong>Part 1: reverse or not?</strong> With 17+ points and a 4-card or longer higher suit, reverse. Don’t jump in your first suit (that denies the second suit), and don’t jump in the second suit (the reverse is already forcing). A 6-4 or 6-5 hand with 4 adjusted losers or fewer can reverse with less.</li>
       <li><strong>5-4-3-1, too weak to reverse, with 3 cards in partner’s major:</strong> raise to 2 of the major. Rebidding your 5-card suit counts too, with a popup.</li>
       <li><strong>5-4-2-2 with 18 or 19 points</strong> and the unbid suit stopped: 2NT is better than a reverse.</li>
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
-      <li><strong>Part 2, with 7 points or fewer</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
-      <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+ points.</li>
-      <li><strong>Part 2, with 8+ points</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with the unbid suit stopped. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
+      <li><strong>Part 2, with 7 HCP or fewer</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
+      <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+ HCP.</li>
+      <li><strong>Part 2, with 8+ HCP</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with every unbid suit stopped. 2NT is best when 3NT isn’t clear: with 11+ points counting length, or after a 2♥︎ reverse with 3 hearts headed by the Q or better. You can still bid 3NT next. On other hands with those stoppers, 2NT counts with a popup. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx. <strong>Adjusted losers:</strong> count the missing A, K and Q among the top three cards of each suit, add half for each queen, and subtract half for each ace.</li>
       <li><strong>One point off:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
@@ -894,7 +894,8 @@ function plusOne(text, el){
 
   // Part 2: partner opened 1 of suit o, you bid 1 of major M (or 1NT, M = -1), and partner reversed into s
   function responderRebid(hand, o, M, s, extra){
-    var L = lensOf(hand), pts = ptsOf(hand) + (extra || 0), P = "You have " + ptTxt(hand, extra) + ". ", weak = pts <= 7, slow = slowBid(o, M, s);
+    // HCP only: partner already has a 5-card suit, so your own length is less likely to set up
+    var L = lensOf(hand), pts = hcpOf(hand) + (extra || 0), P = "You have " + pts + " HCP. ", weak = pts <= 7, tot = ptsOf(hand) + (extra || 0), slow = slowBid(o, M, s);
     var F = [0, 1, 2, 3].filter(function(i){ return i !== o && i !== M && i !== s; }), Fn = F.map(function(i){ return SNAME[i]; }).join(" and ");
     var stopped = F.every(function(i){ return stopper(hand[i]); }), three = "3" + S1(o);
     var slowTxt = slow + ", the slow-down bid (the cheaper of " + (M < 0 ? "a new suit" : "the fourth suit") + " and 2NT). It says you’re weak, and partner usually goes back to " + three;
@@ -918,19 +919,24 @@ function plusOne(text, el){
       return {acc: [slow], code: "slow", why: P + "You have " + L[M] + " " + SNAME[M] + ", but with a weak hand, make the cheapest bid. The slow-down bid, " + slow + ", is cheaper than " + two + ", so it comes first. Partner can still bid " + two + " with 3-card support."};
     }
     if (weak) return {acc: [slow], code: "slow", why: P + "17 + " + pts + " may not be enough for game, so bid " + slowTxt + "."};
-    if (s === 2 && L[2] >= 4) return {acc: L[o] >= 3 ? ["3♦", three] : ["3♦"], code: "raise", why: P + "You have " + L[2] + " diamonds and enough for game. Raise to 3♦, which is forcing." + (L[o] >= 3 ? " " + three + " is right too." : "")};
+    // with every unbid suit stopped, notrump counts even with a fit, but showing the fit is better
+    function ntTips(best, w){ var t = {}; if (stopped) ["2NT", "3NT"].forEach(function(b){ t[b] = {better: best, why: w + " " + (b === "2NT" ? "2NT is safe, because you can still bid 3NT next, but it hides your fit." : "Partner can still bid 3NT.")}; }); return t; }
+    if (s === 2 && L[2] >= 4){
+      var wd = P + "You have " + L[2] + " diamonds and enough for game. Raise to 3♦, which is forcing." + (L[o] >= 3 ? " " + three + " is right too." : "");
+      return {acc: (L[o] >= 3 ? ["3♦", three] : ["3♦"]).concat(stopped ? ["2NT", "3NT"] : []), code: "raise", why: wd, tips: ntTips("3♦", wd)};
+    }
     if (L[o] >= 3){
       var ws = P + "Partner has at least 5 " + SNAME[o] + " and you have " + L[o] + ", so you have a fit. " + three + " shows it and forces to game." + (stopped ? "" : " You have no stopper in " + F.filter(function(i){ return !stopper(hand[i]); }).map(function(i){ return SNAME[i]; }).join(" or ") + " for notrump.");
-      return stopped ? {acc: [three, "3NT"], code: "raise", why: ws, tips: singleTip("3NT", three, ws + " Partner can still bid 3NT.")} : {acc: [three], code: "raise", why: ws};
+      return {acc: [three].concat(stopped ? ["2NT", "3NT"] : []), code: "raise", why: ws, tips: ntTips(three, ws)};
     }
     if (!stopped) return null;
     var st = P + "You have no fit to show, but you have enough for game and " + Fn + " stopped. ";
     if (slow === "2NT"){
-      var look = pts >= 11 || (s === 1 && L[1] === 3 && hand[1][0] <= 2);
+      var look = tot >= 11 || (s === 1 && L[1] === 3 && hand[1][0] <= 2);
       return look ? {acc: ["2NT", "3NT"], code: "nt", why: st + (L[1] === 3 && s === 1 ? "Partner could have 5 hearts, or a lot extra" : "Partner could have a lot extra") + ", so go slowly with 2NT and bid 3NT next time. 3NT now is right too."}
-                  : {acc: ["3NT"], code: "nt", why: st + "Nothing more to look for, so bid 3NT."};
+                  : {acc: ["3NT", "2NT"], code: "nt", why: st + "Nothing more to look for, so bid 3NT.", tips: singleTip("2NT", "3NT", st + "There’s nothing more to look for, so bid 3NT. 2NT is safe, because you can still bid 3NT next, but partner will think you’re weak.")};
     }
-    return {acc: pts >= 12 ? ["2NT", "3NT"] : ["3NT", "2NT"], code: "nt", why: st + "Notrump skips the slow-down bid (" + slow + "), so it shows game values. " + (pts >= 12 ? "2NT leaves room to look for slam, and 3NT is right too." : "Bid 3NT. 2NT is right too, since it’s forcing here.")};
+    return {acc: tot >= 12 ? ["2NT", "3NT"] : ["3NT", "2NT"], code: "nt", why: st + "Notrump skips the slow-down bid (" + slow + "), so it shows game values. " + (tot >= 12 ? "2NT leaves room to look for slam, and 3NT is right too." : "Bid 3NT. 2NT is right too, since it’s forcing here.")};
   }
 
   // ----- dealing -----
