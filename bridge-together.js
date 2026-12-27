@@ -59,6 +59,33 @@ var Core = (function(){
   }
   var IMP = [20, 50, 90, 130, 170, 220, 270, 320, 370, 430, 500, 600, 750, 900, 1100, 1300, 1500, 1750, 2000, 2250, 2500, 3000, 3500, 4000];
   function imps(d){ var a = Math.abs(d), n = 0; while (n < IMP.length && a >= IMP[n]) n++; return d < 0 ? -n : n; }
+  // The compensation table (CompensationTable.com): the score a side should expect. A row for each HCP from 20 to 33, not vulnerable then vulnerable for
+  // an 8, 9 and 10+ card major fit, the same for a minor fit, then no fit. Past 33, add 100 or 150 a point
+  var TABLE = [
+    [30,10,90,70,120,120,-20,-40,-40,-60,-60,-70,20,-10],
+    [60,30,140,130,160,240,30,0,20,-10,40,40,40,20],
+    [100,100,170,200,230,310,60,50,60,70,70,100,60,50],
+    [140,180,260,330,280,380,80,80,90,110,160,260,90,80],
+    [190,310,330,450,370,510,160,180,170,200,260,320,160,150],
+    [270,410,390,550,400,570,190,270,260,400,320,450,220,290],
+    [350,500,430,630,440,640,320,440,340,500,420,560,310,480],
+    [400,580,470,690,510,730,360,490,410,590,480,680,390,580],
+    [420,630,540,750,640,920,390,580,470,680,590,870,420,600],
+    [450,660,600,860,720,1050,420,640,530,770,670,1000,440,630],
+    [550,770,730,1050,920,1320,490,740,670,990,850,1250,470,660],
+    [620,900,890,1280,1020,1470,560,840,820,1210,950,1400,510,710],
+    [770,1120,970,1400,1070,1550,710,1060,900,1330,1000,1480,640,900],
+    [910,1310,1010,1460,1110,1610,840,1240,940,1390,1040,1540,820,1170]];
+  function par(d, vul){
+    var p = hcp(d.N) + hcp(d.S), n = suits(d.N), s = suits(d.S), len = [0, 1, 2, 3].map(function(i){ return n[i].length + s[i].length; }), row = TABLE[Math.max(0, Math.min(13, p - 20))], v = vul ? 1 : 0, best = null;
+    [[Math.max(len[0], len[1]), 0, "major"], [Math.max(len[2], len[3]), 6, "minor"]].forEach(function(f){      // with both kinds of fit, the one that expects more
+      if (f[0] < 8) return;
+      var x = row[f[1] + 2 * (Math.min(f[0], 10) - 8) + v]; if (!best || x > best.pts) best = {pts: x, len: f[0], kind: f[2]};
+    });
+    best = best || {pts: row[12 + v], len: 0, kind: ""};
+    best.pts += Math.max(0, p - 33) * (vul ? 150 : 100); best.hcp = p; best.vul = !!vul;
+    return best;
+  }
   function mean(a){ return a.reduce(function(x, y){ return x + y; }, 0) / a.length; }
   // tables: one per layout, t[strain S H D C N][seat N E S W]
   // d: the deal. Nobody stops at the 1-level with a fit in real play, so a suit with 8+ cards between the hands is compared at 2 or higher,
@@ -77,12 +104,14 @@ var Core = (function(){
       var r = row(x), g = mean(r.pts.map(function(p, i){ return imps(p - mine.pts[i]); }));
       if (g > gain + 1e-9 || (best !== mine && g > gain - 1e-9 && r.avg > best.avg + 1e-9)){ gain = g; best = r; }   // equal IMPs: the higher average score, then the lower bid
     });
-    [mine, best].forEach(function(r){ r.real = r.pts[0]; });
-    function out(r){ return {c: r.c, avg: r.avg, tricks: r.tricks, first: r.first, makes: r.makes, real: r.real}; }
-    return {mine: out(mine), best: out(best), lost: gain, n: tables.length,
+    var exp = par(d, vul);
+    // each layout's score against the table, in IMPs, then the average
+    [mine, best].forEach(function(r){ r.real = r.pts[0]; r.imps = mean(r.pts.map(function(p){ return imps(p - exp.pts); })); });
+    function out(r){ return {c: r.c, avg: r.avg, tricks: r.tricks, first: r.first, makes: r.makes, real: r.real, imps: r.imps}; }
+    return {mine: out(mine), best: out(best), lost: gain, par: exp, n: tables.length,
       tricks: STR.split("").map(function(s){ var i = "SHDCN".indexOf(s); return {s: s, N: mean(tables.map(function(t){ return t[i][0]; })), S: mean(tables.map(function(t){ return t[i][2]; }))}; })};
   }
-  return {lastBy: lastBy, labels: labels, LAYOUTS: LAYOUTS, deal: deal, splitEW: splitEW, pbn: pbn, hcp: hcp, suits: suits, legal: legal, done: done, turn: turn, contract: contract, points: points, imps: imps, judge: judge, other: other, val: val, last: last, STR: STR};
+  return {par: par, TABLE: TABLE, lastBy: lastBy, labels: labels, LAYOUTS: LAYOUTS, deal: deal, splitEW: splitEW, pbn: pbn, hcp: hcp, suits: suits, legal: legal, done: done, turn: turn, contract: contract, points: points, imps: imps, judge: judge, other: other, val: val, last: last, STR: STR};
 })();
 if (typeof module !== "undefined") module.exports = Core;
 
@@ -103,7 +132,7 @@ if (typeof document !== "undefined") (function(){
   function forget(){ try { sessionStorage.removeItem(KEY); } catch(e){} }
 
   // ----- the host runs the game -----
-  function newGame(){ return {names: {S: myName, N: ""}, on: false, guest: "", n: 0, phase: "wait", dealer: Math.random() < 0.5 ? "N" : "S", auction: [], ready: {}, totals: {hands: 0, lost: 0, best: 0}}; }
+  function newGame(){ return {names: {S: myName, N: ""}, on: false, guest: "", n: 0, phase: "wait", dealer: Math.random() < 0.5 ? "N" : "S", auction: [], ready: {}, totals: {hands: 0, imps: 0, best: 0}}; }
   function nextHand(){
     var d = Core.deal();
     G.n++; if (G.n > 1) G.dealer = Core.other(G.dealer);
@@ -162,7 +191,7 @@ if (typeof document !== "undefined") (function(){
   function finish(){
     G.ask = null;
     if (tables[0]){ G.result = Core.judge(Core.contract(G.dealer, G.auction), tables.filter(Boolean), G.vul[0], G.deal); G.noScore = "";
-      G.totals.hands++; G.totals.lost += G.result.lost; if (G.result.lost < 0.05) G.totals.best++; }
+      G.totals.hands++; G.totals.imps += G.result.mine.imps; if (G.result.lost < 0.05) G.totals.best++; }
     G.phase = "over"; stopSolvers();
     push();
   }
@@ -210,7 +239,7 @@ if (typeof document !== "undefined") (function(){
         if (G.on && G.guest !== m.client && conn && conn.open && Date.now() - lastSeen < 9000){ c.send({t: "full"}); setTimeout(function(){ c.close(); }, 500); return; }
         var old = conn; conn = c; if (old && old !== c) try { old.close(); } catch(e){}
         lastSeen = Date.now(); G.on = true;
-        if (G.guest && G.guest !== m.client) G.totals = {hands: 0, lost: 0, best: 0};
+        if (G.guest && G.guest !== m.client) G.totals = {hands: 0, imps: 0, best: 0};
         G.guest = String(m.client); G.names.N = clean(m.name) || "Partner";
         if (G.phase === "wait") nextHand(); else push();
         return;
@@ -289,14 +318,15 @@ if (typeof document !== "undefined") (function(){
     var rows = ""; for (var r = 0; r < cells.length; r += 4) rows += "<tr>" + cells.slice(r, r + 4).join("") + "</tr>";
     return "<table class=\"auc\"><thead><tr>" + cols.map(function(c){ var vul = c === "N" || c === "S" ? v.vul[0] : v.vul[1]; return "<th scope=\"col\"" + (vul ? " class=\"vul\" title=\"Vulnerable\"" : "") + ">" + (c === v.seat ? "You" : esc(names[c])) + "</th>"; }).join("") + "</tr></thead><tbody>" + rows + "</tbody></table>";
   }
+  function signed(n){ var r = Math.round(n * 10) / 10; return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r).toFixed(1); }
   function pts(n){ var r = Math.round(n); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r); }
   function resultHTML(v){
     var r = v.result; if (!r) return "<div class=\"res\"><p>" + esc(v.noScore || "No score for this hand.") + "</p></div>";
-    var perfect = r.lost < 0.05, L = r.lost.toFixed(1);
-    function line(name, x){ return "<tr><td>" + name + "<br>" + con(x.c) + "</td><td>" + (x.c ? x.makes + "\u00a0of\u00a0" + r.n : "–") + "</td><td>" + (x.c ? x.tricks.toFixed(1) : "–") + "</td><td><b>" + pts(x.avg) + "</b></td><td>" + pts(x.real) + "</td></tr>"; }
-    return "<div class=\"res\"><div class=\"imps" + (perfect ? " good" : "") + "\">" + (perfect ? "Best contract!" : L + " IMPs lost") + "</div><p class=\"small\">" +
-      (perfect ? "Nothing beats it over " + r.n + " layout" + (r.n > 1 ? "s" : "") + "." : "Compared with the best contract, averaged over " + r.n + " layout" + (r.n > 1 ? "s" : "") + " of the opponents’ cards.") + "</p></div>" +
-      "<table class=\"cmp\"><thead><tr><th scope=\"col\">Contract</th><th scope=\"col\">Makes</th><th scope=\"col\">Average tricks</th><th scope=\"col\">Average score</th><th scope=\"col\">This deal</th></tr></thead><tbody>" +
+    var perfect = r.lost < 0.05, p = r.par, m = r.mine.imps, lay = r.n + " layout" + (r.n > 1 ? "s" : "");
+    function line(name, x){ return "<tr><td>" + name + "<br>" + con(x.c) + "</td><td>" + (x.c ? x.makes + "\u00a0of\u00a0" + r.n : "–") + "</td><td>" + pts(x.avg) + "</td><td><b>" + signed(x.imps) + "</b></td><td>" + pts(x.real) + "</td></tr>"; }
+    return "<div class=\"res\"><div class=\"imps" + (m >= 0.05 ? " good" : m <= -0.05 ? " bad" : "") + "\">" + signed(m) + " IMPs</div><p>Expected score: <b>" + pts(p.pts) + "</b></p><p class=\"small\">" + p.hcp + " HCP, " + (p.len ? (p.len === 8 ? "an " : "a ") + p.len + "-card " + p.kind + " fit" : "no fit") + ", " + (p.vul ? "vulnerable" : "not vulnerable") + ". Averaged over " + lay + " of the opponents’ cards.</p>" +
+      "<p class=\"verdict" + (perfect ? " good" : "") + "\">" + (perfect ? "You found the best contract!" : "The best contract was " + con(r.best.c) + ".") + "</p></div>" +
+      "<table class=\"cmp\"><thead><tr><th scope=\"col\">Contract</th><th scope=\"col\">Makes</th><th scope=\"col\">Average score</th><th scope=\"col\">IMPs</th><th scope=\"col\">This deal</th></tr></thead><tbody>" +
       line("Yours", r.mine) + (perfect ? "" : line("Best", r.best)) + "</tbody></table>" +
       "<table class=\"cmp\"><caption>Average tricks, by declarer</caption><thead><tr><th scope=\"col\">Declarer</th>" + r.tricks.map(function(x){ return "<th scope=\"col\">" + strain(x.s) + "</th>"; }).join("") + "</tr></thead><tbody>" +
       ["N", "S"].map(function(s){ return "<tr><td>" + esc(v.names[s]) + "</td>" + r.tricks.map(function(x){ return "<td>" + x[s].toFixed(1) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody></table>";
@@ -309,7 +339,7 @@ if (typeof document !== "undefined") (function(){
     var mate = Core.other(v.seat), t = v.phase === "bid" ? Core.turn(v.dealer, v.auction) : null, mine = t === v.seat && v.on, stamp = v.n + ":" + v.auction.length + ":" + v.phase;
     if (stamp !== drawn){ level = 0; }
     document.title = (mine ? "● Your bid" : "Bid with a Partner");
-    var T = v.totals, h = "<div class=\"bar\"><span>Table <b>" + esc(code) + "</b> · Hand <b>" + v.n + "</b></span><span>" + (T.hands ? "Average: <b>" + (T.lost / T.hands).toFixed(1) + "</b> IMPs lost · Best contracts: <b>" + T.best + "</b> of " + T.hands : "") + "</span></div>";
+    var T = v.totals, h = "<div class=\"bar\"><span>Table <b>" + esc(code) + "</b> · Hand <b>" + v.n + "</b></span><span>" + (T.hands ? "Total: <b>" + signed(T.imps) + "</b> IMPs · Average: <b>" + signed(T.imps / T.hands) + "</b> · Best contracts: <b>" + Math.round(100 * T.best / T.hands) + "%</b> (" + T.best + " of " + T.hands + ")" : "") + "</span></div>";
     if (!v.on) h += "<div class=\"banner\" role=\"alert\">" + esc(v.names[mate]) + " isn’t connected right now. The hand is saved and goes on when they’re back" + (v.seat === "S" ? ", using the code <b>" + esc(code) + "</b>" : "") + ".</div>";
     if (v.ask && v.phase === "bid"){
       var what = "<b>" + bid(v.auction[v.ask.to]) + "</b>";

@@ -86,7 +86,7 @@ input{font:inherit; font-size:1.05rem; padding:.6rem .9rem; border:1.5px solid v
 .bb.red{color:#d23b34} .bb.org{color:#e07a10} .bb.grn{color:#1f8a4c}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .bb.red{color:#ff7a73} :root:not([data-theme="light"]) .bb.org{color:#ffa94d} :root:not([data-theme="light"]) .bb.grn{color:#4cc48b} }
 .bb.on{background:var(--rod); border-color:var(--rod); color:var(--paper)} .bb:disabled{opacity:.28; cursor:default}
-.res{text-align:center; margin:1.2rem 0 0} .res .imps{font-size:2.6rem; font-weight:700; line-height:1.1} .res .imps.good{color:var(--good)} .res p{margin:.2rem 0 0}
+.res{text-align:center; margin:1.2rem 0 0} .res .imps{font-size:2.6rem; font-weight:700; line-height:1.1} .res .imps.good, .res .verdict.good{color:var(--good)} .res .imps.bad{color:var(--bad)} .res .verdict{margin-top:.6rem; font-weight:500} .res p{margin:.2rem 0 0}
 .res .small{color:var(--muted); font-size:.9rem}
 .cmp{width:100%; border-collapse:collapse; margin-top:1rem; font-size:.98rem} .cmp th{font-size:.8rem; font-weight:500; color:var(--muted); text-align:right; padding:.3rem .4rem; vertical-align:bottom}
 .cmp td{padding:.45rem .4rem; border-top:1.5px solid var(--line); text-align:right} .cmp th:first-child, .cmp td:first-child{text-align:left} .cmp td b{font-weight:700}
@@ -114,7 +114,8 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
       <li><strong>The deal:</strong> your side always has at least 22 HCP. The opponents’ high cards are split about evenly (within 2 HCP), and neither has a 7-card suit.</li>
       <li><strong>The bidding:</strong> the players take turns being dealer. The bidding ends when one of you passes. If the dealer passes first, partner still gets a chance to open.</li>
       <li><strong>The score:</strong> a double dummy solver plays your contract on 25 layouts: the real one, and 24 more that keep your two hands and deal the opponents’ cards again. Double dummy means everyone plays perfectly, seeing all four hands.</li>
-      <li><strong>IMPs lost:</strong> how much your contract trails the best one, on average, over those layouts. (On a slow device it may use fewer, and the result says how many.) 0 is perfect, so lower is better. With an 8-card fit and 5 or more HCP in each hand, that suit is compared at the 2-level or higher, because nobody stops at the 1-level there in real play.</li>
+      <li><strong>IMPs:</strong> your score on each layout is compared with the compensation table, which gives the score your side should expect from its HCP, its best fit and the vulnerability. The difference turns into IMPs, and your result is the average. Above 0 beats the table. (On a slow device it may use fewer layouts, and the result says how many.)</li>
+      <li><strong>Best contract:</strong> the one that does best over those layouts. The game keeps track of how often you reach it. With an 8-card fit and 5 or more HCP in each hand, that suit counts at the 2-level or higher, because nobody stops at the 1-level there in real play.</li>
       <li>Click a level and then a strain, or Pass. Keyboard: 1 to 7, then C, D, H, S or N; P to pass; U to undo.</li>
       <li><strong>Undo:</strong> take back your last bid at any time. If your partner has already bid after it, they have to allow it, and their bid goes too. After the last pass you have 4 seconds to undo it before the hands are shown.</li>
       <li>If you both use the same name, you’re shown as Name-N and Name-S.</li>
@@ -139,11 +140,11 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
   </section>
   <section id="game" hidden></section>
   </main>
-  <footer>Double dummy solver: DDS by Bo Haglund. The two devices connect directly to each other, with PeerJS making the introduction.</footer>
+  <footer>Double dummy solver: DDS by Bo Haglund. Expected scores: CompensationTable.com. The two devices connect directly to each other, with PeerJS making the introduction.</footer>
 </div>
 <script src="scores-config.js"></script>
 <script src="quit-confirm.js?v=1"></script>
 <script src="peerjs.min.js"></script>
-<script src="bridge-together.js?v=6"></script>
+<script src="bridge-together.js?v=7"></script>
 </body>
 </html>
