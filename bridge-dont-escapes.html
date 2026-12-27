@@ -264,7 +264,9 @@ footer p{margin:.25rem 0}
       <li><strong>When it’s on:</strong> partner opens 1NT (15 to 17) or overcalls 1NT (15 to 18), and the next player doubles for penalty.</li>
       <li><strong>Escape, when you’re 1NT’s partner:</strong>
         <ul>
-          <li><strong>6 or more HCP:</strong> pass. Your side has over half the points, so play 1NT doubled.</li>
+          <li><strong>6 or more HCP</strong> (with one exception below): pass. Your side has over half the points, so play 1NT doubled.</li>
+          <li><strong>Exactly 6 HCP and one long suit without its ace:</strong> run anyway. The suit may not take tricks in notrump, but it will as trump.</li>
+          <li><strong>3 to 5 HCP and 4-3-3-3 shape:</strong> pass and take your medicine. A 4-card suit isn’t worth running to.</li>
           <li><strong>One suit of 5 or more cards:</strong> redouble. Partner must bid 2♣︎. Then pass with clubs, or bid your suit.</li>
           <li><strong>One long suit that’s spades:</strong> bid 2♠︎. A redouble, then 2♠︎, is right too.</li>
           <li><strong>Two suits of 4 or more cards:</strong> bid the cheaper one. 2♣︎ shows clubs and a higher suit, 2♦︎ shows diamonds and a higher suit, and 2♥︎ shows both majors.</li>
@@ -533,10 +535,15 @@ function plusOne(text, el){
   // Part 1: partner's 1NT was doubled for penalty, and it's your call
   function runFor(hand, o, d){
     var h = hcpOf(hand) + (d || 0), w = "You have " + h + " HCP";
-    if (h >= RUN) return {acc: ["Pass"], code: "pass", why: w + ". Partner has at least 15, so your side has " + (15 + h) + " or more, over half the points. Pass and play 1NT doubled."};
-    var p = plan(hand, o); if (!p) return null;
+    var p = plan(hand, o);
+    // exactly 6: run with one long suit that's missing its ace, because partner may not be able to set it up or reach it in notrump
+    var lone = h === RUN && p && p.one && hand[p.m][0] !== 0;
+    if (h >= RUN && !lone) return {acc: ["Pass"], code: "pass", why: w + ". Partner has at least 15, so your side has " + (15 + h) + " or more, over half the points. " + (h === RUN && p && p.one ? "You also have the ace of your long suit, so it can take tricks in notrump. " : "") + "Pass and play 1NT doubled."};
+    // 4-3-3-3 with a few points: no second suit, so don't pin all your hopes on the 4-card one
+    if (h >= 3 && shapeOf(lensOf(hand)) === "4333") return {acc: ["Pass"], code: "flat", why: w + " and a 4-3-3-3 hand, so you have nowhere good to run. Pass and take your medicine, rather than putting all your hopes in a 4-card suit."};
+    if (!p) return null;
     var L = p.L, low = p.four[0], hi = p.four.slice(1), theirs = o >= 0 && L[o] >= 4 ? " (Their suit, " + SNAME[o] + ", doesn’t count.)" : "";
-    w += ", so 1NT doubled is likely to go down. ";
+    w += lone ? ", which is usually enough to pass, but your long suit is missing the ace. It may never take tricks in 1NT, so make it trump. " : ", so 1NT doubled is likely to go down. ";
     if (p.one){
       var x = "You have one long suit, " + L[p.m] + " " + SNAME[p.m] + (hi.length ? " (treat 6-4 as one-suited)" : "") + ". ", a;
       if (p.m === 0) a = {acc: ["2♠", "XX"], code: "spades", why: w + x + "Bid 2♠, which is natural. Redoubling and then bidding 2♠ gets there too." + theirs};
@@ -550,7 +557,7 @@ function plusOne(text, el){
   // Part 2: your 1NT was doubled, and partner made call c
   function answerFor(hand, o, c){
     var L = lensOf(hand);
-    if (c === "Pass") return {acc: ["Pass"], code: "stay", why: "Partner’s pass says 1NT doubled is fine. Pass."};
+    if (c === "Pass") return {acc: ["Pass"], code: "stay", why: "Partner has decided to play 1NT doubled. Pass."};
     if (c === "XX") return {acc: ["2♣"], code: "relay", why: "Partner’s redouble shows one long suit and asks you to bid 2♣, whatever you have. Partner will pass with clubs or bid the real suit."};
     if (c === "2♠") return {acc: ["Pass"], code: "stay", why: "Partner’s 2♠ is natural, with one long suit and a weak hand. Pass."};
     if (c === "2♥") return L[1] >= L[0] ? {acc: ["Pass"], code: "majors", why: "Partner’s 2♥ shows both majors. You have " + L[1] + " hearts and " + L[0] + " spades, so pass."}
@@ -575,7 +582,7 @@ function plusOne(text, el){
   }
 
   // ----- dealing: a balanced 15 to 17 opening, or a 15 to 18 overcall with their suit stopped; then your partner's hand -----
-  var W1 = ["pass", "xx", "xx", "two", "two", "two", "spades"], W2 = ["relay", "relay", "fit", "fit", "correct", "correct", "correct", "majors", "majors", "stay"], W3 = ["relay", "relay", "ask", "ask"];
+  var W1 = ["pass", "flat", "xx", "xx", "two", "two", "two", "spades"], W2 = ["relay", "relay", "fit", "fit", "correct", "correct", "correct", "majors", "majors", "stay"], W3 = ["relay", "relay", "ask", "ask"];
   function dealFor(part){
     var want = pick(part === 1 ? W1 : part === 2 ? W2 : W3);
     for (;;){
