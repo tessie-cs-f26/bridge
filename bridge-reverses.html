@@ -263,7 +263,7 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>What a reverse is:</strong> you open a suit, then bid a higher-ranking suit at the 2-level, like 1♣︎, 1♠︎, 2♥︎. It shows a strong hand and more cards in your first suit than your second. It’s forcing for one round, but not to game.</li>
       <li><strong>Points</strong>, for opener = HCP + 1 for each card past the fourth in a suit. Responder counts HCP only after a reverse: partner already has a 5-card suit, so your own long suit is less likely to set up.</li>
-      <li><strong>Part 1: reverse or not?</strong> You need a 4-card or longer higher suit, and 17+ HCP with 5-4, 16+ HCP with 6-4, or 17+ points counting length with 6-5 (14 HCP). One point short still counts, with a popup. Don’t jump in your first suit (that denies the second suit), and don’t jump in the second suit (the reverse is already forcing). A 6-5 hand with 4 adjusted losers or fewer can reverse with less.</li>
+      <li><strong>Part 1: reverse or not?</strong> You need a 4-card or longer higher suit, and 17+ HCP with 5-4, 16+ HCP with 6-4, or 17+ points counting length with 6-5 (14 HCP). One point short still counts, with a popup. Don’t jump in your first suit (that denies the second suit), and don’t jump in the second suit (the reverse is already forcing). Any of these hands can reverse with less if it has 4 adjusted losers or fewer (add half a loser for each queen, subtract half for each ace).</li>
       <li><strong>5-4-3-1, too weak to reverse, with 3 cards in partner’s major:</strong> raise to 2 of the major. Rebidding your 5-card suit counts too, with a popup.</li>
       <li><strong>5-4-2-2 with 18 or 19 points</strong> and the unbid suit stopped: 2NT is better than a reverse.</li>
       <li><strong>Faking a reverse:</strong> with 6+ clubs, 3 diamonds, no other 4-card suit and 4 adjusted losers or fewer, bid 2♦︎, because partner could pass 3♣︎. Never fake one into a major.</li>
@@ -468,10 +468,11 @@ function plusOne(text, el){
   var SUIT_NAME = ["spades", "hearts", "diamonds", "clubs"];
 
   // ----- opener's rebid without a reverse (same rules as Opening Bids) -----
-  // What a reverse needs: 17 HCP with 5-4, 16 HCP with 6-4, and 17 points counting length with more shape (6-5, 7-4)
-  function revNeed(first, second, hcp, pts){
+  // What a reverse needs: 17 HCP with 5-4, 16 HCP with 6-4, and 17 points counting length with more shape (6-5, 7-4).
+  // 4 adjusted losers or fewer is always enough
+  function revNeed(first, second, hcp, pts, losers){
     var by = second === 4 && first <= 6, need = !by ? 17 : first >= 6 ? 16 : 17, have = by ? hcp : pts;
-    return {ok: have >= need, near: by && have === need - 1, txt: by ? need + "+ HCP with " + first + "-4" : "17+ points with " + first + "-" + second, have: by ? hcp + " HCP" : pts + " points"};
+    return {ok: have >= need || losers <= 4, light: have < need && losers <= 4, near: by && have === need - 1 && losers > 4, txt: by ? need + "+ HCP with " + first + "-4" : "17+ points with " + first + "-" + second, have: by ? hcp + " HCP" : pts + " points"};
   }
   function rebidFor(hand, open, extra){
     var lens = hand.map(function(x){ return x.length; });
@@ -592,17 +593,15 @@ function plusOne(text, el){
         // 6-4 with 4 or fewer losers: jump shift into the 4-card suit to show partner 10 of your cards;
         // when bidding that suit without a jump is already a reverse, the reverse is strong enough, so don't jump
         var c4 = cheapest(resp, 3 - sec);
-        if (3 - sec > o.strain && c4.level >= 2 && (lens[oSuit] !== 6 || lens[sec] !== 4 || hcp >= 16)){
+        if (3 - sec > o.strain && c4.level >= 2){
           add(c4);
           return {resp: bidStr(resp.level, resp.strain), acc: acc, why: "6-4 with only " + ltcTxt + " losers (" + hcp + " HCP): show your 4-card " + SUIT_NAME[sec].slice(0, -1) + " suit. " + bidStr(c4.level, c4.strain) + " is a reverse, which already shows a strong hand, so there’s no need to jump shift."};
         }
-        if (!(3 - sec > o.strain && c4.level >= 2)){                // a 6-4 reverse still needs 16 HCP
-          add(jumpOf(cheapest(resp, 3 - sec)));
-          return {resp: bidStr(resp.level, resp.strain), acc: acc, why: "6-4 with only " + ltcTxt + " losers (" + hcp + " HCP): jump shift into your 4-card " + SUIT_NAME[sec].slice(0, -1) + " suit, so partner knows about both suits."};
-        }
+        add(jumpOf(cheapest(resp, 3 - sec)));
+        return {resp: bidStr(resp.level, resp.strain), acc: acc, why: "6-4 with only " + ltcTxt + " losers (" + hcp + " HCP): jump shift into your 4-card " + SUIT_NAME[sec].slice(0, -1) + " suit, so partner knows about both suits."};
       }
       var cs = cheapest(resp, 3 - sec), higher = (3 - sec) > o.strain;
-      var reverse = higher && cs.level >= 2, rn = revNeed(lens[oSuit], lens[sec], hcp, pts), nearRev = reverse && rn.near ? bidStr(cs.level, cs.strain) : "";
+      var reverse = higher && cs.level >= 2, rn = revNeed(lens[oSuit], lens[sec], hcp, pts, ltc), nearRev = reverse && rn.near ? bidStr(cs.level, cs.strain) : "";
       if (reverse && !rn.ok){
         if (resp.strain === 4 && lens[oSuit] >= 6){
           // with a 6-card suit (like 4-6-1-2), rebid it rather than a short minor
@@ -637,7 +636,7 @@ function plusOne(text, el){
       } else if (!reverse && hcp >= 18){
         add(jumpOf(cs)); why = "With 18–20 HCP, a two-suiter is too strong for a simple new suit, so make a jump shift in " + SUIT_NAME[sec] + ".";
       } else {
-        add(cs); why = (reverse ? "With " + rn.have + " you can afford to reverse: " : "Show your second suit cheaply: ") + bidStr(cs.level, cs.strain) + ".";
+        add(cs); why = (reverse ? "With " + (rn.light ? "only " + ltcTxt + " adjusted losers" : rn.have) + " you can afford to reverse: " : "Show your second suit cheaply: ") + bidStr(cs.level, cs.strain) + ".";
         // 5-4-2-2: 1NT is also fine, but only when at least half your HCP are in the two doubletons
         if (sh === "5422" && oSuit >= 2 && sec <= 1 && cs.level === 1 && nt.level === 1 && pts <= 14){
           var dblHcp = 0; hand.forEach(function(x){ if (x.length === 2) x.forEach(function(r){ dblHcp += HCP[RANKS[r]] || 0; }); });
@@ -861,7 +860,7 @@ function plusOne(text, el){
     var L = lensOf(hand), pts = ptsOf(hand) + (extra || 0), P = ptTxt(hand, extra), rb = null;
     for (var k = 0; k < 40 && !rb; k++){ var x = rebidFor(hand, "1" + S1(o), extra); if (x && x.resp === "1" + S1(M)) rb = x; }
     var s = revSuit(L, o, M);
-    var need = s >= 0 ? revNeed(L[o], L[s], hcpOf(hand) + (extra || 0), pts) : null;
+    var need = s >= 0 ? revNeed(L[o], L[s], hcpOf(hand) + (extra || 0), pts, adjLosers(hand)) : null;
     if (!rb && !(need && need.ok)) return null;
     var shape = shapeOf(L), first = L[o] + " " + SNAME[o], F = 6 - o - M - (s < 0 ? 0 : s);
     if (s >= 0){
@@ -870,9 +869,9 @@ function plusOne(text, el){
         var w = "You have " + P + " and 5-4-2-2 shape with " + SNAME[F] + " stopped. You could reverse, but 2NT (18 or 19, balanced) describes the whole hand in one bid, and you can still stop there.";
         return {acc: ["2NT", rev], code: "nt", why: w, tips: singleTip(rev, "2NT", w)};
       }
-      if (need.ok || (rb.acc[0] === rev && L[o] >= 6)){
+      if (need.ok){
         var why = "You have " + first + " and " + second + ", with " + P + ". Bidding " + rev + " is a reverse, which needs " + need.txt + " and more " + SNAME[o] + " than " + SNAME[s] + ". It’s forcing for one round.";
-        if (!need.ok) why = "You have " + first + " and " + second + ". You only have " + P + ", but with this much shape the hand is strong enough to reverse: " + rev + ".";
+        if (need.light) why = "You have " + first + " and " + second + ", with only " + need.have + ", but you also have only " + num1(adjLosers(hand)) + " adjusted losers. That’s worth a reverse: " + rev + ".";
         if (L[s] >= 5) why += " Plan to bid the " + SNAME[s] + " again to show 5 of them and 6 or more " + SNAME[o] + ".";
         else if (L[o] >= 6) why += " Don’t jump in " + SNAME[o] + ": that would deny a second suit" + (s === 1 ? " with 4 hearts." : ".");
         else if (pts >= 20) why += " There’s no need to jump, even with this much. The reverse is already forcing and saves room.";
@@ -971,7 +970,7 @@ function plusOne(text, el){
   function dealTwo(){
     for (;;){
       var c = newDeck(), north = take(c, 0), b0 = analyze(north, false).bid, o = SYM.indexOf(b0.charAt(1));
-      if (!/^1[♣♦♥]$/.test(b0) || ptsOf(north) < 17) continue;
+      if (!/^1[♣♦♥]$/.test(b0) || (ptsOf(north) < 17 && adjLosers(north) > 4)) continue;
       for (var i = 0; i < 25; i++){
         var south = take(c, 13), rr = respondTo(b0, south, false), rb = rr && rr.acc[0];
         if (!/^1(♥|♠|NT)$/.test(rb || "")) continue;
@@ -979,7 +978,7 @@ function plusOne(text, el){
         if (o === 1 && M >= 0) break;
         if (M < 0 && Math.random() < 0.6) continue;                  // reverses after 1NT are rare
         if (M >= 0 && L[M] > 3) continue;                            // partner would raise
-        var s = revSuit(L, o, M); if (s < 0 || !revNeed(L[o], L[s], hcpOf(north), ptsOf(north)).ok) continue;
+        var s = revSuit(L, o, M); if (s < 0 || !revNeed(L[o], L[s], hcpOf(north), ptsOf(north), adjLosers(north)).ok) continue;
         if (shapeOf(L) === "5422" && ptsOf(north) >= 18 && ptsOf(north) <= 19 && [0, 1, 2, 3].every(function(j){ return j === o || j === s || j === M || stopper(north[j]); })) break;   // a 2NT rebid
         var a2 = withNear(function(d){ return responderRebid(south, o, M, s, d); });
         if (!a2) continue;
