@@ -91,6 +91,7 @@ input{font:inherit; font-size:1.05rem; padding:.6rem .9rem; border:1.5px solid v
 .bb.red{color:#d23b34} .bb.org{color:#e07a10} .bb.grn{color:#1f8a4c}
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .bb.red{color:#ff7a73} :root:not([data-theme="light"]) .bb.org{color:#ffa94d} :root:not([data-theme="light"]) .bb.grn{color:#4cc48b} }
 .bb.on{background:var(--rod); border-color:var(--rod); color:var(--paper)} .bb:disabled{opacity:.28; cursor:default}
+.says{list-style:none; margin:.5rem 0 0; padding:0; font-size:.86rem; color:var(--muted)} .says li{margin:.15rem 0} .says b{color:var(--ink)} .bb.dbl{color:var(--bad); border-color:var(--bad); min-width:4rem} .bb.pass ~ .bb.dbl{font-size:1.05rem}
 .res{text-align:center; margin:1.2rem 0 0} .res .imps{font-size:2.6rem; font-weight:700; line-height:1.1} .res .imps.good, .res .verdict.good{color:var(--good)} .res .imps.bad{color:var(--bad)} .res .verdict{margin-top:.6rem; font-weight:500} .res p{margin:.2rem 0 0}
 .res .small{color:var(--muted); font-size:.9rem}
 .cmp{width:100%; border-collapse:collapse; margin-top:1rem; font-size:.98rem} .cmp th{font-size:.8rem; font-weight:500; color:var(--muted); text-align:right; padding:.3rem .4rem; vertical-align:bottom}
@@ -110,20 +111,21 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
   <a class="top-home" href="./">← All bridge games</a>
   <header>
     <svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/><text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif"><tspan fill="#ffffff">♠</tspan><tspan fill="#ffb3ae">♥︎</tspan><tspan fill="#ffc98a">♦︎</tspan><tspan fill="#9be3b8">♣</tspan></text></svg>
-    <div><h1>Bid with a Partner</h1><p class="sub">Two players, two devices, one good contract. The opponents always pass.</p></div>
+    <div><h1>Bid with a Partner</h1><p class="sub">Two players, two devices, one good contract.</p></div>
   </header>
   <details class="rules">
     <summary>How it works</summary>
     <ul>
       <li><strong>Two players:</strong> one starts a table and shares the 4-letter code. The other joins with it. Nothing is dealt until you’re both there.</li>
       <li><strong>A match</strong> is 12 or 24 deals. Whoever starts the table chooses. The vulnerability goes in order: None, N/S (you two), E/W (the opponents), Both.</li>
+      <li><strong>Competitive (beta):</strong> robots bid for East and West, and the meaning of each robot bid is shown under the auction. Your side has at least 17 HCP, everyone keeps the cards they were dealt, and all four players take turns dealing. The bidding ends after three passes in a row, as at the table. The solver plays the final contract, yours or theirs, on up to 25 layouts where the robots would have made the same calls. These matches have no best contract and aren’t posted.</li>
       <li><strong>High scores:</strong> your average IMPs a deal, posted for the two of you when you finish a match. The board shows the top 10 pairs, with each pair’s best match, and #1 is the champs. A match where one person plays both seats isn’t posted.</li>
       <li><strong>The deal:</strong> your side always has at least 22 HCP. The opponents’ high cards are split about evenly (within 2 HCP), and neither has a 7-card suit.</li>
       <li><strong>The bidding:</strong> the players take turns being dealer, and the turns swap every four deals, so you each deal at every vulnerability. The bidding ends when one of you passes. If the dealer passes first, partner still gets a chance to open.</li>
       <li><strong>The score:</strong> a double dummy solver plays your contract on 25 layouts: the real one, and 24 more that keep your two hands and deal the opponents’ cards again. Double dummy means everyone plays perfectly, seeing all four hands.</li>
       <li><strong>IMPs:</strong> your score on each layout is compared with the score your side should expect. The difference turns into IMPs, and your result is the average. Above 0 beats the expected score. (On a slow device it may use fewer layouts, and the result says how many.)</li>
       <li><strong>Best contract:</strong> the one that does best over those layouts. The game keeps track of how often you reach it. With an 8-card fit and 5 or more HCP in each hand, that suit counts at the 2-level or higher, because nobody stops at the 1-level there in real play.</li>
-      <li>Click a level and then a strain, or Pass. Keyboard: 1 to 7, then C, D, H, S or N; P to pass; U to undo.</li>
+      <li>Click a level and then a strain, or Pass. Keyboard: 1 to 7, then C, D, H, S or N; P to pass; X to double; R to redouble; U to undo.</li>
       <li><strong>Undo:</strong> take back your last bid at any time. If your partner has already bid after it, they have to allow it, and their bid goes too. After the last pass you have 4 seconds to undo it before the hands are shown.</li>
       <li>If you both use the same name, you’re shown as Name-N and Name-S.</li>
     </ul>
@@ -134,7 +136,7 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
     <label for="name">Your name</label>
     <input id="name" maxlength="20" autocomplete="nickname">
     <div class="ways">
-      <div><h2>Start a table</h2><p>You’ll get a code to give your partner.</p><div class="len" role="group" aria-label="Match length"><button type="button" data-len="12" aria-pressed="true">12 deals</button><button type="button" data-len="24" aria-pressed="false">24 deals</button></div><button type="button" class="primary" id="start">Start a table</button></div>
+      <div><h2>Start a table</h2><p>You’ll get a code to give your partner.</p><div class="len" role="group" aria-label="Match length"><button type="button" data-len="12" aria-pressed="true">12 deals</button><button type="button" data-len="24" aria-pressed="false">24 deals</button></div><div class="len" role="group" aria-label="Opponents"><button type="button" data-comp="0" aria-pressed="true">Opponents pass</button><button type="button" data-comp="1" aria-pressed="false">Competitive (beta)</button></div><p id="compNote" hidden>Robots bid the East and West hands. You can double, and either side can win the auction.</p><button type="button" class="primary" id="start">Start a table</button></div>
       <div><h2>Join a table</h2><p>Type the code from your partner.</p><form class="joinrow" id="joinForm"><input id="code" maxlength="4" aria-label="Table code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary" id="join">Join</button></form></div>
     </div>
     <p class="msg" id="msg" role="status"></p>
@@ -153,6 +155,7 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
 <script src="scores-config.js"></script>
 <script src="quit-confirm.js?v=1"></script>
 <script src="peerjs.min.js"></script>
-<script src="bridge-together.js?v=12"></script>
+<script src="bridge-robots.js?v=1"></script>
+<script src="bridge-together.js?v=13"></script>
 </body>
 </html>
