@@ -271,6 +271,7 @@ footer p{margin:.25rem 0}
       <li><strong>Part 2, with 7 HCP or fewer</strong>: use the slow-down bid, which is the cheaper of the fourth suit and 2NT. After 1♣︎, 1♥︎, 2♦︎ it’s 2♠︎. After 1♣︎, 1♠︎, 2♦︎ it’s 2♥︎. After a 2♥︎ reverse it’s 2NT. After a 1NT response, use the cheaper of a new suit and 2NT.</li>
       <li><strong>Part 2, with 5 or more cards in your major:</strong> if rebidding it is cheaper than the slow-down bid, rebid it, weak or strong. It’s forcing for one round but not to game. The exception is 5 spades and 4 hearts after a 2♥︎ reverse. With 8+ HCP, raise to 3♥︎. With 7 HCP or fewer, skip the spades: bid 2NT, then 3♥︎. Since 2♠︎ is unlimited, 2♠︎ and then 3♥︎ could sound like a good hand. 2♠︎ still counts, with a popup. If the slow-down bid is cheaper (only after 1♣︎, 1♠︎, 2♦︎), a weak hand bids that first, and 2♠︎ shows 8+ HCP.</li>
       <li><strong>Part 2, with 4 HCP or fewer, 4+ cards in partner’s second suit and a void:</strong> jump to 4 of that suit. It says you have support, shape and no interest in 3NT. The bid you’d make without the void (usually the slow-down bid) counts too, with a popup.</li>
+      <li><strong>Part 2, with 8+ HCP, support comes before a mediocre 5-card major:</strong> if your major has fewer than two of the A, K and Q, and you have 4 or more cards in one of partner’s suits (or 3 to the KQ or better in the first suit), raise that suit. Rebidding the major still counts, with a popup.</li>
       <li><strong>Part 2, with 8+ HCP</strong> you’re going to game: raise partner’s second suit with 4 cards or first suit with 3 (both forcing), or bid notrump with every unbid suit stopped. 2NT is best when 3NT isn’t clear: with 11+ points counting length, or after a 2♥︎ reverse with 3 hearts headed by the Q or better. You can still bid 3NT next. On other hands with those stoppers, 2NT counts with a popup. With 5-5 in your major and the fourth suit, bid the fourth suit at the 3-level.</li>
       <li><strong>The exception:</strong> after 1♥︎, 1NT, 2♠︎, there’s no slow-down bid. 2NT forces to game, and 3 of a new suit is weak.</li>
       <li><strong>A stopper</strong> is A, Kx, Qxx or Jxxx. <strong>Adjusted losers:</strong> count the missing A, K and Q among the top three cards of each suit, add half for each queen, and subtract half for each ace.</li>
@@ -940,7 +941,17 @@ function plusOne(text, el){
     if (s === 1 && L[1] >= 4)
       return weak ? {acc: [slow], code: "slow", why: P + "You have " + L[1] + " hearts, but 3♥ now would force to game. Start with " + slow + ", the slow-down bid, and support hearts next."}
                   : {acc: ["3♥"], code: "raise", why: P + "You have " + L[1] + " hearts and enough for game, so raise to 3♥. It’s forcing to game, so there’s no need to jump to 4♥, which shows 4 HCP or fewer and a void."};
-    if (M >= 0 && L[M] >= 5){
+    // 8+ HCP, a 5-card major with fewer than two of A, K, Q, and strong support for a suit of partner's (4+ cards, or 3 to KQ or better in the first suit): support first
+    var high = function(x){ return x.filter(function(q){ return q <= 2; }).length; };
+    var pref = M >= 0 && !weak && L[M] === 5 && high(hand[M]) < 2 && !(slow === "2NT" && L[F[0]] >= 5) && (L[s] >= 4 || L[o] >= 4 || (L[o] === 3 && high(hand[o]) >= 2));
+    function fin(a){
+      if (!pref) return a;
+      var two2 = "2" + S1(M), wp = a.why + " Your " + SNAME[M] + " have fewer than two high honors (A, K, Q), so show your strong support before your 5-card suit.";
+      Object.keys(a.tips || {}).forEach(function(b){ a.tips[b].why = a.tips[b].why.replace(a.why, wp); });
+      a.why = wp; a.soft = true; a.acc.splice(1, 0, two2); a.tips = a.tips || {}; a.tips[two2] = {better: a.acc[0], why: wp};
+      return a;
+    }
+    if (M >= 0 && L[M] >= 5 && !pref){
       var two = "2" + S1(M), before = val({level: 2, strain: 3 - M}) < val({level: 2, strain: slow === "2NT" ? 4 : 3 - SYM.indexOf(slow.charAt(1))});
       if (!weak && slow === "2NT" && L[F[0]] >= 5){
         var w5 = P + "You’re 5-5 or longer in " + SNAME[M] + " and " + SNAME[F[0]] + ". Above 2NT, the fourth suit is natural, so bid 3" + S1(F[0]) + " to show both.";
@@ -955,11 +966,11 @@ function plusOne(text, el){
     function ntTips(best, w){ var t = {}; if (stopped) ["2NT", "3NT"].forEach(function(b){ t[b] = {better: best, why: w + " " + (b === "2NT" ? "2NT is safe, because you can still bid 3NT next, but it hides your fit." : "Partner can still bid 3NT.")}; }); return t; }
     if (s === 2 && L[2] >= 4){
       var wd = P + "You have " + L[2] + " diamonds and enough for game. Raise to 3♦, which is forcing." + (L[o] >= 3 ? " " + three + " is right too." : "");
-      return {acc: (L[o] >= 3 ? ["3♦", three] : ["3♦"]).concat(stopped ? ["2NT", "3NT"] : []), code: "raise", why: wd, tips: ntTips("3♦", wd)};
+      return fin({acc: (L[o] >= 3 ? ["3♦", three] : ["3♦"]).concat(stopped ? ["2NT", "3NT"] : []), code: "raise", why: wd, tips: ntTips("3♦", wd)});
     }
     if (L[o] >= 3){
       var ws = P + "Partner has at least 5 " + SNAME[o] + " and you have " + L[o] + ", so you have a fit. " + three + " shows it and forces to game." + (stopped ? "" : " You have no stopper in " + F.filter(function(i){ return !stopper(hand[i]); }).map(function(i){ return SNAME[i]; }).join(" or ") + " for notrump.");
-      return {acc: [three].concat(stopped ? ["2NT", "3NT"] : []), code: "raise", why: ws, tips: ntTips(three, ws)};
+      return fin({acc: [three].concat(stopped ? ["2NT", "3NT"] : []), code: "raise", why: ws, tips: ntTips(three, ws)});
     }
     if (!stopped) return null;
     var st = P + "You have no fit to show, but you have enough for game and " + Fn + " stopped. ";
