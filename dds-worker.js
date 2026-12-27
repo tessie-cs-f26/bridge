@@ -2,13 +2,23 @@
 // t[strain][seat] is the number of tricks (strains: spades, hearts, diamonds, clubs, notrump; seats: N, E, S, W), or {id, error}
 importScripts("dds.js");
 var ready = Module().then(function(m){ m.ccall("SetMaxThreads", null, ["number"], [0]); return m; }), latest = 0;
+// only N and S as declarer (seats 0 and 2; E and W stay 0): the game never needs the others, and it takes about a third less time.
+// The struct for SolveBoardPBN: trump, leader, 3 suits and 3 ranks of the current trick (none), then the cards; the answer's scores start at int 41
 function solve(m, pbn){
-  var a = m._malloc(80), r = m._malloc(80), t = [];
-  m.stringToUTF8(pbn, a, 80);
-  var ok = m.ccall("CalcDDtablePBN", "number", ["number", "number"], [a, r]);
-  for (var s = 0; s < 5; s++){ t.push([]); for (var h = 0; h < 4; h++) t[s].push(m.getValue(r + 4 * (4 * s + h), "i32")); }
-  m._free(a); m._free(r);
-  if (ok !== 1) throw new Error("solver code " + ok);
+  var d = m._malloc(112), f = m._malloc(216), t = [];
+  try {
+    for (var i = 0; i < 8; i++) m.setValue(d + 4 * i, 0, "i32");
+    m.stringToUTF8(pbn, d + 32, 80);
+    for (var s = 0; s < 5; s++){
+      t.push([0, 0, 0, 0]);
+      for (var h = 0; h < 4; h += 2){
+        m.setValue(d, s, "i32"); m.setValue(d + 4, h + 1, "i32");    // the player after declarer leads
+        var ok = m.ccall("SolveBoardPBN", "number", ["number", "number", "number", "number", "number", "number"], [d, -1, 1, 0, f, 0]);
+        if (ok !== 1) throw new Error("solver code " + ok);
+        t[s][h] = 13 - m.getValue(f + 164, "i32");
+      }
+    }
+  } finally { m._free(d); m._free(f); }
   return t;
 }
 onmessage = function(e){

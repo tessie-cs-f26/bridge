@@ -113,11 +113,12 @@ if (typeof document !== "undefined") (function(){
   function solve(){
     stopSolvers(); tables = []; solved = 0; var id = G.n * 1000 + rnd(1000), all = G.deal.ew.map(function(x, k){ return Core.pbn(G.deal, k); });
     // several solvers side by side, leaving one processor core for the page; solver w takes layouts w, w + n, w + 2n...
-    var n = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) - 1));
+    var small = window.matchMedia && matchMedia("(pointer: coarse)").matches;                       // phones and tablets have less memory
+    var n = Math.max(1, Math.min(small ? 4 : 8, (navigator.hardwareConcurrency || 2) - 1));
     function fail(){ stopSolvers(); if (!G || G.phase === "over") return; if (!tables[0]) G.noScore = "The double dummy solver couldn’t run on " + Core.labels(G.names).S + "’s device."; tryFinish(); }
     try {
       for (var w = 0; w < n; w++) (function(w){
-        var k = new Worker("dds-worker.js?v=1"); workers.push(k);
+        var k = new Worker("dds-worker.js?v=2"); workers.push(k);
         k.onerror = fail;
         k.onmessage = function(e){
           if (e.data.id !== id || !G) return;
