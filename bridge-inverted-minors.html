@@ -274,7 +274,7 @@ footer p{margin:.25rem 0}
           <li>12 HCP or fewer, a dead minimum: 3 of the minor, even with stoppers.</li>
           <li>Every side suit stopped: 2NT, which is forcing.</li>
           <li>Otherwise, bid your cheapest stopper. Skipping a suit says it isn’t stopped. After 1♦︎, 2♦︎, a bid of 3♣︎ shows a club stopper.</li>
-          <li>14 or more HCP, 5 or more cards in the minor, and a small singleton or a void: jump in the short suit, a splinter. (After 1♦︎, only in a major.) Showing a stopper counts too, with a popup.</li>
+          <li>14 or more HCP, 5 or more cards in the minor, and a small singleton or a void: jump in the short suit, a splinter, if the other side suits are stopped. (After 1♦︎, only in a major.) Showing a stopper counts too, with a popup. If another side suit is also unstopped, show your cheapest stopper first, so there’s room to find the best game.</li>
         </ul></li>
       <li><strong>Responder’s rebid</strong> after opener shows a stopper:
         <ul>
@@ -559,6 +559,14 @@ function plusOne(text, el){
     // a jump in a new suit is a splinter: a small singleton or a void, with enough to accept a game invitation
     var sp = sd.filter(function(i){ return !(m === 2 && i === 3) && (L[i] === 0 || (L[i] === 1 && hand[i][0] > 3)); });
     if (sp.length === 1 && L[m] >= 5 && h >= 14){
+      // with another suit unstopped too, a splinter uses up the room needed to find the best game, so show a stopper first
+      var bare = miss.filter(function(i){ return i !== sp[0]; });
+      if (bare.length){
+        var sj = "3" + S1(sp[0]);
+        a.why = "You have " + h + " HCP and a " + (L[sp[0]] ? "singleton " : "void in ") + (L[sp[0]] ? one(sp[0]) : SNAME[sp[0]]) + ", enough for game. But you don’t have " + list(bare).replace(" and ", " or ") + " stopped either, so go slowly to find out which game is best. " + a.why;
+        a.acc = a.acc.concat(sj); a.tips = tipsFor([sj], a.acc[0], "It shows your shortness, but it uses up the room you need. " + a.why);
+        return a;
+      }
       var j = "3" + S1(sp[0]), w = "You have " + h + " HCP and a " + (L[sp[0]] ? "singleton " : "void in ") + (L[sp[0]] ? one(sp[0]) : SNAME[sp[0]]) + ". That’s enough for game, so jump to " + j + ", a splinter. Partner will know whether notrump is safe.";
       return {acc: [j].concat(a.acc), code: "splinter", why: w, tips: tipsFor(a.acc, j, w)};
     }
