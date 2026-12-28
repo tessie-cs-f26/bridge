@@ -269,9 +269,9 @@ footer p{margin:.25rem 0}
     <ul>
       <li><strong>Partner’s 1NT</strong> shows 15–17 HCP (sometimes 14 with a long suit). East (on your right) then doubles or bids at the 2-level, and the game tells you what East’s call shows.</li>
       <li><strong>Points</strong> = HCP + length points (1 for each card past four in a suit). Weak is 0–7, invitational 8–9, game forcing 10+.</li>
-      <li><strong>Over a double:</strong> systems on, as if East had passed. 5+ hearts: 2♦︎ (transfer). 5+ spades: 2♥︎ (transfer). With 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades) is also right, since those are jumps. 5+ clubs: 2♠︎ (transfer). 5+ diamonds: 3♣︎ (transfer). With a balanced hand (5-3-3-2, or 2=2 in the majors and 5-4 in the minors) and a 5-card minor: 2NT with 8–9 (redouble is also right); with 10+, 3NT or transfer to the minor (2=2=5-4 in the minors counts as balanced).</li>
-      <li><strong>Over 2♣︎</strong> (whatever it shows): the same, and double is Stayman (redouble isn’t available, so 2NT shows the balanced 8–9).</li>
-      <li><strong>Over a 2♦︎ that shows 6+ hearts or 6+ spades</strong> (one long major, you don’t know which): systems on too. East took your 2♦︎ bid, so double is the transfer to hearts. Everything else is the same: 2♥︎ for spades, 2♠︎ for clubs, 3♣︎ for diamonds, and 2NT for the balanced 8–9.</li>
+      <li><strong>Over a double:</strong> systems on, as if East had passed. 5+ hearts: 2♦︎ (transfer). 5+ spades: 2♥︎ (transfer). With 8+ points and 4 cards in the other major too (5-4 or 6-4), Stayman (2♣︎) is best; a transfer still counts, with a popup. With 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades) is also right, since those are jumps (with 4 of the other major, Stayman is better). 5+ clubs: 2♠︎ (transfer). 5+ diamonds: 3♣︎ (transfer). With a balanced hand (5-3-3-2, or 2=2 in the majors and 5-4 in the minors) and a 5-card minor: 2NT with 8–9 (redouble is also right); with 10+, 3NT or transfer to the minor (2=2=5-4 in the minors counts as balanced).</li>
+      <li><strong>Over 2♣︎</strong> (whatever it shows): the same, but double is Stayman, so that’s best with 5-4 or 6-4 in the majors and 8+ points (redouble isn’t available, so 2NT shows the balanced 8–9).</li>
+      <li><strong>Over a 2♦︎ that shows 6+ hearts or 6+ spades</strong> (one long major, you don’t know which): systems on too. East took your 2♦︎ bid, so double is the transfer to hearts. There’s no Stayman, so transfer even with 5-4 in the majors. Everything else is the same: 2♥︎ for spades, 2♠︎ for clubs, 3♣︎ for diamonds, and 2NT for the balanced 8–9.</li>
       <li><strong>Over any other 2♦︎, or 2♥︎ or 2♠︎, when your suit outranks theirs:</strong> 0–7: bid 2 of your major to play. 8–9: 2NT (partner bids 3♣︎), then 3 of your major to invite. 10+: 3 of your major directly, game forcing.</li>
       <li><strong>When your suit does not outrank theirs:</strong> not a game hand (0–9): 2NT (partner bids 3♣︎), then pass with clubs or bid 3 of your suit, to play. 10+: 3 of your suit directly, game forcing.</li>
       <li><strong>Also right over any 2-level overcall:</strong> with 6+ hearts or spades and 8+ points, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades), since it’s a jump. With a balanced hand (including 2=2 in the majors and 5-4 in the minors), a 5-card minor and 10+ points, a jump to 3NT.</li>
@@ -419,12 +419,19 @@ var LebGen = (function(){
   var BAND = {weak: "0–7 points, not enough for game", inv: "8–9 points, invitational", gf: "10+ points, game forcing"};
 
   // the right first call, and the reason
-  function firstCall(call, su, p, bal, len, semi, y22, on){
+  function firstCall(call, su, p, bal, len, semi, y22, on, four){   // four: a 5+ card major with 4 of the other one
     var b = band(p), S = SYM[su], why;
     if (on){
       var sys = call === "Dbl" ? "Over a double, systems are on: respond as if they had passed." : call === "2♣" ? "Over 2♣, systems are on and double is Stayman." : "Over a 2♦ that shows one long major, systems are on. East took your 2♦ bid, so double is the transfer to hearts.";
       if (su <= 1){
         var t = su === 0 ? "2♥" : call === "2♦" ? "Dbl" : "2♦", via = t === "Dbl" ? "a double" : t;
+        // both majors, 5-4 or 6-4, and enough to invite: Stayman, as in 1NT Responses. (Over 2♦ there's no Stayman: double is a transfer)
+        if (four && p >= 8 && call !== "2♦"){
+          var st = call === "2♣" ? "Dbl" : "2♣", sv = st === "Dbl" ? "double for Stayman" : "bid 2♣, Stayman", al = [t].concat(len >= 6 ? [su === 1 ? "4♦" : "4♥"] : []), tips = {};
+          var sw = sys + " You have " + len + " " + NAME[su] + " and 4 " + NAME[1 - su] + " with " + p + " points: " + sv + ", to look for a fit in either major. If partner has neither, you can still show your " + NAME[su] + " next. (With 0–7 points, just transfer.)";
+          al.forEach(function(b){ tips[b] = {better: st, why: "This finds a fit in " + NAME[su] + ", but it can miss a 4-4 fit in " + NAME[1 - su] + ". " + sw}; });
+          return {bid: st, alt: al, tips: tips, why: sw};
+        }
         // Texas transfers are on too, since 4♦ and 4♥ are jumps here: with a 6+ card major and 8+ points, go straight to game
         if (len >= 6 && p >= 8){
           var tx = su === 1 ? "4♦" : "4♥";
@@ -467,7 +474,7 @@ var LebGen = (function(){
   function make(level){
     var pool = INTS;
     var it = pool[Math.floor(Math.random() * pool.length)], call = it[0], mean = it[1];
-    var on = sysOn(call, mean), y = yourHand(call, on), h = y.h, fc = firstCall(call, y.su, y.p, y.bal, h[y.su].length, y.semi, y.s22, on);
+    var on = sysOn(call, mean), y = yourHand(call, on), h = y.h, fc = firstCall(call, y.su, y.p, y.bal, h[y.su].length, y.semi, y.s22, on, y.su <= 1 && h[1 - y.su].length === 4);
     var note = "<div class=\"alert\">East’s " + bidH(call) + " shows " + mean + ". Partner’s 1NT is 15–17.</div>";
     var minBid = call === "Dbl" ? "1NT" : call;
     var lebo = !on;
@@ -480,7 +487,7 @@ var LebGen = (function(){
     }
     return { id: "r" + Math.random(), probH: handLine(h) + " · " + seqLine(["1NT", call]) + " – ?",
       bigH: "<div class=\"ask\">Partner opens 1NT and East interferes. Your call?</div>" + handH(h) + auctionH([["", "1NT", call, "?"]]) + note,
-      bid: true, minBid: minBid, dbl: call !== "Dbl", rdbl: call === "Dbl", accBids: [fc.bid].concat(fc.alt || []), optH: [], ansH: [fc.bid].concat(fc.alt || []).map(bidH).join(" or "), steps: fc.why };
+      bid: true, minBid: minBid, dbl: call !== "Dbl", rdbl: call === "Dbl", accBids: [fc.bid].concat(fc.alt || []), tips: fc.tips, optH: [], ansH: [fc.bid].concat(fc.tips ? [] : fc.alt || []).map(bidH).join(" or "), steps: fc.why };
   }
   return { make: make };
 })();
@@ -900,7 +907,8 @@ var LebGen = (function(){
     }
     updateScore();
     if (window.Sfx) Sfx.play(ok);
-    if (window.Quiz) Quiz.answered(ok, {q: cur.bigH || cur.probH, given: cur.bid ? LebGen_bidH(i) : cur.optH[i], ans: cur.ansH, why: cur.steps});
+    var tip = ok && cur.tips && cur.tips[i];                         // right, but another call is better
+    if (window.Quiz) Quiz.answered(ok, {q: cur.bigH || cur.probH, given: cur.bid ? LebGen_bidH(i) : cur.optH[i], ans: tip ? LebGen_bidH(tip.better) : cur.ansH, why: tip ? tip.why : cur.steps, tip: !!tip});
     if (cur.bid){
       var msg = document.getElementById("bbmsg");
       msg.className = "bbmsg " + (ok ? "ok" : "no");
