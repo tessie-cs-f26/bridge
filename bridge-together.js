@@ -288,40 +288,118 @@ if (typeof document !== "undefined") (function(){
   function push(){ store(); send(viewFor("N")); view = viewFor("S"); render(); }
 
   // Some networks (a phone on cell data, some routers) won't let two devices reach each other directly. Then the moves
-  // go through the connection service instead: this is a stand-in for a PeerJS connection that sends over its socket.
-  var relays = {}, needRelay = false, forceRelay = /[?&]relay=1\b/.test(location.search);
-  function Relay(p, to, cid){
-    var on = {}, r = {open: true, relay: true,
+  // go through a public message service (MQTT), encrypted with a key made from the table code.
+  var LINES = window.PAIR_LINES || ["wss://broker.emqx.io:8084/mqtt", "wss://broker.hivemq.com:8884/mqtt"];
+  var relays = {}, lines = [], sess = 0, lineAt = 0, needRelay = false, forceRelay = /[?&]relay=1\b/.test(location.search), secrets = {};
+  function secret(code){                                             // the topic to meet on, and the key
+    return secrets[code] || (secrets[code] = crypto.subtle.importKey("raw", new TextEncoder().encode(PRE + code), "PBKDF2", false, ["deriveBits"]).then(function(k){
+      return crypto.subtle.deriveBits({name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode("tessie-bridge"), iterations: 200000}, k, 512);
+    }).then(function(b){
+      var topic = "tessie-bridge/" + Array.from(new Uint8Array(b, 0, 16)).map(function(x){ return (x + 256).toString(16).slice(1); }).join("");
+      return crypto.subtle.importKey("raw", b.slice(32), "AES-GCM", false, ["encrypt", "decrypt"]).then(function(key){ return {topic: topic, key: key}; });
+    }));
+  }
+  // one connection to the message service: listens on one topic, reconnects by itself, keeps messages in order
+  function Line(url, sec, topic, up, got){
+    var ws = null, buf = new Uint8Array(0), ready = false, dead = false, heard = 0, out = Promise.resolve(), inn = Promise.resolve(), te = new TextEncoder();
+    function str(s){ var b = te.encode(s); return [b.length >> 8, b.length & 255].concat(Array.from(b)); }
+    function packet(head, parts){
+      var n = parts.reduce(function(a, p){ return a + p.length; }, 0), h = [head], m = n;
+      do { var x = m % 128; m = Math.floor(m / 128); h.push(m ? x | 128 : x); } while (m);
+      var b = new Uint8Array(h.length + n), at = h.length; b.set(h); parts.forEach(function(p){ b.set(p, at); at += p.length; });
+      if (ws && ws.readyState === 1) ws.send(b);
+    }
+    function handle(kind, b){
+      if (kind === 2){ if (b[1]) ws.close(); else packet(0x82, [[0, 1], str(topic), [0]]); }
+      else if (kind === 9){ ready = true; up(); }
+      else if (kind === 3){
+        var n = 2 + (b[0] << 8 | b[1]), body = b.slice(n);
+        inn = inn.then(function(){ return crypto.subtle.decrypt({name: "AES-GCM", iv: body.slice(0, 12)}, sec.key, body.slice(12)); })
+          .then(function(d){ if (!dead) got(JSON.parse(new TextDecoder().decode(d))); }).catch(function(){});   // anything that isn't ours is ignored
+      }
+    }
+    function open(){
+      if (dead) return;
+      buf = new Uint8Array(0); heard = Date.now();
+      try { ws = new WebSocket(url, "mqtt"); } catch(e){ return; }
+      var w = ws; w.binaryType = "arraybuffer";
+      w.onopen = function(){ packet(0x10, [str("MQTT"), [4, 2, 0, 40], str("tb" + Math.random().toString(36).slice(2, 14))]); };
+      w.onmessage = function(e){
+        if (w !== ws || dead) return;
+        heard = Date.now();
+        var d = new Uint8Array(e.data), b = new Uint8Array(buf.length + d.length); b.set(buf); b.set(d, buf.length); buf = b;
+        for (;;){
+          var len = 0, mul = 1, i = 1;
+          for (;; i++){ if (i >= buf.length) return; len += (buf[i] & 127) * mul; mul *= 128; if (!(buf[i] & 128)) break; }
+          if (buf.length < i + 1 + len) return;
+          var kind = buf[0] >> 4, body = buf.slice(i + 1, i + 1 + len); buf = buf.slice(i + 1 + len);
+          handle(kind, body);
+        }
+      };
+      w.onclose = function(){ if (w === ws){ ready = false; if (!dead) setTimeout(open, 2000); } };
+    }
+    var beat = setInterval(function(){ if (ready) packet(0xC0, []); if (ws && ws.readyState < 2 && Date.now() - heard > 45000) ws.close(); }, 15000);
+    open();
+    return {
+      send: function(to, o){
+        var iv = crypto.getRandomValues(new Uint8Array(12)), text = te.encode(JSON.stringify(o));
+        out = out.then(function(){ return crypto.subtle.encrypt({name: "AES-GCM", iv: iv}, sec.key, text); }).then(function(d){ if (ready) packet(0x30, [str(to), iv, new Uint8Array(d)]); }).catch(function(){});
+      },
+      close: function(){ dead = true; clearInterval(beat); out.then(function(){ if (ws) ws.close(); }); }
+    };
+  }
+  function closeLines(){ sess++; lines.forEach(function(l){ l.close(); }); lines = []; relays = {}; }
+  // a stand-in for a PeerJS connection
+  function Relay(cid, post){
+    var on = {}, r = {open: true, relay: true, heard: false,
       on: function(ev, f){ on[ev] = f; }, emit: function(ev, x){ if (on[ev]) on[ev](x); },
-      send: function(o){ if (r.open) p.socket.send({type: "CANDIDATE", dst: to, payload: {relay: cid, d: o}}); },
+      send: function(o){ if (r.open) post({cid: cid, d: o}); },
       close: function(){ if (!r.open) return; r.send({t: "end"}); r.open = false; delete relays[cid]; r.emit("close"); }};
     relays[cid] = r; return r;
   }
-  function listen(p){
-    p.socket.on("message", function(m){
-      var x = m && m.type === "CANDIDATE" && m.payload; if (p !== peer || !x || typeof x.relay !== "string" || !x.d) return;
-      var r = relays[x.relay];
-      if (!r && role === "host" && x.d.t === "hello"){ r = Relay(p, m.src, x.relay); accept(r); }
-      if (!r) return;
-      if (x.d.t === "end"){ r.open = false; delete relays[x.relay]; r.emit("close"); } else r.emit("data", x.d);
-    });
+  function incoming(r, d){ r.heard = true; if (d.t === "end"){ r.open = false; r.emit("close"); } else r.emit("data", d); }
+  // the host waits on every service, since the guest is the one who finds out that the direct way is blocked
+  function hostLines(){
+    closeLines(); var s = sess;
+    secret(code).then(function(sec){
+      if (s !== sess) return;
+      LINES.forEach(function(url){
+        var line = Line(url, sec, sec.topic + "/h", function(){ if (conn && conn.relay && G && G.on) push(); }, function(m){   // a move may have been lost while the line was down
+          var cid = String(m.cid), r = relays[cid]; if (!m.d) return;
+          if (!r){ if (m.d.t !== "hello" || !/^[a-z0-9]{6,12}$/.test(cid)) return; r = Relay(cid, function(o){ line.send(sec.topic + "/" + cid, o); }); accept(r); }
+          if (m.d.t === "end") delete relays[cid];
+          incoming(r, m.d);
+        });
+        lines.push(line);
+      });
+    }).catch(function(){});
+  }
+  function viaRelay(){
+    needRelay = true; conn = null; if (peer){ var p = peer; peer = null; p.destroy(); }
+    closeLines(); var s = sess;
+    secret(code).then(function(sec){
+      if (s !== sess || role !== "guest") return;
+      var cid = (Math.random().toString(36).slice(2) + "000000").slice(0, 10), line, r = Relay(cid, function(o){ line.send(sec.topic + "/h", o); });
+      line = Line(LINES[lineAt % LINES.length], sec, sec.topic + "/" + cid, function(){ hello(r); }, function(m){ if (m.d && relays[cid]) incoming(r, m.d); });
+      lines.push(line); lastSeen = Date.now(); wire(r);
+      setTimeout(function(){ if (conn === r && !r.heard){ lineAt++; viaRelay(); } }, 6000);   // no answer here: try the other service
+    }).catch(function(){});
   }
 
   function host(resume){
     role = "host"; show("waiting"); $("bigCode").textContent = code; $("waitMsg").textContent = "Setting up your table…";
-    var tries = 0;
+    var tries = 0; hostLines();
     (function open(){
       if (role !== "host") return;
       peer = new Peer(PRE + code, peerOpts());
-      listen(peer);
-      peer.on("open", function(){ tries = 0; $("waitMsg").textContent = "Waiting for your partner to join…"; if (conn && conn.relay && G && G.on) push(); });   // a move may have been lost while the line was down
+      peer.on("open", function(){ tries = 0; $("waitMsg").textContent = "Waiting for your partner to join…"; });
       peer.on("connection", accept);
       peer.on("disconnected", function(){ var p = peer; setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
       peer.on("error", function(e){
         if (e.type === "unavailable-id"){                            // after a refresh, the old connection can hold the code for a while
           peer.destroy();
           if (resume && ++tries < 25){ setTimeout(open, 3000); return; }
-          if (!resume){ code = newCode(); $("bigCode").textContent = code; store(); open(); return; }
+          if (!resume){ code = newCode(); $("bigCode").textContent = code; store(); hostLines(); open(); return; }
         }
         if (e.type === "browser-incompatible"){ reset("This browser can’t connect two players. Try Chrome or Safari.", true); return; }
         if ($("waiting").hidden) return;
@@ -361,27 +439,27 @@ if (typeof document !== "undefined") (function(){
   // ----- the guest shows what the host sends -----
   function guest(){
     role = "guest"; clearTimeout(retry);
-    if (peer) peer.destroy();
-    var p = peer = new Peer(peerOpts()); listen(p);
+    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check the code, that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 26000);
+    conn = null;
+    if (needRelay || forceRelay){ viaRelay(); return; }
+    closeLines(); if (peer) peer.destroy();
+    var p = peer = new Peer(peerOpts());
+    setTimeout(function(){ if (role === "guest" && p === peer && !(conn && conn.open)) viaRelay(); }, 6500);   // the direct way is blocked
     p.on("open", dial);
     p.on("disconnected", function(){ setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
     p.on("error", function(e){
       if (p !== peer) return;
       if (joinedOnce){ again(); return; }
       if (e.type === "peer-unavailable") reset("No table with the code " + code + ". Check it with your partner.", true);
-      else reset(e.type === "browser-incompatible" ? "This browser can’t connect two players. Try Chrome or Safari." : "Couldn’t connect. Check your internet and try again.", true);
+      else viaRelay();
     });
-    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 20000);
   }
   function dial(){
     if (role !== "guest") return;
-    if (needRelay || forceRelay){ viaRelay(); return; }
-    var c = peer.connect(PRE + code, {reliable: true, serialization: "json"}), p = peer;
+    var c = peer.connect(PRE + code, {reliable: true, serialization: "json"});
     wire(c);
     c.on("open", function(){ if (c === conn) hello(c); });
-    setTimeout(function(){ if (role === "guest" && p === peer && c === conn && !c.open){ needRelay = true; viaRelay(); try { c.close(); } catch(e){} } }, 5000);
   }
-  function viaRelay(){ var r = Relay(peer, PRE + code, Math.random().toString(36).slice(2, 12)); wire(r); hello(r); }
   function hello(c){ lastSeen = Date.now(); c.send({t: "hello", name: myName, client: client, device: window.TRIVIA_DEVICE || ""}); }
   function wire(c){
     conn = c;
@@ -405,7 +483,7 @@ if (typeof document !== "undefined") (function(){
   }, 3000);
 
   function reset(text, bad){
-    role = ""; clearTimeout(retry); if (peer) peer.destroy(); peer = conn = null; relays = {}; needRelay = false; G = view = null; tables = []; joinedOnce = false; level = 0;
+    role = ""; clearTimeout(retry); closeLines(); if (peer) peer.destroy(); peer = conn = null; needRelay = false; G = view = null; tables = []; joinedOnce = false; level = 0;
     stopSolvers();
     forget(); document.title = "Bid with a Partner"; show("login"); say(text || "", bad); board.note = ""; posting = ""; loadBoard(); $("start").disabled = $("join").disabled = false;
   }
