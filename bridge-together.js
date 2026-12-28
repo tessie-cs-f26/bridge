@@ -287,13 +287,34 @@ if (typeof document !== "undefined") (function(){
   function send(o){ if (conn && conn.open){ try { conn.send(o); } catch(e){} } }
   function push(){ store(); send(viewFor("N")); view = viewFor("S"); render(); }
 
+  // Some networks (a phone on cell data, some routers) won't let two devices reach each other directly. Then the moves
+  // go through the connection service instead: this is a stand-in for a PeerJS connection that sends over its socket.
+  var relays = {}, needRelay = false, forceRelay = /[?&]relay=1\b/.test(location.search);
+  function Relay(p, to, cid){
+    var on = {}, r = {open: true, relay: true,
+      on: function(ev, f){ on[ev] = f; }, emit: function(ev, x){ if (on[ev]) on[ev](x); },
+      send: function(o){ if (r.open) p.socket.send({type: "CANDIDATE", dst: to, payload: {relay: cid, d: o}}); },
+      close: function(){ if (!r.open) return; r.send({t: "end"}); r.open = false; delete relays[cid]; r.emit("close"); }};
+    relays[cid] = r; return r;
+  }
+  function listen(p){
+    p.socket.on("message", function(m){
+      var x = m && m.type === "CANDIDATE" && m.payload; if (p !== peer || !x || typeof x.relay !== "string" || !x.d) return;
+      var r = relays[x.relay];
+      if (!r && role === "host" && x.d.t === "hello"){ r = Relay(p, m.src, x.relay); accept(r); }
+      if (!r) return;
+      if (x.d.t === "end"){ r.open = false; delete relays[x.relay]; r.emit("close"); } else r.emit("data", x.d);
+    });
+  }
+
   function host(resume){
     role = "host"; show("waiting"); $("bigCode").textContent = code; $("waitMsg").textContent = "Setting up your table…";
     var tries = 0;
     (function open(){
       if (role !== "host") return;
       peer = new Peer(PRE + code, peerOpts());
-      peer.on("open", function(){ tries = 0; $("waitMsg").textContent = "Waiting for your partner to join…"; });
+      listen(peer);
+      peer.on("open", function(){ tries = 0; $("waitMsg").textContent = "Waiting for your partner to join…"; if (conn && conn.relay && G && G.on) push(); });   // a move may have been lost while the line was down
       peer.on("connection", accept);
       peer.on("disconnected", function(){ var p = peer; setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
       peer.on("error", function(e){
@@ -341,7 +362,7 @@ if (typeof document !== "undefined") (function(){
   function guest(){
     role = "guest"; clearTimeout(retry);
     if (peer) peer.destroy();
-    var p = peer = new Peer(peerOpts());
+    var p = peer = new Peer(peerOpts()); listen(p);
     p.on("open", dial);
     p.on("disconnected", function(){ setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
     p.on("error", function(e){
@@ -350,12 +371,20 @@ if (typeof document !== "undefined") (function(){
       if (e.type === "peer-unavailable") reset("No table with the code " + code + ". Check it with your partner.", true);
       else reset(e.type === "browser-incompatible" ? "This browser can’t connect two players. Try Chrome or Safari." : "Couldn’t connect. Check your internet and try again.", true);
     });
-    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Your network may block this kind of connection. Try another Wi-Fi or a phone hotspot.", true); }, 20000);
+    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 20000);
   }
   function dial(){
     if (role !== "guest") return;
-    var c = peer.connect(PRE + code, {reliable: true, serialization: "json"}); conn = c;
-    c.on("open", function(){ lastSeen = Date.now(); c.send({t: "hello", name: myName, client: client, device: window.TRIVIA_DEVICE || ""}); });
+    if (needRelay || forceRelay){ viaRelay(); return; }
+    var c = peer.connect(PRE + code, {reliable: true, serialization: "json"}), p = peer;
+    wire(c);
+    c.on("open", function(){ if (c === conn) hello(c); });
+    setTimeout(function(){ if (role === "guest" && p === peer && c === conn && !c.open){ needRelay = true; viaRelay(); try { c.close(); } catch(e){} } }, 5000);
+  }
+  function viaRelay(){ var r = Relay(peer, PRE + code, Math.random().toString(36).slice(2, 12)); wire(r); hello(r); }
+  function hello(c){ lastSeen = Date.now(); c.send({t: "hello", name: myName, client: client, device: window.TRIVIA_DEVICE || ""}); }
+  function wire(c){
+    conn = c;
     c.on("data", function(m){
       if (c !== conn || !m) return;
       lastSeen = Date.now();
@@ -368,13 +397,15 @@ if (typeof document !== "undefined") (function(){
   function again(){ if (role !== "guest") return; if (view){ view.on = false; render(); } clearTimeout(retry); retry = setTimeout(guest, 2500); }
 
   // a quiet line means the other device is gone (asleep, closed or offline)
+  var tick = 0;
   setInterval(function(){
-    if (role === "guest" && joinedOnce && conn && conn.open){ send({t: "ping"}); if (Date.now() - lastSeen > 10000) { lastSeen = Date.now(); again(); } }
-    if (role === "host" && G && G.on && Date.now() - lastSeen > 12000) lostGuest();
+    var far = conn && conn.relay; tick++;                            // half as many check-ins through the service
+    if (role === "guest" && joinedOnce && conn && conn.open){ if (!far || tick % 2) send({t: "ping"}); if (Date.now() - lastSeen > (far ? 16000 : 10000)) { lastSeen = Date.now(); again(); } }
+    if (role === "host" && G && G.on && Date.now() - lastSeen > (far ? 18000 : 12000)) lostGuest();
   }, 3000);
 
   function reset(text, bad){
-    role = ""; clearTimeout(retry); if (peer) peer.destroy(); peer = conn = null; G = view = null; tables = []; joinedOnce = false; level = 0;
+    role = ""; clearTimeout(retry); if (peer) peer.destroy(); peer = conn = null; relays = {}; needRelay = false; G = view = null; tables = []; joinedOnce = false; level = 0;
     stopSolvers();
     forget(); document.title = "Bid with a Partner"; show("login"); say(text || "", bad); board.note = ""; posting = ""; loadBoard(); $("start").disabled = $("join").disabled = false;
   }
