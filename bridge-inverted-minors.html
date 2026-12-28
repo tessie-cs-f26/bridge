@@ -272,7 +272,7 @@ footer p{margin:.25rem 0}
       <li><strong>Opener’s rebid</strong> after the inverted raise:
         <ul>
           <li>12 HCP or fewer, a dead minimum: 3 of the minor, even with stoppers.</li>
-          <li>Every side suit stopped: 2NT, which is forcing. That goes for balanced hands with 18 or 19 HCP too: plan to bid 3NT if partner signs off, or to invite a slam with 4NT if partner bids 3NT. A jump to 3NT shows 18 HCP with no interest in slam, so with 18 it counts, with a popup.</li>
+          <li>Every side suit stopped: 2NT, which is forcing. That goes for balanced hands with 18 or 19 HCP too: plan to bid 3NT if partner signs off, or to invite a slam with 4NT if partner bids 3NT. The exception is 18 HCP with fewer than 4 controls (an ace is 2, a king is 1): jump to 3NT, which says you’re not interested in slam. There, 2NT still counts, with a popup.</li>
           <li>Otherwise, bid your cheapest stopper. Skipping a suit says it isn’t stopped. After 1♦︎, 2♦︎, a bid of 3♣︎ shows a club stopper.</li>
           <li>14 or more HCP, 5 or more cards in the minor, and a small singleton or a void: jump in the short suit, a splinter, if the other side suits are stopped. (After 1♦︎, only in a major.) Showing a stopper counts too, with a popup. If another side suit is also unstopped, show your cheapest stopper first, so there’s room to find the best game.</li>
         </ul></li>
@@ -552,9 +552,13 @@ function plusOne(text, el){
     if (!have.length) return h <= 14 ? {acc: [three], code: "none", why: "You have " + h + " HCP but no stopper in " + list(sd).replace(" and ", " or ") + ", so there’s nothing to show. Bid " + three + "."} : null;
     var a;
     if (!miss.length) a = {acc: ["2NT"], code: "nt", why: "You have stoppers in " + list(sd) + ". Bid 2NT, which shows every side suit stopped and is forcing."};
-    if (!miss.length && h >= 18 && Math.min.apply(null, L) >= 2){     // balanced 18-19: 2NT first, since it's forcing. 3NT is for an 18 that isn't interested in slam
+    if (!miss.length && h >= 18 && Math.min.apply(null, L) >= 2){     // balanced 18-19: 2NT first, since it's forcing. 3NT is for an 18 with too few controls for slam
       a.why += " You’re too strong for a 1NT opening, but there’s no need to jump, because partner can’t pass 2NT. If partner signs off in " + three + ", go on to 3NT. If partner bids 3NT, you can invite a slam with 4NT.";
-      if (h === 18){ a.acc.push("3NT"); a.soft = true; a.tips = {"3NT": {better: "2NT", why: "Jumping to 3NT shows 18 HCP with no interest in slam. " + a.why}}; }
+      var ctl = hand.reduce(function(n, x){ return n + (x.indexOf(0) >= 0 ? 2 : 0) + (x.indexOf(1) >= 0 ? 1 : 0); }, 0);   // controls: ace 2, king 1
+      if (h === 18 && !d && ctl < 4){
+        var nw = "You have stoppers in " + list(sd) + " and 18 HCP, but only " + ctl + " control" + (ctl === 1 ? "" : "s") + " (an ace is 2, a king is 1). With fewer than 4, you’re not interested in slam. Jump to 3NT to say so.";
+        a = {acc: ["3NT", "2NT"], code: "nt", why: nw, tips: tipsFor(["2NT"], "3NT", nw)};
+      }
     }
     else if (miss.length){
       var b = showBid(m, have[0]), skip = sd.slice(0, sd.indexOf(have[0]));
@@ -645,7 +649,7 @@ function plusOne(text, el){
         if (!a || kindOf(a) !== want) continue;
         return {part: 2, hand: d.north, other: d.south, m: m, calls: [d.open, "Pass", raise, "Pass"], a: a};
       }
-      var o = openerFor(d.north, m, 0); if (!o || o.code === "splinter") continue;
+      var o = openerFor(d.north, m, 0); if (!o || o.code === "splinter" || o.acc[0] === "3NT") continue;   // this part doesn't cover answering those
       a = withNear(function(k){ return responderFor(d.south, m, o.acc[0], k); }, function(c2, w){ return w.code === "afterNT"; });
       if (!a || a.code !== want) continue;
       return {part: 3, hand: d.south, other: d.north, m: m, calls: [d.open, "Pass", raise, "Pass", o.acc[0], "Pass"], a: a};
