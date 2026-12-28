@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Partnership Match Game</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf7; --ink:#1d2a5c; --muted:#6b7394; --line:#d9dcea; --field:#ffffff;
+  --unit:#e9b414; --rod:#3a6fd0; --good:#1f8456; --bad:#c9403a;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+    --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+  --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+  color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; min-height:100%;
+  background:var(--paper); color:var(--ink);
+  font-family:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric:tabular-nums;
+  line-height:1.45;
+}
+.app{max-width:40rem; margin:0 auto; padding:1.25rem 1.25rem 2rem}
+header{display:flex; align-items:center; gap:.85rem}
+header svg{flex:none; width:3.6rem; height:auto}
+h1{margin:0; font-size:2rem; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.sub{margin:.35rem 0 0; color:var(--muted); font-size:.95rem; max-width:34rem}
+
+
+[hidden]{display:none !important}
+button:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.red{color:#d23b34} .org{color:#e07a10} .grn{color:#1f8a4c} .blk{color:var(--ink)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .red{color:#ff7a73} :root:not([data-theme="light"]) .org{color:#ffa94d} :root:not([data-theme="light"]) .grn{color:#4cc48b} }
+.top-home{display:inline-block; font-size:.85rem; color:var(--muted); text-decoration:none; margin-bottom:.6rem}
+.primary{font:inherit; font-weight:700; font-size:1.05rem; color:var(--paper); background:var(--rod); border:2px solid var(--rod); border-radius:999px; padding:.65rem 1.5rem; cursor:pointer; touch-action:manipulation}
+.primary:disabled{opacity:.5; cursor:default}
+.ghost{font:inherit; font-weight:700; font-size:1.05rem; color:var(--rod); background:transparent; border:2px solid var(--rod); border-radius:999px; padding:.65rem 1.5rem; cursor:pointer; touch-action:manipulation}
+.link{font:inherit; font-size:.88rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer; padding:.4rem}
+details.rules{margin:.9rem 0 0; font-size:.92rem} details.rules summary{cursor:pointer; color:var(--rod); font-weight:500}
+details.rules ul{margin:.4rem 0 0; padding-left:1.3rem} details.rules li{margin:.3rem 0}
+.panel{margin:1.4rem 0 0}
+.panel label{display:block; font-size:.95rem; font-weight:500; margin-bottom:.35rem}
+input{font:inherit; font-size:1.05rem; padding:.6rem .9rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); color:var(--ink); width:100%; max-width:20rem}
+.ways{display:grid; grid-template-columns:repeat(auto-fit, minmax(15rem, 1fr)); gap:1.5rem 2rem; margin-top:1.5rem}
+.ways h2{font-size:1.1rem; margin:0 0 .25rem} .ways p{margin:0 0 .8rem; color:var(--muted); font-size:.92rem}
+.len{display:inline-flex; border:1.5px solid var(--line); border-radius:999px; padding:2px; background:var(--field); margin-bottom:.8rem} .len button{font:inherit; font-size:.95rem; color:var(--ink); background:transparent; border:0; padding:.45rem 1rem; border-radius:999px; cursor:pointer} .len button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.sr{position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%)}
+.joinrow{display:flex; gap:.6rem} .joinrow input{max-width:8.5rem; text-transform:uppercase; letter-spacing:.18em; font-weight:700}
+.msg{min-height:1.5em; margin:1rem 0 0; font-size:.95rem} .msg.bad{color:var(--bad)}
+.wait{text-align:center; padding:1.5rem 0}
+.code{font-size:3.4rem; font-weight:700; letter-spacing:.16em; margin:.2rem 0 .6rem .16em; line-height:1.1}
+.wait .row2{display:flex; gap:.7rem; justify-content:center; flex-wrap:wrap}
+.bar{display:flex; flex-wrap:wrap; justify-content:space-between; gap:.2rem 1.2rem; margin-top:1rem; font-size:.92rem; color:var(--muted)} .bar b{color:var(--ink)}
+.banner{margin:.8rem 0 0; padding:.55rem .8rem; border-radius:10px; border:1.5px solid var(--bad); font-size:.92rem}
+.banner.ask{border-color:var(--rod); display:flex; flex-wrap:wrap; gap:.5rem .7rem; align-items:center} .banner.ask span{flex:1 1 14rem} .banner.ask button{font-size:.92rem; padding:.4rem 1rem}
+.ghost.sm, .primary.sm{font-size:.92rem; padding:.4rem 1rem}
+.turn{margin:1.1rem 0 .5rem; font-size:1.15rem; font-weight:700; text-align:center} .turn.off{color:var(--muted); font-weight:500}
+.acts{display:flex; flex-wrap:wrap; gap:.7rem; justify-content:center; align-items:center; margin-top:1.3rem}
+h3.sec{font-size:1rem; margin:1.6rem 0 .5rem; font-weight:500}
+.row3{display:flex; flex-wrap:wrap; gap:.6rem; align-items:center} .row3 input{flex:1 1 12rem; max-width:none; width:auto}
+@media (max-width:34rem){ .playing header svg, .playing .sub{display:none} .playing h1{font-size:1.25rem} .playing .rules:not([open]){margin-top:.3rem} .playing .bar{margin-top:.5rem} }
+.qsec{font-size:.95rem; font-weight:500; color:var(--muted); margin:1.2rem 0 .5rem}
+.pre{margin:0 0 .7rem; font-size:1.05rem}
+.auc{width:100%; border-collapse:collapse; table-layout:fixed; text-align:center; font-size:1.25rem; background:var(--field); border:1.5px solid var(--line); border-radius:12px; border-spacing:0; overflow:hidden}
+.auc th{font-size:.8rem; font-weight:500; color:var(--muted); padding:.4rem .1rem; border-bottom:1.5px solid var(--line)} .auc th.us{color:var(--ink); font-weight:700}
+.auc td{padding:.3rem .1rem; height:2.4rem; font-weight:700} .auc td.them{font-weight:400}
+.auc td.us, .auc th.us{background:color-mix(in srgb, var(--rod) 9%, transparent)} .auc td.key{background:color-mix(in srgb, var(--unit) 38%, transparent)}
+u{text-decoration-thickness:2px; text-underline-offset:3px} .note{margin:.35rem 0 0; font-size:.88rem; color:var(--muted)}
+.askl{margin:1.1rem 0 .6rem; font-size:1.2rem; font-weight:700}
+.choices{display:flex; flex-direction:column; gap:.5rem; margin-top:.8rem}
+.ch{font:inherit; font-size:1.05rem; text-align:left; display:flex; align-items:center; gap:.7rem; width:100%; min-height:3rem; padding:.5rem .8rem; border-radius:12px; border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer; touch-action:manipulation}
+.ch b{flex:none; width:1.2rem; color:var(--muted)} .ch .ct{flex:1 1 auto; min-width:0; overflow-wrap:anywhere} .ch.on{border-color:var(--rod); box-shadow:0 0 0 1.5px var(--rod)} .ch.on b{color:var(--rod)} .ch.hit{border-color:var(--good); box-shadow:0 0 0 1.5px var(--good)} .ch.dim{opacity:.55} .ch:disabled{cursor:default}
+.wrote{display:block; font-size:.95rem; color:var(--muted)}
+.tag{flex:none; max-width:8rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.82rem; font-weight:700; padding:.15rem .6rem; border-radius:999px; border:1.5px solid var(--ink); color:var(--ink)} .tag.me{background:var(--ink); color:var(--paper)}
+.write{margin:.8rem 0 0} .write label{display:block; font-weight:500; font-size:.95rem; margin-bottom:.35rem}
+.turn{margin:1.1rem 0 0; text-align:center} .turn.off{color:var(--muted)}
+.verdict{margin:1rem 0 0; font-size:1.25rem; font-weight:700} .verdict.good{color:var(--good)} .verdict.bad{color:var(--bad)}
+.res{text-align:center; margin:1.2rem 0 0} .res .big{font-size:3rem; font-weight:700; line-height:1.1} .res p{margin:.3rem 0 0}
+.wait .small{color:var(--muted); font-size:.9rem}
+.talk{margin:.4rem 0 0; padding-left:2rem} .talk li{margin:0; padding:.6rem 0; border-top:1.5px solid var(--line)} .talk .pa{font-weight:500; margin-bottom:.2rem}
+footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px solid var(--line); padding-top:.7rem}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="top-home" href="./">← All bridge games</a>
+  <header>
+    <svg viewBox="0 0 64 40" aria-hidden="true"><rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/><text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif"><tspan fill="#ffffff">♠</tspan><tspan fill="#ffb3ae">♥︎</tspan><tspan fill="#ffc98a">♦︎</tspan><tspan fill="#9be3b8">♣</tspan></text></svg>
+    <div><h1>Partnership Match Game</h1><p class="sub">Same auction, two devices. Do you and your partner agree on what it means?</p></div>
+  </header>
+  <details class="rules">
+    <summary>How it works</summary>
+    <ul>
+      <li><strong>The goal is to match your partner.</strong> There’s no right answer to these. You both see the same auction and pick what the underlined call means in your partnership.</li>
+      <li><strong>No agreement yet?</strong> Pick what you think your partner would pick. If nothing fits, choose “Something else” and write it in a few words.</li>
+      <li><strong>Answer in private.</strong> Your partner’s answer stays hidden until you’ve both answered. You can change yours until then. No talking!</li>
+      <li><strong>Then compare.</strong> A match is 1 point. If you don’t match, talk it over before you go on. You both press Next.</li>
+      <li><strong>At the end</strong> you get a list of everything to talk over, and you can try just those again.</li>
+      <li><strong>Your side</strong> is the shaded columns. The call in question was made by you or your partner.</li>
+      <li>The main set has 21 questions and the bonus set has 13. Keyboard: A, B, C… to answer, Enter to go on.</li>
+    </ul>
+  </details>
+
+  <main>
+  <section id="login" class="panel">
+    <label for="name">Your name</label>
+    <input id="name" maxlength="20" autocomplete="nickname">
+    <div class="ways">
+      <div><h2>Start a table</h2><p>You’ll get a code to give your partner.</p><div class="len" role="group" aria-label="Questions"><button type="button" data-set="main" aria-pressed="true">Main 21</button><button type="button" data-set="bonus" aria-pressed="false">Bonus 13</button><button type="button" data-set="all" aria-pressed="false">All 34</button></div><br><button type="button" class="primary" id="start">Start a table</button></div>
+      <div><h2>Join a table</h2><p>Type the code from your partner.</p><form class="joinrow" id="joinForm"><input id="code" maxlength="4" aria-label="Table code" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="primary" id="join">Join</button></form></div>
+    </div>
+    <p class="msg" id="msg" role="status"></p>
+  </section>
+  <section id="waiting" class="wait" hidden>
+    <p id="waitTop">Your table code</p>
+    <div class="code" id="bigCode"></div>
+    <p id="waitMsg" role="status">Waiting for your partner to join…</p>
+    <p class="small">Keep this page on your screen until they join. The code stays the same if you step away and come back.</p>
+    <div class="row2"><button type="button" class="ghost" id="copy">Copy the link</button><button type="button" class="link" id="leave1">Leave</button></div>
+  </section>
+  <section id="game" hidden></section>
+  </main>
+  <footer>Questions adapted from the Match Game Exercise at the 2026 Sam Amer US Junior Bridge Championships (USBF). The two devices connect directly to each other, with PeerJS making the introduction. If a network blocks that, the answers go encrypted through a public message service (EMQX or HiveMQ).</footer>
+</div>
+<script src="quit-confirm.js?v=1"></script>
+<script src="peerjs.min.js"></script>
+<script src="bridge-match.js?v=1"></script>
+</body>
+</html>
