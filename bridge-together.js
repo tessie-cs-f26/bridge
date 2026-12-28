@@ -336,11 +336,13 @@ if (typeof document !== "undefined") (function(){
           handle(kind, body);
         }
       };
-      w.onclose = function(){ if (w === ws){ ready = false; if (!dead) setTimeout(open, 2000); } };
+      w.onclose = function(){ if (w === ws){ ready = false; if (!dead) setTimeout(function(){ if (!ws || ws.readyState > 1) open(); }, 2000); } };
     }
     var beat = setInterval(function(){ if (ready) packet(0xC0, []); if (ws && ws.readyState < 2 && Date.now() - heard > 45000) ws.close(); }, 15000);
     open();
     return {
+      up: function(){ return ready; },
+      wake: function(){ if (dead) return; var w = ws; ws = null; ready = false; if (w) try { w.close(); } catch(e){} open(); },
       send: function(to, o){
         var iv = crypto.getRandomValues(new Uint8Array(12)), text = te.encode(JSON.stringify(o));
         out = out.then(function(){ return crypto.subtle.encrypt({name: "AES-GCM", iv: iv}, sec.key, text); }).then(function(d){ if (ready) packet(0x30, [str(to), iv, new Uint8Array(d)]); }).catch(function(){});
@@ -364,7 +366,7 @@ if (typeof document !== "undefined") (function(){
     secret(code).then(function(sec){
       if (s !== sess) return;
       LINES.forEach(function(url){
-        var line = Line(url, sec, sec.topic + "/h", function(){ if (conn && conn.relay && G && G.on) push(); }, function(m){   // a move may have been lost while the line was down
+        var line = Line(url, sec, sec.topic + "/h", function(){ had = true; if (!$("waiting").hidden) $("waitMsg").textContent = WAITING; if (conn && conn.relay && G && G.on) push(); }, function(m){   // a move may have been lost while the line was down
           var cid = String(m.cid), r = relays[cid]; if (!m.d) return;
           if (!r){ if (m.d.t !== "hello" || !/^[a-z0-9]{6,12}$/.test(cid)) return; r = Relay(cid, function(o){ line.send(sec.topic + "/" + cid, o); }); accept(r); }
           if (m.d.t === "end") delete relays[cid];
@@ -387,24 +389,26 @@ if (typeof document !== "undefined") (function(){
   }
 
   function host(resume){
-    role = "host"; show("waiting"); $("bigCode").textContent = code; $("waitMsg").textContent = "Setting up your table…";
-    var tries = 0; hostLines();
-    (function open(){
-      if (role !== "host") return;
+    role = "host"; keepOn(); show("waiting"); $("bigCode").textContent = code; $("waitMsg").textContent = "Setting up your table…";
+    var tries = 0; had = !!resume; hostLines();                        // had: this table has had its code, and the partner may know it, so the code must not change
+    (reopen = function open(){
+      if (role !== "host" || reopen !== open) return;
+      if (peer) peer.destroy();
+      downAt = Date.now();
       peer = new Peer(PRE + code, peerOpts());
-      peer.on("open", function(){ tries = 0; $("waitMsg").textContent = "Waiting for your partner to join…"; });
+      peer.on("open", function(){ tries = 0; had = true; $("waitMsg").textContent = WAITING; });
       peer.on("connection", accept);
       peer.on("disconnected", function(){ var p = peer; setTimeout(function(){ if (p === peer && !p.destroyed && p.disconnected) try { p.reconnect(); } catch(e){} }, 1500); });
       peer.on("error", function(e){
         if (e.type === "unavailable-id"){                            // after a refresh, the old connection can hold the code for a while
           peer.destroy();
-          if (resume && ++tries < 25){ setTimeout(open, 3000); return; }
-          if (!resume){ code = newCode(); $("bigCode").textContent = code; store(); hostLines(); open(); return; }
+          if (had) return;                                           // the watchdog below tries again; the message service answers meanwhile
+          code = newCode(); $("bigCode").textContent = code; store(); hostLines(); open(); return;
         }
         if (e.type === "browser-incompatible"){ reset("This browser can’t connect two players. Try Chrome or Safari.", true); return; }
         if ($("waiting").hidden) return;
-        $("waitMsg").textContent = "Can’t reach the connection service. Check your internet. Trying again…";
-        if (peer.destroyed || !peer.open){ peer.destroy(); if (++tries < 40) setTimeout(open, 4000); }
+        if (!lines.some(function(l){ return l.up(); })) $("waitMsg").textContent = "Can’t reach the connection service. Check your internet. Trying again…";
+        if (peer.destroyed || !peer.open){ peer.destroy(); if (!had && ++tries < 40) setTimeout(function(){ if (peer && peer.destroyed) open(); }, 4000); }
       });
     })();
   }
@@ -438,8 +442,8 @@ if (typeof document !== "undefined") (function(){
 
   // ----- the guest shows what the host sends -----
   function guest(){
-    role = "guest"; clearTimeout(retry);
-    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check the code, that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 26000);
+    role = "guest"; keepOn(); clearTimeout(retry);
+    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check the code, that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 60000);
     conn = null;
     if (needRelay || forceRelay){ viaRelay(); return; }
     closeLines(); if (peer) peer.destroy();
@@ -450,8 +454,9 @@ if (typeof document !== "undefined") (function(){
     p.on("error", function(e){
       if (p !== peer) return;
       if (joinedOnce){ again(); return; }
-      if (e.type === "peer-unavailable") reset("No table with the code " + code + ". Check it with your partner.", true);
-      else viaRelay();
+      // the table may be on a phone that is asleep or showing another app, so keep looking for a while
+      if (e.type === "peer-unavailable") say("Can’t find table " + code + " yet. Still looking… Check the code, and ask your partner to keep the game open on their screen.", true);
+      viaRelay();
     });
   }
   function dial(){
@@ -474,16 +479,35 @@ if (typeof document !== "undefined") (function(){
   }
   function again(){ if (role !== "guest") return; if (view){ view.on = false; render(); } clearTimeout(retry); retry = setTimeout(guest, 2500); }
 
+  // back from another app or a sleeping screen: phones cut the connections meanwhile, often without saying so
+  var WAITING = "Waiting for your partner to join…", had = false, hidAt = 0, reopen = null, downAt = 0;
+  function awake(){
+    var away = hidAt ? Date.now() - hidAt : 0; hidAt = 0; keepOn();
+    if (away < 4000 || !role) return;
+    if (role === "guest"){ guest(); return; }
+    lines.forEach(function(l){ l.wake(); });
+    if (reopen && !(conn && conn.open && !conn.relay)) reopen();
+  }
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) hidAt = Date.now(); else awake(); });
+  window.addEventListener("online", function(){ if (role){ hidAt = hidAt || Date.now() - 5000; if (!document.hidden) awake(); } });
+  // while a table is open, keep the screen from going to sleep
+  var lock = null;
+  function keepOn(){
+    if (!role || lock || document.hidden || !navigator.wakeLock) return;
+    lock = "asking"; navigator.wakeLock.request("screen").then(function(l){ if (!role){ l.release(); lock = null; return; } lock = l; l.addEventListener("release", function(){ if (lock === l) lock = null; }); }).catch(function(){ lock = null; });
+  }
+
   // a quiet line means the other device is gone (asleep, closed or offline)
   var tick = 0;
   setInterval(function(){
     var far = conn && conn.relay; tick++;                            // half as many check-ins through the service
     if (role === "guest" && joinedOnce && conn && conn.open){ if (!far || tick % 2) send({t: "ping"}); if (Date.now() - lastSeen > (far ? 16000 : 10000)) { lastSeen = Date.now(); again(); } }
+    if (role === "host" && reopen){ if (peer && peer.open) downAt = Date.now(); else if (Date.now() - downAt > 6000 && !(conn && conn.open && !conn.relay)) reopen(); }
     if (role === "host" && G && G.on && Date.now() - lastSeen > (far ? 18000 : 12000)) lostGuest();
   }, 3000);
 
   function reset(text, bad){
-    role = ""; clearTimeout(retry); closeLines(); if (peer) peer.destroy(); peer = conn = null; needRelay = false; G = view = null; tables = []; joinedOnce = false; level = 0;
+    role = ""; reopen = null; if (lock && lock.release) lock.release().catch(function(){}); clearTimeout(retry); closeLines(); if (peer) peer.destroy(); peer = conn = null; needRelay = false; G = view = null; tables = []; joinedOnce = false; level = 0;
     stopSolvers();
     forget(); document.title = "Bid with a Partner"; show("login"); say(text || "", bad); board.note = ""; posting = ""; loadBoard(); $("start").disabled = $("join").disabled = false;
   }
@@ -712,8 +736,11 @@ if (typeof document !== "undefined") (function(){
     say("Joining table " + code + "…"); $("start").disabled = $("join").disabled = true; joinedOnce = false; guest();
   });
   $("leave1").addEventListener("click", leave);
+  // on a phone, the share sheet sends the link without leaving the page
+  var phone = !!navigator.share && window.matchMedia && matchMedia("(pointer: coarse)").matches; if (phone) $("copy").textContent = "Share the link";
   $("copy").addEventListener("click", function(){
     var u = location.href.split(/[?#]/)[0] + "?table=" + code, b = $("copy");
+    if (phone){ navigator.share({title: "Bid with a Partner", text: "Join my bridge table: " + code, url: u}).catch(function(){}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(u) : Promise.reject()).then(function(){ b.textContent = "Copied"; }, function(){ window.prompt("Copy this link:", u); }).then(function(){ setTimeout(function(){ b.textContent = "Copy the link"; }, 1500); });
   });
   try { $("name").value = localStorage.getItem("trivia:name") || ""; } catch(e){}

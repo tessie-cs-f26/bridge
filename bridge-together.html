@@ -95,7 +95,7 @@ input{font:inherit; font-size:1.05rem; padding:.6rem .9rem; border:1.5px solid v
 .bb.on{background:var(--rod); border-color:var(--rod); color:var(--paper)} .bb:disabled{opacity:.28; cursor:default}
 .says{list-style:none; margin:.5rem 0 0; padding:0; font-size:.86rem; color:var(--muted)} .says li{margin:.15rem 0} .says b{color:var(--ink)} .bb.dbl{color:var(--bad); border-color:var(--bad); min-width:4rem} .bb.pass ~ .bb.dbl{font-size:1.05rem}
 .res{text-align:center; margin:1.2rem 0 0} .res .imps{font-size:2.6rem; font-weight:700; line-height:1.1} .res .imps.good, .res .verdict.good{color:var(--good)} .res .imps.bad{color:var(--bad)} .res .verdict{margin-top:.6rem; font-weight:500} .res p{margin:.2rem 0 0}
-.res .small{color:var(--muted); font-size:.9rem}
+.res .small, .wait .small{color:var(--muted); font-size:.9rem}
 .cmp{width:100%; border-collapse:collapse; margin-top:1rem; font-size:.98rem} .cmp th{font-size:.8rem; font-weight:500; color:var(--muted); text-align:right; padding:.3rem .4rem; vertical-align:bottom}
 .cmp td{padding:.45rem .4rem; border-top:1.5px solid var(--line); text-align:right} .cmp th:first-child, .cmp td:first-child{text-align:left} .cmp td b{font-weight:700}
 .cmp caption{text-align:left; font-weight:500; padding-bottom:.2rem}
@@ -149,6 +149,7 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
     <p id="waitTop">Your table code</p>
     <div class="code" id="bigCode"></div>
     <p id="waitMsg" role="status">Waiting for your partner to join…</p>
+    <p class="small">Keep this page on your screen until they join. The code stays the same if you step away and come back.</p>
     <div class="row2"><button type="button" class="ghost" id="copy">Copy the link</button><button type="button" class="link" id="leave1">Leave</button></div>
   </section>
   <section id="game" hidden></section>
@@ -159,6 +160,6 @@ footer{margin-top:1.8rem; color:var(--muted); font-size:.82rem; border-top:1px s
 <script src="quit-confirm.js?v=1"></script>
 <script src="peerjs.min.js"></script>
 <script src="bridge-robots.js?v=2"></script>
-<script src="bridge-together.js?v=19"></script>
+<script src="bridge-together.js?v=20"></script>
 </body>
 </html>
