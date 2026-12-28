@@ -272,7 +272,7 @@ footer p{margin:.25rem 0}
       <li><strong>Opener’s rebid</strong> after the inverted raise:
         <ul>
           <li>12 HCP or fewer, a dead minimum: 3 of the minor, even with stoppers.</li>
-          <li>Every side suit stopped: 2NT, which is forcing.</li>
+          <li>Every side suit stopped: 2NT, which is forcing. That goes for balanced hands with 18 or 19 HCP too: plan to bid 3NT if partner signs off, or to invite a slam with 4NT if partner bids 3NT. A jump to 3NT shows 18 HCP with no interest in slam, so with 18 it counts, with a popup.</li>
           <li>Otherwise, bid your cheapest stopper. Skipping a suit says it isn’t stopped. After 1♦︎, 2♦︎, a bid of 3♣︎ shows a club stopper.</li>
           <li>14 or more HCP, 5 or more cards in the minor, and a small singleton or a void: jump in the short suit, a splinter, if the other side suits are stopped. (After 1♦︎, only in a major.) Showing a stopper counts too, with a popup. If another side suit is also unstopped, show your cheapest stopper first, so there’s room to find the best game.</li>
         </ul></li>
@@ -552,7 +552,11 @@ function plusOne(text, el){
     if (!have.length) return h <= 14 ? {acc: [three], code: "none", why: "You have " + h + " HCP but no stopper in " + list(sd).replace(" and ", " or ") + ", so there’s nothing to show. Bid " + three + "."} : null;
     var a;
     if (!miss.length) a = {acc: ["2NT"], code: "nt", why: "You have stoppers in " + list(sd) + ". Bid 2NT, which shows every side suit stopped and is forcing."};
-    else {
+    if (!miss.length && h >= 18 && Math.min.apply(null, L) >= 2){     // balanced 18-19: 2NT first, since it's forcing. 3NT is for an 18 that isn't interested in slam
+      a.why += " You’re too strong for a 1NT opening, but there’s no need to jump, because partner can’t pass 2NT. If partner signs off in " + three + ", go on to 3NT. If partner bids 3NT, you can invite a slam with 4NT.";
+      if (h === 18){ a.acc.push("3NT"); a.soft = true; a.tips = {"3NT": {better: "2NT", why: "Jumping to 3NT shows 18 HCP with no interest in slam. " + a.why}}; }
+    }
+    else if (miss.length){
       var b = showBid(m, have[0]), skip = sd.slice(0, sd.indexOf(have[0]));
       a = {acc: [b], code: "stop", why: "Show stoppers up the line. Your cheapest one is in " + SNAME[have[0]] + ", so bid " + b + "." + (skip.length ? " Skipping " + list(skip) + " tells partner you don’t have " + (skip.length > 1 ? "those stopped." : "that suit stopped.") : "")};
     }
