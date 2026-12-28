@@ -384,7 +384,8 @@ if (typeof document !== "undefined") (function(){
       var cid = (Math.random().toString(36).slice(2) + "000000").slice(0, 10), line, r = Relay(cid, function(o){ line.send(sec.topic + "/h", o); });
       line = Line(LINES[lineAt % LINES.length], sec, sec.topic + "/" + cid, function(){ hello(r); }, function(m){ if (m.d && relays[cid]) incoming(r, m.d); });
       lines.push(line); lastSeen = Date.now(); wire(r);
-      setTimeout(function(){ if (conn === r && !r.heard){ lineAt++; viaRelay(); } }, 6000);   // no answer here: try the other service
+      setTimeout(function(){ if (conn !== r || r.heard) return;
+        if (++lineAt % LINES.length) viaRelay(); else { needRelay = false; guest(true); } }, 6000);   // no answer here: try the other service, then the direct way again
     }).catch(function(){});
   }
 
@@ -441,9 +442,9 @@ if (typeof document !== "undefined") (function(){
   function lostGuest(){ if (!G || !G.on) return; G.on = false; conn = null; push(); }
 
   // ----- the guest shows what the host sends -----
-  function guest(){
-    role = "guest"; keepOn(); clearTimeout(retry);
-    if (!joinedOnce) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check the code, that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 60000);
+  function guest(still){                                            // still: goes on with the same search
+    role = "guest"; keepOn(); if (!still) clearTimeout(retry);
+    if (!joinedOnce && !still) retry = setTimeout(function(){ if (role === "guest" && !joinedOnce) reset("Found no answer from table " + code + ". Check the code, that your partner still has the table open, and that you’ve both refreshed the page.", true); }, 60000);
     conn = null;
     if (needRelay || forceRelay){ viaRelay(); return; }
     closeLines(); if (peer) peer.destroy();
@@ -455,7 +456,7 @@ if (typeof document !== "undefined") (function(){
       if (p !== peer) return;
       if (joinedOnce){ again(); return; }
       // the table may be on a phone that is asleep or showing another app, so keep looking for a while
-      if (e.type === "peer-unavailable") say("Can’t find table " + code + " yet. Still looking… Check the code, and ask your partner to keep the game open on their screen.", true);
+      if (e.type === "peer-unavailable") { say("Can’t find table " + code + " yet. Still looking… Check the code, and ask your partner to keep the game open on their screen.", true); $("start").disabled = $("join").disabled = false; }
       viaRelay();
     });
   }
@@ -477,7 +478,7 @@ if (typeof document !== "undefined") (function(){
     });
     c.on("close", function(){ if (c === conn && role === "guest" && joinedOnce) again(); });
   }
-  function again(){ if (role !== "guest") return; if (view){ view.on = false; render(); } clearTimeout(retry); retry = setTimeout(guest, 2500); }
+  function again(){ if (role !== "guest") return; if (view){ view.on = false; render(); } clearTimeout(retry); retry = setTimeout(function(){ guest(); }, 2500); }
 
   // back from another app or a sleeping screen: phones cut the connections meanwhile, often without saying so
   var WAITING = "Waiting for your partner to join…", had = false, hidAt = 0, reopen = null, downAt = 0;
@@ -733,7 +734,7 @@ if (typeof document !== "undefined") (function(){
     e.preventDefault(); if (!login()) return;
     code = $("code").value.toUpperCase().replace(/[^A-Z]/g, "");
     if (code.length !== 4){ say("The table code is 4 letters.", true); $("code").focus(); return; }
-    say("Joining table " + code + "…"); $("start").disabled = $("join").disabled = true; joinedOnce = false; guest();
+    say("Joining table " + code + "…"); $("start").disabled = $("join").disabled = true; joinedOnce = needRelay = false; guest();
   });
   $("leave1").addEventListener("click", leave);
   // on a phone, the share sheet sends the link without leaving the page
