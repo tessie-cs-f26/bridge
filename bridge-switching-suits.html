@@ -188,7 +188,7 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
   </main>
 
   <footer>
-    <p>Hands from Debbie Rosenberg, from the U16 Defense worksheet at the 2026 Sam Amer US Junior Bridge Championships (USBF). The answers and explanations here were written for this game and are not the worksheet’s official key.</p>
+    <p>Hands from Debbie Rosenberg, from the U16 Defense worksheet at the 2026 Sam Amer US Junior Bridge Championships (USBF). The answers match the official key. The explanations were written for this game.</p>
   </footer>
 </div>
 
@@ -218,10 +218,10 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
     {n: 2, con: "3NT", seat: "West", you: "84.Q9432.AK.JT82", dummy: "AKJ.J7.J98653.KQ", dgone: ["HJ", "D3"], gone: ["H3", "DA"], suit: "H",
       auction: ["", "", "", "P", "P", "1♦", "P", "2NT", "P", "3NT", "P", "P", "P"],
       sofar: "You lead the ♥3. Declarer wins the ♥J in dummy, then leads diamonds and you win the ♦A.",
-      sw: true, best: "CJ", ok: ["CT"], why: "B",
+      sw: true, best: "C2", ok: [], why: "B",
       plan: ["Partner couldn’t beat dummy’s ♥J, so declarer has both the ♥A and the ♥K. You would have to knock out two more stoppers, but the ♦K is your only entry left. Hearts are too slow.",
-        "Clubs are faster. Dummy’s ♣KQ is only a doubleton, and partner has room for the ♣A. Lead the ♣J, the top of your sequence.",
-        "If partner has the ♣A, your side knocks out dummy’s club honors, and your ♦K is still there as the entry to your good clubs."]},
+        "Clubs are faster. Dummy’s ♣KQ is only a doubleton, and partner has room for the ♣A. Lead the ♣2. A low card asks partner to return the suit.",
+        "If partner has the ♣A, partner can win and lead another club to knock out dummy’s other honor. Your ♦K is still there as the entry to your good clubs."]},
     {n: 3, con: "3NT", seat: "West", you: "872.AT542.K.8632", dummy: "AJ54.76.QJT8.K54", dgone: ["H6", "D8"], gone: ["H4", "DK"], suit: "H",
       auction: ["", "", "P", "1NT", "P", "2♣", "P", "2♦", "P", "3NT", "P", "P", "P"],
       sofar: "You lead the ♥4. Partner plays a low heart and declarer wins the ♥Q. Declarer leads a diamond and you win the ♦K.",
@@ -239,16 +239,17 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
     {n: 5, con: "2NT", seat: "East", you: "T64.T963.A3.QJ84", dummy: "7532.Q85.96.T932", dgone: ["D6"], gone: ["DA"], suit: "D",
       auction: ["", "", "", "2NT", "P", "P", "P"],
       sofar: "Partner leads the ♦2 (fourth best). Dummy plays low and you win the ♦A.",
-      sw: false, best: "D3", ok: [], why: "D",
-      plan: ["The ♦2 is partner’s fourth best and there is nothing lower, so partner has exactly four diamonds. Dummy and you have two each, so declarer has five. You won’t run this suit.",
-        "Even so, don’t rush into a new one. Dummy has only the ♥Q, so declarer will have trouble getting there and must lead most suits from hand. Return the ♦3 and let declarer do the work.",
-        "This one is close. A computer check of 400 possible deals rated a low heart or a low spade about as good as a diamond. The ♣Q was clearly worst, because it helps dummy’s ♣10 and ♣9."]},
+      sw: true, best: "C4", ok: [], why: "B",
+      plan: ["The ♦2 is partner’s fourth best and there is nothing lower, so partner has exactly four diamonds. Dummy and you have two each, so declarer has five. This suit has no future for your side.",
+        "Clubs are your best chance. Lead a low one, the ♣4, not the ♣Q. Dummy has the ♣10 and ♣9, so leading your honors would help set those cards up for declarer.",
+        "The defense can take three clubs, two diamonds and the ♠A. That’s six tricks, enough to beat 2NT."]},
     {n: 6, con: "4♥", seat: "East", you: "AT854.973.QT64.J", dummy: "J9.AQ5.873.AQ762", dgone: ["S9"], gone: ["SA"], suit: "S",
       auction: ["", "", "", "1♥", "P", "2♣", "P", "3♣", "P", "4♥", "P", "P", "P"],
       sofar: "Partner leads the ♠3 and dummy plays the ♠9. You win the ♠A and declarer drops the ♠K.",
-      sw: true, best: "D4", ok: ["D6", "DT"], why: "B",
+      sw: true, best: "DQ", ok: ["DT"], why: "B",
       plan: ["Declarer’s ♠K looks like a singleton, so another spade will just be trumped. Your suit is finished.",
-        "Declarer and dummy have a big club fit. Once trumps are drawn, declarer can throw losing diamonds on dummy’s clubs, so take your diamond tricks now. Lead the ♦4 and hope partner has diamond honors.",
+        "Declarer and dummy have a big club fit. Once trumps are drawn, declarer can throw losing diamonds on dummy’s clubs, so take your diamond tricks now.",
+        "Lead the ♦Q, not a low one. If declarer has the ♦K and two small ones and partner has the ♦A and ♦J, the queen lets you take three diamonds right away. After a low diamond, declarer can lose only two. The ♦10 works just as well as the queen.",
         "The singleton ♣J is tempting, but it starts declarer’s best suit, and partner would need to get in quickly to give you a ruff."]}
   ];
 
