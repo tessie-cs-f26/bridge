@@ -149,7 +149,9 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
 .tricks td.n{color:var(--muted); font-size:.85rem}
 .tnote{font-size:.85rem; color:var(--muted)}
 .opt.ans{border-color:var(--good); opacity:1; box-shadow:inset 0 0 0 1px var(--good)}
-.opt.miss{border-color:var(--bad); opacity:1; box-shadow:none}
+.opt.miss{border-color:var(--bad); opacity:1; box-shadow:none; background:var(--field)}
+.opt.ans::after{content:" ✓"; color:var(--good); font-weight:700}
+.opt.miss::after{content:" ✗"; color:var(--bad); font-weight:700}
 </style>
 </head>
 <body>
@@ -268,7 +270,8 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
       plans: ["Diamond to dummy, then finesse with the ♣Q", "♣A, then another club", "Lead the ♥J to knock out the king"],
       plan: ["Ducking is tempting. If West has the ♥K, another heart from West would run into your ♥A J. But West can switch to spades, where you have only the ace. That is the bigger danger.",
         "Win the ♥A. You have four diamonds and two aces, plus the ♣A. You need two more clubs, and you can get them even if the club finesse loses.",
-        "Go to dummy with a diamond and lead the ♣Q. If it loses, it loses to West. West can’t lead hearts without giving you the ♥J, and your ♠A is still there."],
+        "Go to dummy with a diamond and lead the ♣Q. If it loses, it loses to West. West can’t lead hearts without giving you the ♥J, and your ♠A is still there.",
+        "Don’t play the ♣A and another club. If East has the ♣K, East gets in and leads a heart through your ♥J."],
       tricks: [["HQ", "Hx", "Hx", "HA", "S"], ["Dx", "DJ", "Dx", "Dx", "N"], ["CK", "CQ", "Cx", "Cx", "W"], ["SK", "Sx", "Sx", "SA", "S"]]}
   ];
 
@@ -347,7 +350,7 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
     else if (d.why) pick.why = d.why; else if (d.plan) pick.plan = d.plan; else return;
     paint();
   });
-  function whyText(hold, w){ return hold ? "win " + WHEN[w].charAt(0).toLowerCase() + WHEN[w].slice(1) : w + ", " + REASONS[w].charAt(0).toLowerCase() + REASONS[w].slice(1); }
+  function whyText(hold, w){ return hold ? "win " + WHEN[w].charAt(0).toLowerCase() + WHEN[w].slice(1) : w + ", " + (w === "C" ? REASONS[w] : REASONS[w].charAt(0).toLowerCase() + REASONS[w].slice(1)); }
   function trickTable(h){
     var P = ["W", "N", "E", "S"];
     return "<table class=\"tricks\"><thead><tr><th>Trick</th><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead><tbody>" + h.tricks.map(function(t, i){
