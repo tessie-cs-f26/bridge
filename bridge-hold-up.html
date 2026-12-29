@@ -322,7 +322,7 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
         return "<button type=\"button\" class=\"opt\" data-why=\"" + k + "\" aria-pressed=\"false\">" + WHEN[k] + "</button>"; }).join("") + "</div></fieldset>" +
       "<fieldset class=\"step\" id=\"whyBox\" hidden><legend>Why not hold up?</legend><div class=\"reasons\">" + Object.keys(REASONS).map(function(k){
         return "<button type=\"button\" class=\"opt\" data-why=\"" + k + "\" aria-pressed=\"false\"><b>" + k + "</b>" + REASONS[k] + "</button>"; }).join("") + "</div></fieldset>" +
-      "<fieldset class=\"step\" id=\"planBox\" hidden><legend>After you win a trick in their suit, what’s your plan?</legend><div class=\"reasons\">" + mixed([0, 1, 2]).map(function(k){
+      "<fieldset class=\"step\" id=\"planBox\" hidden><legend>After you get on lead, what’s your plan?</legend><div class=\"reasons\">" + mixed([0, 1, 2]).map(function(k){
         return "<button type=\"button\" class=\"opt\" data-plan=\"" + k + "\" aria-pressed=\"false\">" + color(h.plans[k]) + "</button>"; }).join("") + "</div></fieldset>" +
       "<div class=\"step\"><label for=\"plan\"><b>Write out your first few tricks</b> <span class=\"need\">(optional)</span></label><textarea id=\"plan\" maxlength=\"600\"></textarea></div>" +
       "<div class=\"act\" id=\"act\"><button type=\"button\" class=\"primary\" id=\"check\">Check</button><span class=\"need\" id=\"need\" aria-live=\"polite\"></span></div><div id=\"fb\"></div>";
