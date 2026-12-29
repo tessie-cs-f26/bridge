@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Hold Up or Win?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf7; --ink:#1d2a5c; --muted:#6b7394; --line:#d9dcea; --field:#ffffff;
+  --unit:#e9b414; --rod:#3a6fd0; --good:#1f8456; --bad:#c9403a;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+    --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+  --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+  color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; min-height:100%;
+  background:var(--paper); color:var(--ink);
+  font-family:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric:tabular-nums;
+  line-height:1.45;
+}
+.app{max-width:40rem; margin:0 auto; padding:1.25rem 1.25rem 2rem}
+header{display:flex; align-items:center; gap:.85rem}
+header svg{flex:none; width:3.6rem; height:auto}
+h1{margin:0; font-size:2rem; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.sub{margin:.35rem 0 0; color:var(--muted); font-size:.95rem; max-width:34rem}
+
+.settings{display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; margin:1.25rem 0 1rem}
+.seg{display:flex; align-items:center; gap:.5rem}
+.seg-name{font-size:.85rem; color:var(--muted)}
+.seg-btns{display:inline-flex; border:1.5px solid var(--line); border-radius:999px; padding:2px; background:var(--field)}
+.seg-btns button{
+  font:inherit; font-size:.88rem; color:var(--ink); background:transparent; border:0;
+  padding:.35rem .8rem; border-radius:999px; cursor:pointer;
+}
+.seg-btns button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.seg-btns button:disabled{cursor:not-allowed; opacity:.55}
+button:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+
+.stats{display:flex; justify-content:space-between; align-items:flex-end; margin-top:.5rem}
+.stat{display:flex; flex-direction:column}
+.stat.right{align-items:flex-end}
+.big{font-size:2.4rem; font-weight:700; line-height:1}
+.of{color:var(--muted); font-weight:500}
+.lbl{font-size:.8rem; color:var(--muted)}
+.timebar{height:6px; background:var(--line); border-radius:3px; margin:.6rem 0 0; overflow:hidden}
+#timefill{height:100%; width:100%; background:var(--rod); transform-origin:left center}
+#timefill.low{background:var(--bad)}
+
+.stage{min-height:21rem; display:flex; flex-direction:column; justify-content:center; padding:1.25rem 0}
+[hidden]{display:none !important}
+
+.ready{text-align:center}
+.ready p{font-size:1.3rem; margin:0 0 1rem}
+.kbd{display:inline-block; border:1.5px solid var(--line); border-bottom-width:3px; border-radius:6px; padding:0 .4em; font-size:.9em; background:var(--field)}
+.primary{
+  font:inherit; font-weight:700; font-size:1.1rem; color:var(--paper); background:var(--rod);
+  border:0; border-radius:999px; padding:.7rem 1.6rem; cursor:pointer;
+}
+
+.primary:disabled{opacity:.4; cursor:default}
+.stage{justify-content:flex-start; min-height:0}
+.red{color:#d23b34} .org{color:#b85c00} .grn{color:#1f8a4c} .blk{color:var(--ink)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .red{color:#ff7a73} :root:not([data-theme="light"]) .org{color:#ffa94d} :root:not([data-theme="light"]) .grn{color:#4cc48b} }
+.top-home{display:inline-block; font-size:.85rem; color:var(--muted); text-decoration:none; margin-bottom:.6rem}
+.top-home:hover{color:var(--rod)}
+.home-link{display:inline-block; font:inherit; font-weight:700; font-size:1.1rem; color:var(--rod); background:transparent; border:2px solid var(--rod); border-radius:999px; padding:.6rem 1.4rem; text-decoration:none}
+details.rules{margin:.9rem 0 0; font-size:.92rem}
+details.rules summary{cursor:pointer; color:var(--rod); font-weight:500}
+details.rules ul{margin:.4rem 0 0; padding-left:1.3rem}
+details.rules li{margin:.2rem 0}
+footer{margin-top:1.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:.8rem}
+footer p{margin:.25rem 0}
+.con{margin:0 0 .7rem; font-size:1.25rem; font-weight:700; outline:none}
+/* the deal: same layout as Card Play Technique, with dummy at the top, a compass square in the middle and you at West or East */
+.deal{--t:4.6rem; --g:10px; display:grid; grid-template-columns:minmax(0,1fr) var(--t) minmax(0,1fr); gap:var(--g); align-items:center; width:100%; max-width:27rem; font-size:1.06rem}
+.compass{grid-area:2/2; width:var(--t); height:var(--t); display:grid; place-content:center; text-align:center; white-space:pre; font-weight:700; font-size:calc(var(--t)*.19); line-height:1.45; color:#fff; background:#11633f; border:3px solid #0a3f28; border-radius:12px}
+.seat{display:grid; grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr); min-width:0; padding:.45em .1em; background:var(--field); border:1.5px solid var(--line); border-radius:12px; font-weight:500; line-height:1.45; white-space:nowrap; word-spacing:-.05em}
+.seat h3{grid-column:1/-1; margin:0; text-align:center; font-size:.8em; font-weight:700}
+.seat > div{grid-column:2}
+.seat.N{grid-area:1/1/2/4; justify-self:center; width:calc((100% - var(--t) - 2*var(--g))/2)}
+.seat.W{grid-area:2/1} .seat.E{grid-area:2/3}
+.seat.S{grid-area:3/1/4/4; justify-self:center; width:calc((100% - var(--t) - 2*var(--g))/2)}
+.play{text-align:center; font-size:.85em; color:var(--muted); line-height:1.35} .play b{display:block} .play.W{grid-area:2/1} .play.E{grid-area:2/3}
+.pcd{display:block; width:max-content; margin:.2rem auto 0; padding:.2rem .6rem; background:var(--field); border:1.5px solid var(--line); border-radius:9px; font-size:1.35em; font-weight:700; color:var(--ink)}
+.seat.me{border-color:var(--unit); box-shadow:0 0 0 1.5px var(--unit)}
+.seat .gone{text-decoration:line-through; opacity:.45}
+.auc{margin-top:1rem}
+.cap{font-size:.85rem; color:var(--muted); margin:0 0 .25rem}
+@media (max-width:480px){ .deal{--t:3.4rem; --g:6px; font-size:.95rem} }
+@media (max-width:350px){ .deal{--t:2.6rem; --g:4px; font-size:.82rem} }
+.sym{display:inline-block; width:1.35em}
+.atab{border-collapse:separate; border-spacing:0; font-size:1rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); padding:.3rem .2rem}
+.atab th{font-size:.78rem; font-weight:500; color:var(--muted); padding:0 .3rem}
+.atab td{text-align:center; padding:.05rem .3rem; font-weight:500; min-width:3rem}
+.atab td.p{font-weight:400; color:var(--muted)}
+.sofar{margin:.9rem 0 0; font-size:1.05rem; max-width:36rem}
+.step{border:0; padding:0; margin:1.2rem 0 0; min-width:0}
+.step legend{padding:0; font-weight:700; margin-bottom:.4rem}
+.yn{display:flex; gap:.6rem}
+.opt{font:inherit; color:var(--ink); background:var(--field); border:2px solid var(--line); border-radius:12px; padding:.6rem .9rem; min-height:44px; cursor:pointer; text-align:left; touch-action:manipulation}
+.yn .opt{flex:1; text-align:center; font-weight:700}
+.opt[aria-pressed="true"]{border-color:var(--rod); box-shadow:inset 0 0 0 1px var(--rod); background:color-mix(in srgb, var(--rod) 14%, var(--field))}
+.reasons{display:grid; gap:.5rem}
+.reasons b{display:inline-block; width:1.5em}
+.opt:disabled{opacity:.38; cursor:default}
+textarea{display:block; width:100%; font:inherit; font-size:1rem; padding:.6rem .8rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); color:var(--ink); min-height:4.2em; resize:vertical}
+textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
+.act{margin:1.2rem 0 0; display:flex; flex-wrap:wrap; gap:.7rem; align-items:center}
+.need{font-size:.9rem; color:var(--muted)}
+.fb{margin-top:1.3rem; border:1.5px solid var(--line); border-radius:14px; background:var(--field); padding:.9rem 1rem; scroll-margin-top:1rem}
+.fb h2{margin:0 0 .5rem; font-size:1.15rem; outline:none}
+.fb ul{list-style:none; margin:0 0 .7rem; padding:0}
+.fb li{margin:.2rem 0}
+.ok{color:var(--good); font-weight:700} .no{color:var(--bad); font-weight:700}
+.fb p{margin:.5rem 0 0}
+.mine{white-space:pre-wrap; overflow-wrap:anywhere; color:var(--muted)}
+.flag{font:inherit; font-size:.88rem; color:var(--muted); background:none; border:1.5px solid var(--line); border-radius:999px; padding:.5rem .9rem; cursor:pointer}
+.fbox{margin-top:.8rem}
+.recap{list-style:none; margin:1.2rem 0; padding:0; text-align:left; border:1.5px solid var(--line); border-radius:12px; background:var(--field)}
+.recap li{padding:.55rem .8rem; border-top:1px solid var(--line); display:flex; justify-content:space-between; gap:1rem}
+.recap li:first-child{border-top:0}
+.over{text-align:center}
+.over h2{margin:0; font-size:1.1rem; color:var(--muted); font-weight:500}
+.final{font-size:3.2rem; font-weight:700; margin:.2rem 0 0; line-height:1.1}
+.over .act{justify-content:center}
+.tricks{width:100%; max-width:26rem; border-collapse:collapse; margin:.5rem 0 0; font-size:1rem}
+.tricks th{font-size:.8rem; font-weight:500; color:var(--muted); padding:.2rem}
+.tricks td{text-align:center; padding:.25rem .2rem; border-top:1px solid var(--line)}
+.tricks td.w{font-weight:700; background:color-mix(in srgb, var(--good) 18%, transparent); border-radius:6px}
+.tricks td.n{color:var(--muted); font-size:.85rem}
+.tnote{font-size:.85rem; color:var(--muted)}
+.opt.ans{border-color:var(--good); opacity:1; box-shadow:inset 0 0 0 1px var(--good)}
+.opt.miss{border-color:var(--bad); opacity:1; box-shadow:none}
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="top-home" href="./" data-home>← All bridge games</a>
+  <header>
+    <svg viewBox="0 0 64 40" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/>
+      <text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif" fill="#ffffff">A<tspan fill="#ffe08a"> ?</tspan></text>
+    </svg>
+    <div>
+      <h1>Hold Up or Win?</h1>
+      <p class="sub">You’re declarer and they lead their best suit. Win the first trick, or hold up?</p>
+    </div>
+  </header>
+
+  <details class="rules">
+    <summary>How to play</summary>
+    <ul>
+      <li>There are six hands, in a new order each time. There is no clock.</li>
+      <li>You are South, the declarer, on every hand. Decide whether to hold up at trick 1.</li>
+      <li>If you hold up, say when you will win. If you don’t, choose the main reason. Then pick your plan for the rest of the hand.</li>
+      <li>Each part is worth 1 point, so a perfect round is 18.</li>
+      <li>You can also type out your first few tricks and compare them with the ones shown. They aren’t scored or saved.</li>
+      <li>If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+    </ul>
+  </details>
+
+  <div class="stats" id="stats" hidden>
+    <div class="stat"><span class="big" id="num">1</span><span class="lbl">hand (of 6)</span></div>
+    <div class="stat right"><span class="big" id="pts">0</span><span class="lbl">points</span></div>
+  </div>
+
+  <main class="stage">
+    <section class="ready" id="readyView">
+      <p id="bestLine">Six hands, 18 points</p>
+      <button type="button" class="primary" id="startBtn">Start</button>
+    </section>
+    <section id="playView" hidden></section>
+    <section class="over" id="overView" hidden></section>
+  </main>
+
+  <footer>
+    <p>Hands from Debbie Rosenberg, from the U16 Declarer Play hold-up and avoidance worksheet at the 2026 Sam Amer US Junior Bridge Championships (USBF). The answers and explanations here were written for this game and are not the worksheet’s official key.</p>
+  </footer>
+</div>
+
+<script src="quit-confirm.js?v=1"></script>
+<script src="scores-config.js"></script>
+<script src="sfx.js?v=8"></script>
+<script>
+(function(){
+  var SU = {S: ["♠\uFE0E", "blk", "spade"], H: ["♥\uFE0E", "red", "heart"], D: ["♦\uFE0E", "org", "diamond"], C: ["♣\uFE0E", "grn", "club"]};
+  var ORDER = ["S", "H", "D", "C"], SYM = {"♠": "S", "♥": "H", "♦": "D", "♣": "C"};
+  var REASONS = {
+    A: "Winning lets me set up another trick later",
+    B: "This may be my only chance to win a trick in the suit",
+    C: "I’m more afraid of a switch to another suit",
+    D: "Winning blocks their suit"
+  };
+  var WHEN = {2: "On the second round", 3: "On the third round"};
+  // hands are spades.hearts.diamonds.clubs with T for the 10. auction starts at West ("" = before the dealer).
+  // hold: hold up at trick 1? why: a reason (no) or the round to win (yes). plans: the first one is right.
+  // tricks: West, North, East, South, then who wins. x is a small card.
+  var HANDS = [
+    {n: 1, con: "3NT", dummy: "AKJ.AT92.6543.65", you: "QT2.KJ4.AK87.A43", lead: "CQ", east: "",
+      auction: ["", "", "P", "1NT", "P", "2♣", "P", "2♦", "P", "3NT", "P", "P", "P"],
+      sofar: "West leads the ♣Q. Dummy plays low and so does East.",
+      hold: true, why: 3,
+      plans: ["♥K, then a low heart to dummy’s 10", "♥A, then a low heart to your jack", "♦A K and a third diamond, to set up the last one"],
+      plan: ["You have 8 top tricks: three spades, two hearts, two diamonds and a club. Hearts will give you the ninth even if the finesse loses. The danger is West’s long clubs.",
+        "Hold up twice and win the third club. If clubs are 5-3, East has none left.",
+        "You can finesse hearts either way, so choose the way that can only lose to East, the safe hand. Cash the ♥K, then lead low to the 10. If East wins the ♥Q, East has no club to return, unless clubs are 4-4, and then they don’t have enough club tricks to beat you."],
+      tricks: [["CQ", "Cx", "Cx", "Cx", "W"], ["CJ", "Cx", "CK", "Cx", "E"], ["CT", "Dx", "Cx", "CA", "S"], ["Hx", "Hx", "Hx", "HK", "S"], ["Hx", "HT", "HQ", "Hx", "E"]]},
+    {n: 2, con: "3NT", dummy: "54.KQ874.A54.764", you: "K76.A3.K863.AK82", lead: "S9", east: "ST",
+      auction: ["", "", "2♠", "2NT", "P", "3♦", "P", "3♥", "P", "3NT", "P", "P", "P"],
+      sofar: "West leads the ♠9. East plays the ♠10, not the ace. (3♦ was a transfer to hearts.)",
+      hold: false, why: "B",
+      plans: ["♥A, ♥K, ♥Q, then give up a heart if you need to", "♦K, ♦A, then play hearts from the top", "Give up a diamond, hoping they split 3-3"],
+      plan: ["East didn’t play the ♠A, so West may have it. If you duck, East leads another spade through your ♠K and West’s ace kills it. You could lose every spade trick. Take the king now.",
+        "You have 8 tricks: one spade, three hearts, two diamonds and two clubs. The ninth comes from dummy’s long hearts.",
+        "Cash three hearts. If they split 3-3, dummy’s last two are good. If they split 4-2, give up the fourth round and the last heart is good. Keep the ♦A in dummy until then. It’s your only way back."],
+      tricks: [["S9", "Sx", "ST", "SK", "S"], ["Hx", "Hx", "Hx", "HA", "S"], ["Hx", "HK", "Hx", "Hx", "N"], ["Hx", "HQ", "Dx", "Cx", "N"], ["HJ", "Hx", "Cx", "Cx", "W"]]},
+    {n: 3, con: "2NT", dummy: "K732.J4.Q76.8765", you: "A65.AT3.AK4.A432", lead: "H5", east: "HQ",
+      auction: ["", "", "P", "1♣", "P", "1♠", "P", "2NT", "P", "P", "P"],
+      sofar: "West leads the ♥5. Dummy plays the ♥4. Say East plays the ♥Q.",
+      hold: false, why: "A",
+      plans: ["Lead the ♥3 toward dummy’s jack", "Lead the ♥10 to force out the king", "Cash your other six winners, then lead a heart"],
+      plan: ["You have 7 top tricks and need 8. After the ♥A beats the ♥Q, only the ♥K is above your ♥J and ♥10. Knock it out and you have a second heart trick.",
+        "Lead the ♥3 toward the jack right away. If the ♥K takes the jack, your ♥10 is high. If they let the jack win, that’s your eighth trick.",
+        "Don’t lead the ♥10, because dummy has to put the jack on the same trick. Don’t cash your winners first either. That sets up tricks for them to take when they get in."],
+      tricks: [["H5", "Hx", "HQ", "HA", "S"], ["HK", "HJ", "Hx", "Hx", "W"], ["Hx", "Cx", "Hx", "HT", "S"], ["Dx", "Dx", "Dx", "DA", "S"]]},
+    {n: 4, con: "3NT", dummy: "832.KQ2.874.KQ96", you: "AQ9.A83.KQJT.874", lead: "S5", east: "SK",
+      auction: ["", "", "P", "1NT", "P", "3NT", "P", "P", "P"],
+      sofar: "West leads the ♠5. Dummy plays low and East plays the ♠K.",
+      hold: false, why: "A",
+      plans: ["Lead a club toward dummy, and knock out the ♦A as well", "♠Q, then another spade", "Knock out the ♦A, then cash all your winners"],
+      plan: ["The ♠A beats the ♠K, and now your ♠Q is a sure trick later. You have two spade stoppers. Ducking would just give them a trick.",
+        "Two spades, three hearts and three diamonds make 8. You need a club too, so you have to deal with both minor aces while you still have a spade stopper.",
+        "Lead a club toward dummy’s ♣KQ. If an honor wins, switch to diamonds and you have 9. Starting with the ♦K is about as good, as long as you go after clubs next.",
+        "This one is close. In a computer check of 300 deals, winning at once worked 97% of the time and holding up worked 92%."],
+      tricks: [["S5", "Sx", "SK", "SA", "S"], ["Cx", "CK", "Cx", "Cx", "N"], ["DA", "Dx", "Dx", "DK", "W"], ["Sx", "Sx", "Sx", "SQ", "S"]]},
+    {n: 5, con: "3NT", dummy: "A432.65.6543.A98", you: "K75.A82.AK72.KQ5", lead: "HQ", east: "",
+      auction: ["", "", "P", "1♦", "1♥", "X", "P", "2NT", "P", "3NT", "P", "P", "P"],
+      sofar: "West leads the ♥Q. Dummy plays low and so does East.",
+      hold: true, why: 3,
+      plans: ["Go to dummy and lead diamonds, ready to let East win one", "♠A K and a third spade, hoping they split 3-3", "Cash all your top tricks and hope something falls"],
+      plan: ["You have 8 top tricks: two spades, a heart, two diamonds and three clubs. If diamonds split 3-2, your fourth diamond is the ninth, but you must lose a diamond first.",
+        "West bid hearts, so West is the danger. Hold up twice and win the third heart. If hearts are 5-3, East has none left.",
+        "Now try to lose the diamond to East. Lead diamonds from dummy. If East plays an honor, play low and let it win. If East plays low, win and set up the suit as usual. It won’t always work, because West may have to win a diamond."],
+      tricks: [["HQ", "Hx", "Hx", "Hx", "W"], ["HJ", "Hx", "HK", "Hx", "E"], ["HT", "Sx", "Hx", "HA", "S"], ["Cx", "CA", "Cx", "Cx", "N"], ["Dx", "Dx", "DQ", "Dx", "E"]]},
+    {n: 6, con: "3NT", dummy: "854.864.AKJ6.QJ7", you: "A76.AJ3.Q43.AT95", lead: "HQ", east: "",
+      auction: ["", "", "", "1NT", "P", "3NT", "P", "P", "P"],
+      sofar: "West leads the ♥Q, perhaps from ♥KQ109. Dummy and East play low.",
+      hold: false, why: "C",
+      plans: ["Diamond to dummy, then finesse with the ♣Q", "♣A, then another club", "Lead the ♥J to knock out the king"],
+      plan: ["Ducking is tempting. If West has the ♥K, another heart from West would run into your ♥A J. But West can switch to spades, where you have only the ace. That is the bigger danger.",
+        "Win the ♥A. You have four diamonds and two aces, plus the ♣A. You need two more clubs, and you can get them even if the club finesse loses.",
+        "Go to dummy with a diamond and lead the ♣Q. If it loses, it loses to West. West can’t lead hearts without giving you the ♥J, and your ♠A is still there."],
+      tricks: [["HQ", "Hx", "Hx", "HA", "S"], ["Dx", "DJ", "Dx", "Dx", "N"], ["CK", "CQ", "Cx", "Cx", "W"], ["SK", "Sx", "Sx", "SA", "S"]]}
+  ];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var ready = $("readyView"), play = $("playView"), over = $("overView"), stats = $("stats");
+  var order = [], at = 0, pts = 0, got = [], pick = null, state = "ready", BEST = "bridge:hold-up:best";
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"}[c]; }); }
+  function color(s){ return esc(s).replace(/[♠♥♦♣]/g, function(c){ var x = SU[SYM[c]]; return "<span class=\"" + x[1] + "\">" + x[0] + "</span>"; }); }
+  function rank(r){ return r === "T" ? "10" : r; }
+  function mixed(a){ a = a.slice(); for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function card(c){ return "<span class=\"" + SU[c[0]][1] + "\">" + SU[c[0]][0] + "</span>" + rank(c[1]); }
+  function suits(h){ var p = h.split("."); return ORDER.map(function(s, i){ return [s, p[i].split("")]; }); }
+  function plain(h){ var d = document.createElement("div"); d.innerHTML = h; return d.textContent.replace(/\uFE0E/g, "").replace(/\s+/g, " ").trim(); }
+  function best(){ try { var n = parseInt(localStorage.getItem(BEST), 10); return n > 0 ? n : 0; } catch(e){ return 0; } }
+  function home(){
+    state = "ready"; stats.hidden = play.hidden = over.hidden = true; ready.hidden = false;
+    $("bestLine").textContent = best() ? "Your best: " + best() + " of 18" : "Six hands, 18 points";
+  }
+  function start(){
+    order = mixed(HANDS);
+    at = pts = 0; got = [];
+    ready.hidden = over.hidden = true; play.hidden = stats.hidden = false;
+    show();
+  }
+  function auction(h){
+    var rows = "", cells = h.auction.slice();
+    while (cells.length % 4) cells.push("");
+    for (var i = 0; i < cells.length; i += 4) rows += "<tr>" + cells.slice(i, i + 4).map(function(c){ return "<td" + (c === "P" ? " class=\"p\">Pass" : ">" + color(c)) + "</td>"; }).join("") + "</tr>";
+    return "<table class=\"atab\"><thead><tr><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead><tbody>" + rows + "</tbody></table>";
+  }
+  function seat(cls, name, hand, gone){
+    return "<div class=\"seat " + cls + "\"><h3>" + name + "</h3>" + suits(hand).map(function(x){
+      return "<div><span class=\"sym " + SU[x[0]][1] + "\">" + SU[x[0]][0] + "</span>" + x[1].map(function(c){ return gone.indexOf(x[0] + c) >= 0 ? "<span class=\"gone\">" + rank(c) + "</span>" : rank(c); }).join(" ") + "</div>"; }).join("") + "</div>";
+  }
+  function played(cls, name, verb, c){ return "<div class=\"play " + cls + "\"><b>" + name + "</b>" + verb + "<span class=\"pcd\">" + (c ? card(c) : "low") + "</span></div>"; }
+  function show(){
+    var h = order[at];
+    state = "ask"; pick = {hold: null, why: null, plan: null};
+    $("num").textContent = at + 1; $("pts").textContent = pts;
+    play.innerHTML =
+      "<h2 class=\"con\" tabindex=\"-1\">" + color(h.con) + " by you, South.</h2>" +
+      "<div class=\"deal\">" + seat("N", "North (dummy)", h.dummy, []) + played("W", "West", "leads", h.lead) + "<div class=\"compass\" aria-hidden=\"true\">N\nW\u2003\u2003 E\nS</div>" + played("E", "East", "plays", h.east) + seat("S me", "South (you)", h.you, []) + "</div>" +
+      "<div class=\"auc\"><p class=\"cap\">Auction</p>" + auction(h) + "</div>" +
+      "<p class=\"sofar\"><b>Trick 1:</b> " + color(h.sofar) + "</p>" +
+      "<fieldset class=\"step\"><legend>Hold up at trick 1?</legend><div class=\"yn\">" +
+        "<button type=\"button\" class=\"opt\" data-hold=\"1\" aria-pressed=\"false\">Yes, hold up</button><button type=\"button\" class=\"opt\" data-hold=\"0\" aria-pressed=\"false\">No, win it</button></div></fieldset>" +
+      "<fieldset class=\"step\" id=\"whenBox\" hidden><legend>When will you win a trick in their suit?</legend><div class=\"reasons\">" + Object.keys(WHEN).map(function(k){
+        return "<button type=\"button\" class=\"opt\" data-why=\"" + k + "\" aria-pressed=\"false\">" + WHEN[k] + "</button>"; }).join("") + "</div></fieldset>" +
+      "<fieldset class=\"step\" id=\"whyBox\" hidden><legend>Why not hold up?</legend><div class=\"reasons\">" + Object.keys(REASONS).map(function(k){
+        return "<button type=\"button\" class=\"opt\" data-why=\"" + k + "\" aria-pressed=\"false\"><b>" + k + "</b>" + REASONS[k] + "</button>"; }).join("") + "</div></fieldset>" +
+      "<fieldset class=\"step\" id=\"planBox\" hidden><legend>After you win a trick in their suit, what’s your plan?</legend><div class=\"reasons\">" + mixed([0, 1, 2]).map(function(k){
+        return "<button type=\"button\" class=\"opt\" data-plan=\"" + k + "\" aria-pressed=\"false\">" + color(h.plans[k]) + "</button>"; }).join("") + "</div></fieldset>" +
+      "<div class=\"step\"><label for=\"plan\"><b>Write out your first few tricks</b> <span class=\"need\">(optional)</span></label><textarea id=\"plan\" maxlength=\"600\"></textarea></div>" +
+      "<div class=\"act\" id=\"act\"><button type=\"button\" class=\"primary\" id=\"check\">Check</button><span class=\"need\" id=\"need\" aria-live=\"polite\"></span></div><div id=\"fb\"></div>";
+    $("check").addEventListener("click", check);
+    paint();
+    play.querySelector(".con").focus({preventScroll: true}); window.scrollTo(0, 0);
+  }
+  function paint(){
+    var done = state !== "ask", h = order[at];
+    $("whenBox").hidden = pick.hold !== true; $("whyBox").hidden = pick.hold !== false; $("planBox").hidden = pick.why === null && pick.plan === null;
+    play.querySelectorAll(".opt").forEach(function(b){
+      var d = b.dataset, on = d.hold ? pick.hold === (d.hold === "1") : d.why ? pick.why === d.why : pick.plan === d.plan;
+      b.setAttribute("aria-pressed", String(on)); b.disabled = done;
+      if (done){ var good = d.hold ? h.hold === (d.hold === "1") : d.why ? String(h.why) === d.why : d.plan === "0"; b.classList.toggle("ans", good); b.classList.toggle("miss", on && !good); }
+    });
+    if (done) return;
+    var need = [];
+    if (pick.hold === null) need.push("yes or no"); if (pick.why === null) need.push(pick.hold ? "when to win" : "a reason"); if (pick.plan === null) need.push("a plan");
+    $("check").disabled = !!need.length; $("need").textContent = need.length ? "Still to choose: " + (pick.hold === null ? "yes or no" : need.join(", ")) : "";
+  }
+  play.addEventListener("click", function(e){
+    var b = e.target.closest("button"); if (!b || state !== "ask") return;
+    var d = b.dataset;
+    if (d.hold){ if (pick.hold !== (d.hold === "1")) pick.why = null; pick.hold = d.hold === "1"; }
+    else if (d.why) pick.why = d.why; else if (d.plan) pick.plan = d.plan; else return;
+    paint();
+  });
+  function whyText(hold, w){ return hold ? "win " + WHEN[w].charAt(0).toLowerCase() + WHEN[w].slice(1) : w + ", " + REASONS[w].charAt(0).toLowerCase() + REASONS[w].slice(1); }
+  function trickTable(h){
+    var P = ["W", "N", "E", "S"];
+    return "<table class=\"tricks\"><thead><tr><th>Trick</th><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead><tbody>" + h.tricks.map(function(t, i){
+      return "<tr><td class=\"n\">" + (i + 1) + "</td>" + P.map(function(p, j){ return "<td" + (t[4] === p ? " class=\"w\"" : "") + ">" + card(t[j]) + "</td>"; }).join("") + "</tr>"; }).join("") +
+      "</tbody></table><p class=\"tnote\">One way it could go. Green wins the trick, and x is a small card.</p>";
+  }
+  function check(){
+    if (state !== "ask" || pick.hold === null || pick.why === null || pick.plan === null) return;
+    var h = order[at], a = pick.hold === h.hold, b = a && pick.why === String(h.why), c = pick.plan === "0";
+    var n = a + b + c, text = $("plan").value.trim();
+    state = "told"; pts += n; got.push([h, n]); $("pts").textContent = pts;
+    paint(); $("plan").readOnly = true; $("act").hidden = true;
+    if (window.Sfx){ if (n === 3) Sfx.right(); else if (n) Sfx.almost(); else Sfx.wrong(); }
+    function line(good, name, mine, ans){ return "<li><span class=\"" + (good ? "ok\">✓ Right" : "no\">✗ Not this") + "</span> " + name + ": " + mine + (good ? "" : ". Answer: <b>" + ans + "</b>") + "</li>"; }
+    $("fb").innerHTML = "<div class=\"fb\"><h2 tabindex=\"-1\">" + n + " of 3 points</h2><ul>" +
+      line(a, "Hold up", pick.hold ? "Yes" : "No", h.hold ? "Yes" : "No") + line(b, h.hold ? "When" : "Reason", whyText(pick.hold, pick.why), whyText(h.hold, h.why)) + line(c, "Plan", color(h.plans[pick.plan]), color(h.plans[0])) + "</ul>" +
+      (text ? "<p class=\"mine\"><b>Your tricks:</b> " + esc(text) + "</p>" : "") + "<b>How to play it</b>" + h.plan.map(function(p){ return "<p>" + color(p) + "</p>"; }).join("") + trickTable(h) +
+      "<div class=\"act\"><button type=\"button\" class=\"primary\" id=\"next\">" + (at < 5 ? "Next hand" : "See results") + "</button><button type=\"button\" class=\"flag\" id=\"flag\">⚑ Flag this answer</button></div>" +
+      "<div class=\"fbox\" id=\"fbox\" hidden><label for=\"fnote\">What looks wrong?</label><textarea id=\"fnote\" maxlength=\"500\"></textarea><div class=\"act\"><button type=\"button\" class=\"primary small\" id=\"send\">Send to teacher</button><span class=\"need\" id=\"fmsg\" aria-live=\"polite\"></span></div></div></div>";
+    $("next").addEventListener("click", function(){ at++; if (at < order.length) show(); else finish(); });
+    $("flag").addEventListener("click", function(){ $("fbox").hidden = false; this.disabled = true; $("fnote").focus(); });
+    $("send").addEventListener("click", function(){ flag(h, n, this); });
+    $("fb").querySelector("h2").focus({preventScroll: true}); $("fb").scrollIntoView({block: "start"});
+  }
+  function get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }
+  // same request as the other bridge games, so flags land in the teacher's Flags sheet
+  function flag(h, n, btn){
+    var url = (window.TRIVIA_SCORE_URL || "").trim(), msg = $("fmsg");
+    if (!url){ msg.textContent = "Flagging isn’t set up here."; return; }
+    btn.disabled = true; msg.textContent = "Sending…";
+    var hand = function(x){ return suits(x).map(function(s){ return "♠♥♦♣"[ORDER.indexOf(s[0])] + s[1].map(rank).join(" "); }).join("  "); };
+    var say = function(hold, w, p){ return (hold ? "Hold up" : "Win") + "; " + whyText(hold, w) + "; " + h.plans[p]; };
+    var mine = say(pick.hold, pick.why, pick.plan), right = say(h.hold, h.why, 0);
+    var q = {action: "flag", game: "hold-up", mode: "all", name: get("trivia:name"), device: get("tessie:device"),
+      problem: "Hand " + h.n + ": " + h.con + " by you, South. " + h.sofar, hand: "Dummy: " + hand(h.dummy) + "  /  You: " + hand(h.you), hcp: "",
+      auction: h.auction.map(function(c, i){ return c && ["West", "North", "East", "South"][i % 4] + " " + (c === "P" ? "Pass" : c); }).filter(Boolean).join(", "),
+      mine: mine, right: right, answer: "Your answer: " + mine + " · Right answer: " + right, why: h.plan.join(" ").slice(0, 900), note: $("fnote").value.slice(0, 500)};
+    fetch(url + "?" + Object.keys(q).map(function(k){ return k + "=" + encodeURIComponent(q[k]); }).join("&")).then(function(r){ return r.json(); }).then(function(d){
+      if (d && d.ok) msg.textContent = "Sent. Thanks! Your teacher will take a look."; else { btn.disabled = false; msg.textContent = (d && d.error) || "That didn’t send. Try again."; }
+    }).catch(function(){ btn.disabled = false; msg.textContent = "Couldn’t reach the server. Try again."; });
+  }
+  function finish(){
+    var old = best(), rec = pts > old;
+    if (rec) try { localStorage.setItem(BEST, String(pts)); } catch(e){}
+    state = "over"; play.hidden = stats.hidden = true; over.hidden = false;
+    if (pts === 18 && window.Sfx) Sfx.tune();
+    over.innerHTML = "<h2 tabindex=\"-1\">" + (pts === 18 ? "Perfect round!" : "All six hands done") + "</h2><p class=\"final\">" + pts + " of 18</p><p>" + (rec ? "A new personal best!" : "Your best: " + old + " of 18") + "</p>" +
+      "<ul class=\"recap\">" + got.map(function(g){ var h = g[0]; return "<li><span>" + color(h.con) + ", " + card(h.lead) + " lead: " + (h.hold ? "hold up twice" : "win at once") + "</span><b>" + g[1] + "/3</b></li>"; }).join("") + "</ul>" +
+      "<div class=\"act\"><button type=\"button\" class=\"primary\" id=\"again\">Play again</button><a class=\"home-link\" href=\"./\" data-home>All bridge games</a></div>";
+    $("again").addEventListener("click", start);
+    window.scrollTo(0, 0); over.querySelector("h2").focus({preventScroll: true});
+  }
+  $("startBtn").addEventListener("click", start);
+  window.addEventListener("keydown", function(e){
+    if (e.key !== "Escape" || (state !== "ask" && state !== "told")) return;
+    if (e.target.tagName === "TEXTAREA"){ e.target.blur(); return; }
+    e.preventDefault(); askQuit(home, function(){ return state === "ask" || state === "told"; });
+  });
+  home();
+})();
+</script>
+</body>
+</html>
