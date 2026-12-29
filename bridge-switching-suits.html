@@ -90,9 +90,20 @@ details.rules li{margin:.2rem 0}
 footer{margin-top:1.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:.8rem}
 footer p{margin:.25rem 0}
 .con{margin:0 0 .7rem; font-size:1.25rem; font-weight:700; outline:none}
-.table{display:flex; flex-wrap:wrap; gap:1rem 1.5rem; align-items:flex-start}
+/* the deal: same layout as Card Play Technique, with dummy at the top, a compass square in the middle and you at West or East */
+.deal{--t:4.6rem; --g:10px; display:grid; grid-template-columns:minmax(0,1fr) var(--t) minmax(0,1fr); gap:var(--g); align-items:center; width:100%; max-width:27rem; font-size:1.06rem}
+.compass{grid-area:2/2; width:var(--t); height:var(--t); display:grid; place-content:center; text-align:center; white-space:pre; font-weight:700; font-size:calc(var(--t)*.19); line-height:1.45; color:#fff; background:#11633f; border:3px solid #0a3f28; border-radius:12px}
+.seat{display:grid; grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr); min-width:0; padding:.45em .1em; background:var(--field); border:1.5px solid var(--line); border-radius:12px; font-weight:500; line-height:1.45; white-space:nowrap; word-spacing:-.05em}
+.seat h3{grid-column:1/-1; margin:0; text-align:center; font-size:.8em; font-weight:700}
+.seat > div{grid-column:2}
+.seat.N{grid-area:1/1/2/4; justify-self:center; width:calc((100% - var(--t) - 2*var(--g))/2)}
+.seat.W{grid-area:2/1} .seat.E{grid-area:2/3}
+.seat.me{border-color:var(--unit); box-shadow:0 0 0 1.5px var(--unit)}
+.seat .gone{text-decoration:line-through; opacity:.45}
+.auc{margin-top:1rem}
 .cap{font-size:.85rem; color:var(--muted); margin:0 0 .25rem}
-.dummy{background:var(--field); border:1.5px solid var(--line); border-radius:12px; padding:.45rem .8rem; font-size:1.15rem; font-weight:500; letter-spacing:.04em; min-width:8rem}
+@media (max-width:480px){ .deal{--t:3.4rem; --g:6px; font-size:.95rem} }
+@media (max-width:350px){ .deal{--t:2.6rem; --g:4px; font-size:.82rem} }
 .sym{display:inline-block; width:1.35em}
 .atab{border-collapse:separate; border-spacing:0; font-size:1rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); padding:.3rem .2rem}
 .atab th{font-size:.78rem; font-weight:500; color:var(--muted); padding:0 .3rem}
@@ -268,19 +279,22 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
     for (var i = 0; i < cells.length; i += 4) rows += "<tr>" + cells.slice(i, i + 4).map(function(c){ return "<td" + (c === "P" ? " class=\"p\">Pass" : ">" + color(c)) + "</td>"; }).join("") + "</tr>";
     return "<table class=\"atab\"><thead><tr><th>West</th><th>North</th><th>East</th><th>South</th></tr></thead><tbody>" + rows + "</tbody></table>";
   }
+  function seat(cls, name, hand, gone){
+    return "<div class=\"seat " + cls + "\"><h3>" + name + "</h3>" + suits(hand).map(function(x){
+      return "<div><span class=\"sym " + SU[x[0]][1] + "\">" + SU[x[0]][0] + "</span>" + x[1].map(function(c){ return gone.indexOf(x[0] + c) >= 0 ? "<span class=\"gone\">" + rank(c) + "</span>" : rank(c); }).join(" ") + "</div>"; }).join("") + "</div>";
+  }
   function show(){
     var h = order[at];
     state = "ask"; pick = {sw: null, card: null, why: null};
     $("num").textContent = at + 1; $("pts").textContent = pts;
     play.innerHTML =
       "<h2 class=\"con\" tabindex=\"-1\">" + color(h.con) + " by South. You are " + h.seat + ".</h2>" +
-      "<div class=\"table\"><div><p class=\"cap\">Dummy (North)</p><div class=\"dummy\">" + suits(h.dummy).map(function(x){
-        return "<div><span class=\"sym " + SU[x[0]][1] + "\">" + SU[x[0]][0] + "</span>" + x[1].map(rank).join(" ") + "</div>"; }).join("") + "</div></div>" +
-      "<div><p class=\"cap\">Auction</p>" + auction(h) + "</div></div>" +
+      "<div class=\"deal\">" + seat("N", "North (dummy)", h.dummy, []) + "<div class=\"compass\" aria-hidden=\"true\">N\nW\u2003\u2003 E\nS</div>" + seat(h.seat[0] + " me", h.seat + " (you)", h.you, h.gone) + "</div>" +
+      "<div class=\"auc\"><p class=\"cap\">Auction</p>" + auction(h) + "</div>" +
       "<p class=\"sofar\"><b>So far:</b> " + color(h.sofar) + "</p>" +
       "<fieldset class=\"step\"><legend>Switch suits?</legend><div class=\"yn\">" +
         "<button type=\"button\" class=\"opt\" data-sw=\"1\" aria-pressed=\"false\">Yes, switch</button><button type=\"button\" class=\"opt\" data-sw=\"0\" aria-pressed=\"false\">No, keep going</button></div></fieldset>" +
-      "<fieldset class=\"step\"><legend>Your hand (" + h.seat + "): pick a card to play</legend>" + suits(h.you).map(function(x){
+      "<fieldset class=\"step\"><legend>Pick a card to play</legend>" + suits(h.you).map(function(x){
         return "<div class=\"suitrow\"><span class=\"sym " + SU[x[0]][1] + "\" aria-hidden=\"true\">" + SU[x[0]][0] + "</span><div class=\"cards\">" + x[1].map(function(r){
           var c = x[0] + r, gone = h.gone.indexOf(c) >= 0;
           return "<button type=\"button\" class=\"pc " + SU[x[0]][1] + (gone ? " gone" : "") + "\" data-card=\"" + c + "\" aria-pressed=\"false\" aria-label=\"" + rank(r) + " of " + SU[x[0]][2] + "s" + (gone ? ", already played" : "") + "\">" + rank(r) + "</button>";
