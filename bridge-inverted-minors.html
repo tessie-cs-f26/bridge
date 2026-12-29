@@ -279,7 +279,7 @@ footer p{margin:.25rem 0}
       <li><strong>Responder’s rebid</strong> after opener shows a stopper:
         <ul>
           <li>Opener skipped a suit and you don’t stop it either: sign off in 3 of the minor.</li>
-          <li>Between you, every suit is stopped: 2NT. With 13 or more points, 3NT is right too. If opener bid 3♣︎, bid 3NT.</li>
+          <li>Between you, every suit is stopped: 2NT. With 13 or more points and at most 16 HCP, 3NT is right too. With 17 to 19 HCP you’re too strong for 3NT, but 4NT, quantitative, is right too. If opener bid 3♣︎, bid 3NT.</li>
           <li>Otherwise, bid your cheapest stopper. With none to show, bid 3 of the minor.</li>
         </ul></li>
       <li><strong>Responder’s rebid after opener’s 2NT:</strong> 3NT with 13 or more points, or 3 of the minor with 11 or 12. <strong>After opener’s 3 of the minor:</strong> pass with 11 or 12.</li>
@@ -607,7 +607,10 @@ function plusOne(text, el){
     if (!need.length){
       var w = hd + "You have " + list(skipped.concat(after)) + " stopped, so your side stops every suit. ";
       if (b === "3♣") return h <= 16 ? {acc: ["3NT"], code: "nt", why: w + "It’s too late for 2NT, so bid 3NT."} : null;
-      return h >= 13 && h <= 16 ? {acc: ["2NT", "3NT"], code: "nt", why: w + "Bid 2NT. With " + h + " points you have enough for game, so 3NT is right too."} : {acc: ["2NT"], code: "nt", why: w + "Bid 2NT to tell partner."};
+      var hc = hcpOf(hand);                                          // the slam range goes by HCP
+      return h >= 13 && hc <= 16 ? {acc: ["2NT", "3NT"], code: "nt", why: w + "Bid 2NT. With " + h + " points you have enough for game, so 3NT is right too."}
+        : hc >= 17 && hc <= 19 ? {acc: ["2NT", "4NT"], code: "nt", why: w + "With " + hc + " HCP you’re too strong for 3NT, because partner would pass and you could miss a slam. 4NT, quantitative, invites 6NT. 2NT is right too: it’s forcing and tells partner every suit is stopped, and you can invite slam later."}
+        : {acc: ["2NT"], code: "nt", why: w + "Bid 2NT to tell partner." + (hc >= 20 ? " With " + hc + " HCP you’re too strong for 3NT, which partner would pass." : "")};
     }
     var next = after.filter(function(i){ return mine.indexOf(i) >= 0; });
     if (next.length){
