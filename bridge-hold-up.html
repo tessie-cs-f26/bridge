@@ -245,13 +245,13 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
     {n: 4, con: "3NT", dummy: "832.KQ2.874.KQ96", you: "AQ9.A83.KQJT.874", lead: "S5", east: "SK",
       auction: ["", "", "P", "1NT", "P", "3NT", "P", "P", "P"],
       sofar: "West leads the ♠5. Dummy plays low and East plays the ♠K.",
-      hold: false, why: "A",
-      plans: ["Lead a club toward dummy, and knock out the ♦A as well", "♠Q, then another spade", "Knock out the ♦A, then cash all your winners"],
-      plan: ["The ♠A beats the ♠K, and now your ♠Q is a sure trick later. You have two spade stoppers. Ducking would just give them a trick.",
-        "Two spades, three hearts and three diamonds make 8. You need a club too, so you have to deal with both minor aces while you still have a spade stopper.",
-        "Lead a club toward dummy’s ♣KQ. If an honor wins, switch to diamonds and you have 9. Starting with the ♦K is about as good, as long as you go after clubs next.",
-        "This one is close. In a computer check of 300 deals, winning at once worked 97% of the time and holding up worked 92%."],
-      tricks: [["S5", "Sx", "SK", "SA", "S"], ["Cx", "CK", "Cx", "Cx", "N"], ["DA", "Dx", "Dx", "DK", "W"], ["Sx", "Sx", "Sx", "SQ", "S"]]},
+      hold: true, why: 2,
+      plans: ["Knock out both minor aces, in either order", "Lead another spade to clear the suit", "Knock out the ♦A, then cash all your winners"],
+      plan: ["The ♠A and ♠Q are both sure tricks once the ♠K is gone, so ducking doesn’t cost you a stopper. Two spades, three hearts and three diamonds make 8. You need a club too, so both minor aces have to go.",
+        "If you win at once, you have to guess which ace to knock out first. When West has one ace and East has the other, you must drive out West’s first. If you guess wrong, East leads a second spade to clear your last stopper, and West gets in later to cash the rest.",
+        "Hold up once and win the second spade. If spades are 5-2, East has none left. Now you don’t have to guess. West can use one ace to clear the spades, but East’s ace can’t hurt you.",
+        "If West has both aces, you will probably go down either way."],
+      tricks: [["S5", "Sx", "SK", "Sx", "E"], ["Sx", "Sx", "Sx", "SQ", "S"], ["DA", "Dx", "Dx", "DK", "W"], ["SJ", "Sx", "Hx", "SA", "S"], ["Cx", "CK", "CA", "Cx", "E"]]},
     {n: 5, con: "3NT", dummy: "A432.65.6543.A98", you: "K75.A82.AK72.KQ5", lead: "HQ", east: "",
       auction: ["", "", "P", "1♦", "1♥", "X", "P", "2NT", "P", "3NT", "P", "P", "P"],
       sofar: "West leads the ♥Q. Dummy plays low and so does East.",
@@ -395,7 +395,7 @@ textarea:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
     state = "over"; play.hidden = stats.hidden = true; over.hidden = false;
     if (pts === 18 && window.Sfx) Sfx.tune();
     over.innerHTML = "<h2 tabindex=\"-1\">" + (pts === 18 ? "Perfect round!" : "All six hands done") + "</h2><p class=\"final\">" + pts + " of 18</p><p>" + (rec ? "A new personal best!" : "Your best: " + old + " of 18") + "</p>" +
-      "<ul class=\"recap\">" + got.map(function(g){ var h = g[0]; return "<li><span>" + color(h.con) + ", " + card(h.lead) + " lead: " + (h.hold ? "hold up twice" : "win at once") + "</span><b>" + g[1] + "/3</b></li>"; }).join("") + "</ul>" +
+      "<ul class=\"recap\">" + got.map(function(g){ var h = g[0]; return "<li><span>" + color(h.con) + ", " + card(h.lead) + " lead: " + (h.hold ? "hold up " + (h.why === 2 ? "once" : "twice") : "win at once") + "</span><b>" + g[1] + "/3</b></li>"; }).join("") + "</ul>" +
       "<div class=\"act\"><button type=\"button\" class=\"primary\" id=\"again\">Play again</button><a class=\"home-link\" href=\"./\" data-home>All bridge games</a></div>";
     $("again").addEventListener("click", start);
     window.scrollTo(0, 0); over.querySelector("h2").focus({preventScroll: true});
