@@ -253,14 +253,14 @@ footer p{margin:.25rem 0}
     </svg>
     <div>
       <h1>Conventions Mix</h1>
-      <p class="sub">Nine conventions in random order: Landy, Unusual 2NT, Michaels, support doubles, Lebensohl, Jordan, Jacoby 2NT and splinters, the rare responses to 1NT, and transfers over 18-19 balanced. What’s your bid?</p>
+      <p class="sub">Eleven kinds of auction in random order: Landy, Unusual 2NT, Michaels, support doubles, Lebensohl, Jordan, Jacoby 2NT and splinters, opener’s rebid after Jacoby 2NT, the rare responses to 1NT, unbalanced hands over 1NT, and transfers over 18-19 balanced. What’s your bid?</p>
     </div>
   </header>
 
   <details class="rules">
     <summary>How it works</summary>
     <ul>
-      <li>Each hand comes from one of these nine auctions, picked at random. Scoring is always IMPs, and the vulnerability is always shown.</li>
+      <li>Each hand comes from one of these eleven auctions, picked at random. Scoring is always IMPs, and the vulnerability is always shown.</li>
       <li><strong>Landy:</strong> East opens 1NT (15 to 17). 2♣︎ shows both majors, here 5-4-3-1 or 5-5-2-1 with 7 losers or fewer.</li>
       <li><strong>Unusual 2NT:</strong> after East’s 1 of a suit, 2NT shows the two lowest unbid suits. After West opens and East bids another suit at the 1-level, it shows the other two. You’re 5-5 or longer, with 6 playing tricks (13 minus losers) not vulnerable or 7 vulnerable.</li>
       <li><strong>Michaels:</strong> after East’s 1 of a suit, or after West opens a suit and East bids 1NT, bid 2 of the opened suit. Over a minor it shows both majors. Over a major it shows the other major and a minor. You’re 5-5 or longer with 6 playing tricks (7 for 2♠︎ when vulnerable).</li>
@@ -269,9 +269,11 @@ footer p{margin:.25rem 0}
       <li><strong>Lebensohl</strong> over East’s natural 2♥︎ or 2♠︎, after partner’s 1NT: with 10+ points, bid your suit at the 3-level. If your suit outranks East’s, bid it at the 2-level with 0 to 7, or start with 2NT with 8 or 9. If it doesn’t, start with 2NT with 0 to 9.</li>
       <li><strong>After partner’s 1♥︎ or 1♠︎ is doubled, with 4+ card support:</strong> with 5+ trumps, a singleton or void, and fewer than 11 support points, jump to 4. Otherwise, Jordan 2NT with 10+ support points, or the mixed raise to 3 with 6 to 9.</li>
       <li><strong>After partner’s 1♥︎ or 1♠︎, with 4+ card support and 13+ support points:</strong> a splinter (a double jump in the short suit) with a singleton or void, or Jacoby 2NT without one.</li>
+      <li><strong>Your rebid after 1♥︎ or 1♠︎ and partner’s Jacoby 2NT.</strong> With a singleton or void: jump to 4 of a good 5-card side suit (two of the top three) if you control every suit, bid 4NT with two singletons and 2+ keycards, or otherwise bid 3 of your short suit. With neither: 4 of your major with fewer than 3 controls (an ace is 2, a king is 1), 3NT with 11 to 15 points, or 3 of your major with 16+. More in <a href="bridge-jacoby-2nt.html">Jacoby 2NT: Opener’s Rebid</a>.</li>
+      <li><strong>Unbalanced hands over partner’s 1NT, with game values.</strong> You’re asked for your first bid or your next one: transfer to spades and then 3♥︎ with 5-5 majors; Stayman and then Smolen with 5-4 majors; a transfer and then your minor; 3 of the other major as a splinter raise when Stayman finds a fit; a minor transfer and then your short suit; and the rest from <a href="bridge-1nt-hard.html">Hard Responses to 1NT</a>, where partner’s 1NT is 15 to 17 or a good 14.</li>
       <li><strong>Transfers after partner jumps to 2NT</strong> (balanced, 18 or 19) over your 1♥︎ or 1♠︎: 3♣︎ shows diamonds, 3♦︎ hearts, 3♥︎ spades and 3♠︎ clubs. Transfer with 5 or more cards in your major, 4 of an unbid major, or an unbalanced hand with a 5-card minor. With 6 or more of your major, a Texas transfer (4♦︎ for hearts, 4♥︎ for spades) counts as right too. With two suits to show, follow the rules in Transfers over 18-19 Bal.</li>
       <li><strong>Points</strong> = HCP + 1 for each card past the fourth in a suit. <strong>Support points</strong> = HCP + 1 for a doubleton, 3 for a singleton, 5 for a void. Never both.</li>
-      <li><strong>One point off, after a double of partner’s major:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
+      <li><strong>One point off, after a double of partner’s major or in your Jacoby 2NT rebid:</strong> if your call would be right with one point more or one point fewer, it still counts, and a popup shows the better call.</li>
       <li><strong>Sets of 10 hands, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the hand, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
       <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
       <li>Click a level and a strain, or Dbl or Pass. Keyboard: 1–7, then S, H, D, C, or N; X to double; P to pass.</li>
@@ -596,7 +598,7 @@ function plusOne(text, el){
     return null; // not covered by these rules; deal again
   }
 
-  // ----- Conventions Mix: nine kinds of auction, picked at random, where an artificial bid is right -----
+  // ----- Conventions Mix: eleven kinds of auction, picked at random, where an artificial bid is right -----
   // suits: 0 ♠, 1 ♥, 2 ♦, 3 ♣ (a lower index ranks higher). ranks: 0 A, 1 K, 2 Q, 3 J, 4 10, ...
   var SYM = "♠♥♦♣", SNAME = SUIT_NAME;
   var VULS2 = [["Neither side vulnerable", false], ["Both sides vulnerable", true], ["Favorable", false], ["Unfavorable", true]];
@@ -863,6 +865,166 @@ function plusOne(text, el){
     return {acc: acc, code: l[1], why: head + "You have no interest in a suit contract. " + w2 + ph.sum};
   }
 
+  // ----- kinds 10 and 11, the same code as in bridge-1nt-hard.html and bridge-jacoby-2nt.html: a fix there belongs here too -----
+  function hadLine(h){ return "<br><br>Partner had " + h.map(function(x, s){ return "<span class=\"" + SUITS[s][2] + "\">" + SUITS[s][0] + "</span>" + (x.length ? x.map(function(q){ return RANKS[q]; }).join("\u2009") : "–"); }).join(" ") + " (" + hcpOf(h) + " HCP)."; }
+  var HardNT = (function(){
+    function S1(i){ return SYM.charAt(i); }
+    function names(a, w){ return a.map(function(i){ return SNAME[i]; }).join(a.length > 2 ? ", " : " " + (w || "and") + " ").replace(/, ([^,]*)$/, " " + (w || "and") + " $1"); }
+    // ----- unbalanced hands facing a 1NT opening -----
+    // Everything here is forced to game: 10+ points (HCP plus 1 for each card past four in a suit), or 8+ HCP with both majors 5-5 or longer
+    function ptsText(hand){ var h = hcpOf(hand), lp = lensOf(hand).reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0); return (h + lp) + " points (" + h + " HCP" + (lp ? " + " + lp + " for length" : "") + ")"; }
+    function shortPts(hand){ return hcpOf(hand) + lensOf(hand).reduce(function(a, x){ return a + (x === 2 ? 1 : x === 1 ? 2 : x === 0 ? 3 : 0); }, 0); }      // with a 6-card major: the long trump hand
+    function supPts(hand){ return hcpOf(hand) + lensOf(hand).reduce(function(a, x){ return a + (x === 2 ? 1 : x === 1 ? 3 : x === 0 ? 5 : 0); }, 0); }        // raising partner's major
+    function lack(L, i){ return (L[i] ? "singleton " : "void in ") + (L[i] ? one(i) : SNAME[i]); }
+    function one(i){ return SNAME[i].replace(/s$/, ""); }
+    // which kind of hand it is, or null for one this game doesn't deal
+    function kindOf(hand){
+      var L = lensOf(hand), sh = [0, 1, 2, 3].filter(function(i){ return L[i] < 2; }), h = hcpOf(hand), p = ptsOf(hand), mx = Math.max.apply(null, L);
+      if (!sh.length || mx > 7 || h < 8) return null;
+      if (L[0] >= 5 && L[1] >= 5) return L[0] + L[1] <= 11 ? "majors" : null;
+      if (p < 10) return null;
+      if (L[0] >= 4 && L[1] >= 4 && Math.max(L[0], L[1]) >= 5) return Math.max(L[0], L[1]) === 5 ? "smolen" : sh.length > 1 ? null : "six4";
+      var M = L[0] >= 5 ? 0 : L[1] >= 5 ? 1 : -1;
+      if (M >= 0) return L[2] >= 4 || L[3] >= 4 ? (sh.length > 1 ? null : "two") : sh.length > 1 ? null : shortPts(hand) <= 15 ? "texas" : "slam";
+      if (L[0] === 4 || L[1] === 4) return L[2] >= 5 || L[3] >= 5 ? "stay5" : h <= 17 ? "stay4" : null;
+      if (L[2] >= 5 && L[3] >= 5) return "minors";
+      if (L[2] >= 6 || L[3] >= 6) return sh.length > 1 || (L[2] >= 6 && L[3] < 2 && p > 15) ? null : L[2] >= 6 && L[3] < 2 ? "minorX" : "minor";
+      return "three1";                                                // 3-1 in the majors and 5-4 in the minors
+    }
+    function opens(nt){                                               // balanced, 15 to 17 or a good 14
+      var h = hcpOf(nt);
+      if (h > 17 || h < 14 || !isBal(shapeOf(lensOf(nt)))) return false;
+      return h > 14 || nt.some(function(x){ return x.length >= 5 && x[1] <= 3; }) || nt.filter(function(x){ return x.indexOf(4) >= 0; }).length >= 2;
+    }
+    function stayAns(nt){ return nt[1].length >= 4 ? "2♥" : nt[0].length >= 4 ? "2♠" : "2♦"; }
+    // the calls to make, in order. Each: acc (the best first), tips for the ones that are right but not best, why; ans is partner's answer
+    function planFor(hand, nt){
+      var k = kindOf(hand), L = lensOf(hand), sh = [0, 1, 2, 3].filter(function(i){ return L[i] < 2; })[0], pt = ptsText(hand), M = L[1] > L[0] ? 1 : 0, out = [];
+      function step(acc, why, ans, tip){ var t = {}; if (tip) acc.slice(1).forEach(function(b){ t[b] = {better: acc[0], why: tip + " " + why}; }); out.push({acc: acc, tips: t, why: why, ans: ans}); }
+      var xf = M === 0 ? "2♥" : "2♦", done = "2" + S1(M);
+      if (k === "majors"){
+        step(["2♥"], "You’re " + Math.max(L[0], L[1]) + "-" + Math.min(L[0], L[1]) + " in the majors with " + hcpOf(hand) + " HCP, enough for game. Transfer to spades with 2♥, planning to bid 3♥ next. (Transferring to hearts and then bidding 2♠ would be weaker.)", "2♠");
+        step(["3♥"], "Bid your other major. 3♥ after a transfer to spades shows 5-5 or longer in the majors and forces to game, so partner can pick the better fit.");
+      } else if (k === "smolen" || k === "six4"){
+        var an = stayAns(nt), six = k === "six4", sp = shortPts(hand), sm = "3" + S1(1 - M), tx = M === 0 ? "4♥" : "4♦";
+        step(["2♣"], "You have " + L[M] + " " + SNAME[M] + ", " + L[1 - M] + " " + SNAME[1 - M] + " and " + pt + ". With both majors, start with 2♣, Stayman. If partner has no major, you can still show your " + (six ? "6-card suit" : "5-card suit") + " next" + (six ? "." : " with Smolen."), an);
+        if (an !== "2♦") fit(an);
+        else if (!six) step([sm], "Partner has no 4-card major, but may have 3 " + SNAME[M] + ". Use Smolen: jump to 3 of your 4-card major. " + sm + " shows 4 " + SNAME[1 - M] + " and 5 " + SNAME[M] + " and forces to game. That way partner, the strong hand, plays it in " + SNAME[M] + " with a fit.");
+        else if (sp <= 15) step([tx, sm], "Partner has no 4-card major, but you have 6 or more " + SNAME[M] + ", so there’s a fit there. With enough for game but not slam, use a delayed Texas transfer: " + tx + " asks partner to bid 4" + S1(M) + ".", null, "Smolen shows only 5 " + SNAME[M] + ", so partner may stop in 3NT.");
+        else step([sm], "Partner has no 4-card major. You have " + sp + " points counting shortness, enough to think about slam, so don’t jump to game. Smolen, " + sm + ", shows longer " + SNAME[M] + ", forces to game and leaves room. Bid " + SNAME[M] + " again later to show the sixth.");
+      } else if (k === "two"){
+        var a = L[2] > L[3] ? 2 : L[3] > L[2] ? 3 : -1, sl = L[M] >= 6 && shortPts(hand) <= 15, T = M === 0 ? "4♥" : "4♦", m2 = a < 0 ? "your minors" : SNAME[a];
+        step(sl ? [xf, T] : [xf], "You have " + L[M] + " " + SNAME[M] + " and " + pt + ". Transfer with " + xf + ", planning to bid " + m2 + " next. That shows both suits and forces to game.", done, sl ? "Texas gets you to game in your 6-card major, but it hides your second suit." : "");
+        if (a < 0) step(["3♣", "3♦"], "You have 4-4 in the minors, so show one of them. A new suit after a transfer is natural and forces to game. 3♣, the cheaper one, leaves the most room, and 3♦ is right too.");
+        else step(["3" + S1(a)], "Show your second suit. 3" + S1(a) + " after the transfer shows 4 or more " + SNAME[a] + " with your 5 or more " + SNAME[M] + " and forces to game. Partner can then choose a suit or notrump, knowing you’re short somewhere.");
+      } else if (k === "texas"){
+        var tb = M === 0 ? "4♥" : "4♦";
+        step([tb], "You have " + L[M] + " " + SNAME[M] + ", no second suit and " + shortPts(hand) + " points counting shortness (" + hcpOf(hand) + " HCP). That’s 10 to 15: enough for game but not slam. Texas transfer: " + tb + " asks partner to bid 4" + S1(M) + ".");
+      } else if (k === "slam"){
+        var sb = (sh === 0 ? "3" : "4") + S1(sh);
+        step([xf], "You have " + L[M] + " " + SNAME[M] + " and " + shortPts(hand) + " points counting shortness (" + hcpOf(hand) + " HCP). With 16 or more, slam is possible, so don’t jump to game with Texas. Transfer with " + xf + ", then show your shortness.", done);
+        step([sb], "Jump in your short suit. After a transfer, " + sb + " is a splinter: a " + lack(L, sh) + ", 6 or more " + SNAME[M] + " and interest in slam. (Without the jump, a new suit would be a real suit.)");
+      } else if (k === "stay4" || k === "stay5"){
+        var an2 = stayAns(nt), mj = L[0] === 4 && L[1] === 4 ? "4-4 in the majors" : "4 " + SNAME[L[0] === 4 ? 0 : 1], mn = L[2] > L[3] ? 2 : 3, om = an2 === "2♥" ? 1 : 0;
+        step(["2♣"], "You have " + mj + " and " + pt + ". A 4-card major comes first: bid 2♣, Stayman." + (k === "stay5" ? " If there’s no fit, show your " + SNAME[mn] + " next." : ""), an2);
+        if (an2 !== "2♦" && L[om] >= 4) fit(an2);
+        else {
+          var no = an2 === "2♦" ? "Partner has no 4-card major. " : "Partner has 4 " + SNAME[om] + ", and you have only " + L[om] + ". ";
+          if (k === "stay5") step(["3" + S1(mn)], no + "Show your long minor: 3" + S1(mn) + " after Stayman shows 5 or more " + SNAME[mn] + " with a 4-card major and forces to game. With your " + lack(L, sh) + ", 3NT could be the wrong spot.");
+          else { var h = hcpOf(hand), n4 = h >= 16; step([n4 ? "4NT" : "3NT"], no + "There’s no major fit, and you have no 5-card suit to show. With " + h + " points, " + (n4 ? "invite slam with 4NT." : "bid 3NT.") + (an2 === "2♥" ? " Partner knows you have 4 spades, or you wouldn’t have used Stayman." : "")); }
+        }
+      } else if (k === "minor" || k === "minorX"){
+        var m = L[2] >= 6 ? 2 : 3, xb = m === 2 ? "3♣" : "2♠";
+        step([xb], "You have " + L[m] + " " + SNAME[m] + ", no 4-card major and " + pt + ". Your hand is unbalanced, so transfer to " + SNAME[m] + " with " + xb + (k === "minor" ? ", planning to show your shortness next." : "."), "3" + S1(m));
+        if (k === "minor") step(["3" + S1(sh)], "Bid your short suit. After a minor transfer, 3" + S1(sh) + " shows a " + lack(L, sh) + " and forces to game. Partner bids 3NT with that suit well stopped, and looks for a better spot without.");
+        else step(["3NT"], "Your short suit is clubs, and there’s no room to show it at the 3-level. (3♥ or 3♠ would show shortness there.) Bid 3NT, which tells partner you couldn’t show a short major.");
+      } else if (k === "minors") step(["3♦"], "You have " + L[2] + "-" + L[3] + " in the minors and " + pt + ". Bid 3♦, which shows 5-5 or longer in the minors and forces to game.");
+      else { var s1 = L[0] < 2 ? 0 : 1; step(["3" + S1(s1)], "You have " + L[0] + "-" + L[1] + " in the majors, 5-4 in the minors and " + pt + ". Bid your short major: 3" + S1(s1) + " shows a singleton " + one(s1) + ", 3 " + SNAME[1 - s1] + " and both minors, and forces to game."); }
+      // raising partner's major after Stayman. Every hand here has shortness, so 4♣ (a good balanced raise) never fits
+      function fit(b){
+        var f = b === "2♥" ? 1 : 0, spl = "3" + S1(1 - f), s = supPts(hand), low = s <= 14;
+        step(low ? [spl, "4" + S1(f)] : [spl], "You’ve found a fit in " + SNAME[f] + ", at least " + (L[f] + 4) + " cards together. " + spl + ", the other major, is a splinter raise: 4 or more " + SNAME[f] + " with a singleton or void somewhere. (4♣ would show a good balanced raise.) " + (low ? "With only " + s + " support points, going straight to 4" + S1(f) + " is fine too." : "You have " + s + " support points, too good to just bid 4" + S1(f) + "."));
+      }
+      return out;
+    }
+
+    // ----- dealing: pick a kind of hand, deal your hand, then an opening 1NT hand. Rare kinds come up often enough to practice -----
+    var BAG = ["majors", "majors", "smolen", "smolen", "smolen", "six4", "two", "two", "two", "texas", "slam", "stay4", "stay5", "stay5", "stay5", "minor", "minor", "minor", "minorX"], bag = [];   // 5-5 minors and 3-1-5-4 have their own kind above
+    function dealHand(kind){
+      // Stayman hands: half the time partner should have a fit, except that Smolen needs a miss more often
+      var hit = kind === "smolen" ? Math.random() < 0.35 : kind === "stay5" || kind === "stay4" || kind === "six4" ? Math.random() < 0.5 : null;
+      for (;;){
+        var c = newDeck(), me = take(c, 0);
+        if (kindOf(me) !== kind) continue;
+        for (var i = 0; i < 400; i++){
+          var nt = take(c, 13); if (!opens(nt)) continue;
+          if (hit !== null){ var a = stayAns(nt), L = lensOf(me); if ((a !== "2♦" && L[a === "2♥" ? 1 : 0] >= 4) !== hit) continue; }
+          return {hand: me, nt: nt};
+        }
+      }
+    }
+    // one of your calls in the auction, with everything before it already bid
+    return function(){
+      if (!bag.length) bag = shuffle(BAG.slice());
+      var d = dealHand(bag.pop()), steps = planFor(d.hand, d.nt), n = Math.floor(Math.random() * steps.length), calls = ["1NT", "Pass"];
+      for (var i = 0; i < n; i++) calls.push(steps[i].acc[0], "Pass", steps[i].ans, "Pass");
+      var a = steps[n]; a.near = Object.keys(a.tips); a.code = "hardnt";
+      if (n === steps.length - 1) a.why += hadLine(d.nt);
+      return {hand: d.hand, head: HEAD.partner, calls: calls, a: a};
+    };
+  })();
+  var JacobyRebid = (function(){
+    function S1(i){ return SYM.charAt(i); }
+    function names(a, w){ return a.map(function(i){ return SNAME[i]; }).join(a.length > 2 ? ", " : " " + (w || "and") + " ").replace(/, ([^,]*)$/, " " + (w || "and") + " $1"); }
+    // ----- opener's rebid after 1♥ or 1♠ and a Jacoby 2NT raise (4+ trumps, 13+ support points, no singleton or void) -----
+    function ptsText(hand){ var h = hcpOf(hand), lp = lensOf(hand).reduce(function(a, n){ return a + Math.max(0, n - 4); }, 0); return (h + lp) + " points (" + h + " HCP" + (lp ? " + " + lp + " for length" : "") + ")"; }
+    function one(i){ return SNAME[i].replace(/s$/, ""); }
+    function controls(hand){ return hand.reduce(function(n, x){ return n + (x.indexOf(0) >= 0 ? 2 : 0) + (x.indexOf(1) >= 0 ? 1 : 0); }, 0); }      // ace 2, king 1
+    function keycards(hand, t){ return hand.reduce(function(n, x){ return n + (x.indexOf(0) >= 0 ? 1 : 0); }, 0) + (hand[t].indexOf(1) >= 0 ? 1 : 0); }
+    function controlled(x){ return x.length < 2 || x.indexOf(0) >= 0 || x.indexOf(1) >= 0; }          // an ace, a king, a singleton or a void
+    function goodSuit(x){ return x.length >= 5 && x[1] <= 2; }                                      // two of the A, K and Q
+    function lack(x, i){ return (x.length ? "singleton " : "void in ") + (x.length ? one(i) : SNAME[i]); }
+    function rebidFor(hand, t, d){
+      var L = lensOf(hand), M = "4" + S1(t), sh = [3, 2, 1, 0].filter(function(i){ return i !== t && L[i] < 2; }), five = [0, 1, 2, 3].filter(function(i){ return i !== t && L[i] >= 5; })[0];
+      if (sh.length){
+        var three = sh.map(function(i){ return "3" + S1(i); }), kc = keycards(hand, t), two = sh.length === 2 && L[sh[0]] === 1 && L[sh[1]] === 1, open = [0, 1, 2, 3].filter(function(i){ return !controlled(hand[i]); });
+        if (five !== undefined && goodSuit(hand[five]) && !open.length){
+          var j = "4" + S1(five), jw = "You have shortness, a good " + L[five] + "-card side suit (two of the top three " + SNAME[five] + ") and a control in every suit. Jump to " + j + " to show the suit, which can give partner’s losers somewhere to go.", a = {acc: [j], code: "suit", why: jw, tips: {}};
+          if (two && kc >= 2){ a.acc.push("4NT"); a.tips["4NT"] = {better: j, why: "With two singletons and " + kc + " keycards, asking is reasonable, but showing the good suit comes first. " + jw}; }
+          return a;
+        }
+        var no = five === undefined ? "" : !goodSuit(hand[five]) ? " Your " + L[five] + "-card " + one(five) + " suit isn’t good enough to jump in: that takes two of the A, K and Q." : " Your " + SNAME[five] + " are good, but you have no control in " + names(open, "or") + " (an ace, a king or shortness), so don’t jump to 4" + S1(five) + ".";
+        if (two && kc >= 2) return {acc: ["4NT"], code: "ask", why: "You have two singletons and " + kc + " keycards (the four aces and the " + one(t) + " king). You know more about this hand than you can show, so take charge: bid 4NT, Keycard." + no};
+        return {acc: three, code: sh.length > 1 ? "short2" : five !== undefined ? "short5" : "short", tips: {}, why: "Show your shortness: 3" + S1(sh[0]) + " shows a " + lack(hand[sh[0]], sh[0]) + "." + (sh.length > 1 ? " You have two short suits, so 3" + S1(sh[1]) + " is right too. (With 2 or more keycards you’d bid 4NT, but you have " + (kc || "none") + ".)" : "") + no};
+      }
+      var c = controls(hand), p = ptsOf(hand) + d, ct = c + " control" + (c === 1 ? "" : "s") + " (an ace is 2, a king is 1)", hd = "You have no singleton or void. ";
+      if (c < 3) return {acc: [M], code: "min", tips: {}, why: hd + "With only " + ct + ", slam is unlikely, so sign off in " + M + "."};
+      if (p >= 16) return {acc: ["3" + S1(t)], code: "strong", tips: {}, why: hd + "You have " + ct + " and " + ptsText(hand) + ". With 16 or more, bid 3" + S1(t) + ", which shows extra strength and leaves the most room to look for slam."};
+      return {acc: ["3NT"], code: "mid", tips: {}, why: hd + "You have " + ct + " and " + ptsText(hand) + ". That’s enough controls to be interesting but not extra strength, so bid 3NT, which shows 11 to 15."};
+    }
+
+    // ----- dealing: a real 1♥ or 1♠ opening, then a hand that would bid 2NT -----
+    var BAG = ["suit", "suit", "suit", "ask", "ask", "short", "short", "short", "short5", "short5", "short2", "min", "min", "min", "mid", "mid", "mid", "mid", "strong", "strong", "strong"], bag = [];
+    function raises(h, t){ var L = lensOf(h), s = hcpOf(h) + L.filter(function(n){ return n === 2; }).length; return L[t] >= 4 && Math.min.apply(null, L) >= 2 && s >= 13; }
+    function dealFor(want){
+      for (;;){
+        var c = newDeck(), me = take(c, 0), L = lensOf(me), t = L[0] >= 5 ? 0 : 1, sh = L.filter(function(n){ return n < 2; }).length;
+        if (L[t] < 5 || Math.max.apply(null, L) > 7) continue;
+        if ((/^(min|mid|strong)$/.test(want)) !== (sh === 0) || (/^(ask|short2)$/.test(want) && sh !== 2)) continue;
+        if (sh === 2 && Math.min.apply(null, L) === 0) continue;        // two short suits, one of them void: not covered
+        var op = analyze(me, false).bid; if (op !== "1♠" && op !== "1♥") continue;
+        t = SYM.indexOf(op.charAt(1));
+        var a = withNear(function(k){ return rebidFor(me, t, k); }); if (a.code !== want) continue;
+        for (var i = 0; i < 300; i++){ var pd = take(c, 13); if (raises(pd, t)) return {hand: me, pd: pd, t: t, a: a, op: op}; }
+      }
+    }
+    return function(){
+      if (!bag.length) bag = shuffle(BAG.slice());
+      var d = dealFor(bag.pop()), a = d.a; a.near = Object.keys(a.tips); a.why += hadLine(d.pd);
+      return {hand: d.hand, head: HEAD.you, calls: [d.op, "Pass", "2NT", "Pass"], a: a};
+    };
+  })();
+
   var KINDS = {
     // 1. East opens 1NT; you have both majors, 5-4-3-1 or 5-5-2-1
     landy: function(vul){
@@ -999,7 +1161,11 @@ function plusOne(text, el){
           return {hand: hand, head: HEAD.partner, calls: [open, "Pass", rr.acc[0], "Pass", "2NT", "Pass"], a: a};
         }
       }
-    }
+    },
+    // 10. partner opens 1NT and you're unbalanced with game values: one of your bids, first or second
+    hardnt: function(){ return HardNT(); },
+    // 11. you open a major and partner bids Jacoby 2NT: your rebid
+    jrebid: function(){ return JacobyRebid(); }
   };
   var KIND_LIST = Object.keys(KINDS), VUL_TXT = ["Neither side vulnerable", "Both sides vulnerable", "Favorable vulnerability", "Unfavorable vulnerability"];
   function makeProblem(kind){
