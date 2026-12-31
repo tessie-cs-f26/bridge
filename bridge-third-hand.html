@@ -1,0 +1,991 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Third Hand Play</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#fbfbf7; --ink:#1d2a5c; --muted:#6b7394; --line:#d9dcea; --field:#ffffff;
+  --unit:#e9b414; --rod:#3a6fd0; --good:#1f8456; --bad:#c9403a;
+  color-scheme:light;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+    --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --paper:#131933; --ink:#eef0fa; --muted:#9aa2c4; --line:#2c3560; --field:#1b2347;
+  --unit:#f2c230; --rod:#6f9ef0; --good:#4cc48b; --bad:#ff7a73;
+  color-scheme:dark;
+}
+html{height:100%; scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:inherit}
+body{
+  margin:0; min-height:100%;
+  background:var(--paper); color:var(--ink);
+  font-family:"Lexend", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric:tabular-nums;
+  line-height:1.45;
+}
+.app{max-width:40rem; margin:0 auto; padding:1.25rem 1.25rem 2rem}
+header{display:flex; align-items:center; gap:.85rem}
+header svg{flex:none; width:3.6rem; height:auto}
+h1{margin:0; font-size:2rem; font-weight:700; letter-spacing:-.02em; line-height:1.1}
+.sub{margin:.35rem 0 0; color:var(--muted); font-size:.95rem; max-width:34rem}
+
+.settings{display:flex; flex-wrap:wrap; gap:.75rem 1.5rem; margin:1.25rem 0 1rem}
+.seg{display:flex; align-items:center; gap:.5rem}
+.seg-name{font-size:.85rem; color:var(--muted)}
+.seg-btns{display:inline-flex; border:1.5px solid var(--line); border-radius:999px; padding:2px; background:var(--field)}
+.seg-btns button{
+  font:inherit; font-size:.88rem; color:var(--ink); background:transparent; border:0;
+  padding:.35rem .8rem; border-radius:999px; cursor:pointer;
+}
+.seg-btns button[aria-pressed="true"]{background:var(--ink); color:var(--paper)}
+.seg-btns button:disabled{cursor:not-allowed; opacity:.55}
+button:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+
+.stats{display:flex; justify-content:space-between; align-items:flex-end; margin-top:.5rem}
+.stat{display:flex; flex-direction:column}
+.stat.right{align-items:flex-end}
+.big{font-size:2.4rem; font-weight:700; line-height:1}
+.of{color:var(--muted); font-weight:500}
+.lbl{font-size:.8rem; color:var(--muted)}
+.timebar{height:6px; background:var(--line); border-radius:3px; margin:.6rem 0 0; overflow:hidden}
+#timefill{height:100%; width:100%; background:var(--rod); transform-origin:left center}
+#timefill.low{background:var(--bad)}
+
+.stage{min-height:21rem; display:flex; flex-direction:column; justify-content:center; padding:1.25rem 0}
+[hidden]{display:none !important}
+
+.ready{text-align:center}
+.ready p{font-size:1.3rem; margin:0 0 1rem}
+.kbd{display:inline-block; border:1.5px solid var(--line); border-bottom-width:3px; border-radius:6px; padding:0 .4em; font-size:.9em; background:var(--field)}
+.primary{
+  font:inherit; font-weight:700; font-size:1.1rem; color:var(--paper); background:var(--rod);
+  border:0; border-radius:999px; padding:.7rem 1.6rem; cursor:pointer;
+}
+
+.board{display:flex; flex-direction:column; gap:.3rem}
+.row{display:grid; grid-template-columns:1fr 1fr; column-gap:.4em; align-items:baseline}
+.row .q{text-align:right; white-space:nowrap}
+.row .a{text-align:left; white-space:nowrap}
+.row.done{font-size:1.2rem; color:var(--muted)}
+.row.done.good .a{color:var(--good); font-weight:700}
+.row.done.bad .a s{color:var(--bad)}
+.row.done.bad .fix{color:var(--good); font-weight:700; margin-left:.4em}
+.row.cur{font-size:clamp(2.4rem, 10vw, 3.4rem); font-weight:700; margin:.35rem 0; align-items:center}
+.hand{display:inline-flex; flex-direction:column; align-items:flex-start; gap:.15em; font-size:.62em; font-weight:600; text-align:left; background:var(--field); border:1.5px solid var(--line); border-radius:12px; padding:.45em .8em; letter-spacing:.04em}
+.hand .suit{white-space:nowrap}
+.hand .sym{display:inline-block; width:1.2em}
+.red{color:#d23b34}
+.org{color:#e07a10}
+.grn{color:#1f8a4c}
+.blk{color:var(--ink)}
+.split{font-size:.85em; font-weight:500; color:var(--muted)}
+.ctype{display:inline-block; font-size:.6em; font-weight:700; letter-spacing:.02em; color:var(--ink); border:2px solid var(--line); background:var(--field); border-radius:12px; padding:.15em .8em; margin-bottom:.35em}
+.lead-line{font-size:.36em !important}
+.holdrow{font-size:1.5em; font-weight:700; letter-spacing:.06em; white-space:nowrap; margin:.2em 0 .3em; color:var(--ink)}
+.holdrow .sym{margin-right:.3em}
+.bb.card{min-width:3rem; font-size:1.3rem}
+.bb.card.red{color:#d23b34} .bb.card.org{color:#e07a10} .bb.card.grn{color:#1f8a4c}
+.vul{font-size:.36em; font-weight:400; color:var(--muted); margin-bottom:.4em; white-space:normal; text-align:center; max-width:22rem}
+.hcpline{align-self:stretch; text-align:center; font-size:.55em; font-weight:600; color:var(--muted); border-top:1px solid var(--line); margin-top:.25em; padding-top:.3em; letter-spacing:0}
+.vul b{color:var(--ink); font-weight:600}
+.bidbox{display:flex; flex-direction:column; gap:.35rem; font-size:1rem; margin-top:.3rem}
+.bb-row{display:flex; gap:.3rem; justify-content:center; flex-wrap:wrap}
+.bb{font:inherit; font-size:1.15rem; font-weight:700; min-width:2.6rem; padding:.45rem .5rem; border-radius:10px; border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer; touch-action:manipulation}
+.bb.st{min-width:3rem; font-size:1.35rem}
+.bb.st.red{color:#d23b34} .bb.st.org{color:#e07a10} .bb.st.grn{color:#1f8a4c}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .bb.st.red{color:#ff7a73} :root:not([data-theme="light"]) .bb.st.org{color:#ffa94d} :root:not([data-theme="light"]) .bb.st.grn{color:#4cc48b} }
+.bb.st.on{color:#fff !important}
+.bb.pass{color:var(--good); border-color:var(--good)}
+.bb.on{background:var(--rod); border-color:var(--rod); color:var(--paper,#fff)}
+.bb:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.pad{display:none !important}
+.row.done .fix span, .row.done s span{font-weight:700}
+
+.auction{display:flex; justify-content:center; font-size:.42em; font-weight:500; margin-top:.35em; border:1.5px solid var(--line); border-radius:10px; background:var(--field); padding:.3em .4em}
+.auction > div{display:flex; flex-direction:column; align-items:center; padding:0 .8em; min-width:4.5em}
+.auction > div > span{font-size:.75em; color:var(--muted)}
+.auction b{font-size:1.3em}
+.row.cur{display:flex !important; flex-direction:column; align-items:center; gap:.4rem}
+.row.cur .q{display:flex; flex-direction:column; align-items:center}
+.row.cur .a{text-align:center}
+.row.done{display:block; text-align:center; font-size:1rem; line-height:1.5}
+.row.done .q, .row.done .a{white-space:normal; margin:0 .2em}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) .red{color:#ff7a73} :root:not([data-theme="light"]) .org{color:#ffa94d} :root:not([data-theme="light"]) .grn{color:#4cc48b} }
+.row.done .q span{font-weight:700}
+.row.next{display:none}
+.box{display:inline-block; min-width:2.1ch; border-bottom:.07em solid var(--rod); position:relative}
+.box::after{
+  content:""; display:inline-block; width:.06em; height:.8em; background:var(--ink);
+  margin-left:.04em; vertical-align:-.05em; animation:blink 1s steps(1) infinite;
+}
+@keyframes blink{50%{opacity:0}}
+.row.next{font-size:1.35rem; color:var(--muted)}
+.row.next + .row.next{opacity:.5}
+.row.fresh.good{animation:popg .35s ease-out}
+.row.fresh.bad{animation:shake .35s ease-out}
+@keyframes popg{from{transform:translateY(.5rem); opacity:.2}to{transform:none; opacity:1}}
+@keyframes shake{0%,100%{transform:none}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+
+.over{text-align:center}
+.over h2{margin:0; font-size:1.1rem; color:var(--muted); font-weight:500}
+.final{font-size:3.2rem; font-weight:700; margin:.2rem 0 0; line-height:1.1}
+.final small{display:block; font-size:1rem; font-weight:400; color:var(--muted)}
+#bestLine{margin:.6rem 0 0; font-size:1rem}
+#bestLine.new{color:var(--good); font-weight:700}
+.misses{margin:1.25rem auto 0; max-width:24rem; text-align:left}
+.misses h3{font-size:1rem; margin:0 0 .4rem; font-weight:500}
+.misses{max-width:30rem}
+.misses ul{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.5rem}
+.misses li{border:1.5px solid var(--line); border-radius:10px; padding:.45rem .75rem; background:var(--field)}
+.misses .mq{font-weight:500}
+.misses .mq b{color:var(--good)}
+.misses .mw{font-size:.86rem; color:var(--muted); margin-top:.1rem}
+details.rules{margin:.9rem 0 0; font-size:.92rem}
+details.rules summary{cursor:pointer; color:var(--rod); font-weight:500}
+details.rules ul{margin:.4rem 0 0; padding-left:1.3rem}
+details.rules li{margin:.2rem 0}
+.u{font-size:.45em; font-weight:500; color:var(--muted); margin-left:.4em}
+.misses li .n{color:var(--bad); font-size:.85em; margin-left:.3em}
+.clean{margin:1rem 0 0; color:var(--good)}
+.over .actions{margin-top:1.4rem}
+.over .hint{margin:.6rem 0 0; color:var(--muted); font-size:.88rem}
+
+.pad{display:none; grid-template-columns:repeat(3,1fr); gap:.5rem; max-width:20rem; margin:0 auto}
+.pad button{
+  font:inherit; font-size:1.5rem; font-weight:500; padding:.6rem 0; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--field); color:var(--ink); cursor:pointer;
+  touch-action:manipulation;
+}
+.pad button:active{background:var(--line)}
+@media (pointer:coarse){ .pad.on{display:grid} }
+
+.fr{display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; margin:0 .08em}
+.fr > span:first-child{border-bottom:.07em solid currentColor; padding:0 .12em .04em}
+.fr > span:last-child{padding:.04em .12em 0}
+.row.done .fr{font-size:.85em}
+.pad .enter{grid-column:1 / -1; background:var(--rod); color:var(--paper); border-color:var(--rod); font-size:1.15rem; font-weight:700}
+footer{margin-top:1.5rem; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:.8rem}
+footer p{margin:.25rem 0}
+
+.lb{margin:1.5rem auto 0; max-width:22rem; text-align:left}
+.lb h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.lb ol{margin:0; padding:0; list-style:none; counter-reset:r; border:1.5px solid var(--line); border-radius:12px; background:var(--field); overflow:hidden}
+.lb li{counter-increment:r; display:flex; gap:.6rem; align-items:baseline; padding:.35rem .8rem; border-top:1px solid var(--line)}
+.lb li:first-child{border-top:0}
+.lb li::before{content:counter(r); width:1.4rem; color:var(--muted); font-size:.85rem}
+.lb .lb-n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.lb .lb-s{font-weight:700}
+.lb .lb-s small{font-weight:400; color:var(--muted)}
+.lb li.me{background:color-mix(in srgb, var(--rod) 18%, transparent); font-weight:700}
+.lb-note{color:var(--muted); font-size:.9rem; text-align:center; margin:0}
+.lb-clear{display:block; margin:.5rem auto 0; font:inherit; font-size:.8rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer}
+.save{margin:.9rem auto 0; max-width:22rem; text-align:left}
+.save label{display:block; font-size:.9rem; color:var(--muted); margin-bottom:.3rem}
+.save-row{display:flex; gap:.5rem}
+.save input{flex:1; min-width:0; font:inherit; font-size:1rem; padding:.55rem .9rem; border:1.5px solid var(--line); border-radius:999px; background:var(--field); color:var(--ink)}
+.save input:focus-visible{outline:3px solid var(--unit); outline-offset:1px}
+.primary.small{font-size:.95rem; padding:.55rem 1.1rem}
+
+.home-link{display:inline-block; margin-left:.6rem; font:inherit; font-weight:700; font-size:1.1rem; color:var(--rod); background:transparent; border:2px solid var(--rod); border-radius:999px; padding:.6rem 1.4rem; text-decoration:none}
+.home-link:focus-visible{outline:3px solid var(--unit); outline-offset:2px}
+.top-home{display:inline-block; font-size:.85rem; color:var(--muted); text-decoration:none; margin-bottom:.6rem}
+.top-home:hover{color:var(--rod)}
+
+.cb{margin-top:1.4rem}
+.cb .cb-note{font-size:.8rem; color:var(--muted); margin:.4rem 0 .7rem; text-align:center}
+.cb .cb-msg{font-size:.9rem; text-align:center; margin:.4rem 0 .6rem}
+.cb .cb-msg.err{color:var(--bad)}
+.cb .cb-msg.okm{color:var(--good); font-weight:700}
+
+@media (prefers-reduced-motion: reduce){
+  .box::after{animation:none}
+  .row.fresh.good,.row.fresh.bad{animation:none}
+}
+.cb-toggle{text-align:center; margin:.5rem 0 0}
+.cb-tbtn{font:inherit; font-size:.85rem; color:var(--muted); background:none; border:0; text-decoration:underline; cursor:pointer; padding:.2rem .4rem}
+.cb-tbtn:hover{color:inherit}
+.recap{margin:1rem auto 0; max-width:34rem; text-align:left}
+.recap h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.recap-list{margin:0; padding:0 0 0 1.6rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field)}
+.recap-list li{padding:.35rem .6rem .35rem .2rem; border-top:1px solid var(--line); font-size:.92rem; line-height:1.4}
+.recap-list li:first-child{border-top:0}
+.rc-q{color:var(--muted)}
+.rc-ok{color:var(--good); font-weight:700}
+.rc-bad{color:var(--bad); font-weight:700}
+.rc-fix{color:var(--good); font-weight:700}
+.cb-start{margin:1rem auto 0; max-width:22rem}
+.cb-start h3{font-size:.95rem; font-weight:500; color:var(--muted); margin:0 0 .45rem; text-align:center}
+.cb-start ol{margin:0; padding:0 0 0 1.8rem; border:1.5px solid var(--line); border-radius:12px; background:var(--field); text-align:left}
+.cb-start li{padding:.3rem .6rem .3rem .2rem; border-top:1px solid var(--line); display:flex; gap:.5rem; align-items:baseline}
+.cb-start li:first-child{border-top:0}
+.cb-start .n{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.cb-start .s{font-weight:700}
+.cb-start li.me{font-weight:700; color:var(--rod)}
+.cb-who{font-size:.85rem; color:var(--muted); text-align:center; margin:.2rem 0 .4rem}
+.cb-who b{color:var(--ink)}
+.plus1{position:absolute; font-size:1.6rem; font-weight:700; line-height:1; color:var(--good, #1f8456); pointer-events:none; white-space:nowrap; animation:plusUp .9s ease-out forwards}
+@keyframes plusUp{0%{opacity:0; transform:translateY(.4rem) scale(.8)} 20%{opacity:1; transform:translateY(0) scale(1.15)} 100%{opacity:0; transform:translateY(-1.6rem) scale(1)}}
+@media (prefers-reduced-motion: reduce){ .plus1{animation:none} }
+.th{display:grid; grid-template-columns:auto auto; grid-template-areas:"w n"; justify-content:center; align-items:start; gap:.6rem 1.6rem; font-size:1rem; font-weight:500; margin-bottom:.4rem}
+.th-n{grid-area:n} .th-w{grid-area:w}
+.th small{display:block; font-size:.85rem; color:var(--muted); text-align:center; margin-bottom:.4rem; white-space:nowrap}
+.th-c{display:flex; justify-content:center; gap:.25rem; padding-bottom:.55rem}
+.th-c span{min-width:2.1rem; padding:.3rem .25rem; text-align:center; font-size:1.25rem; font-weight:700; line-height:1.2; background:var(--field); border:1.5px solid var(--line); border-radius:8px}
+.th-c .on{border-color:var(--unit); box-shadow:0 0 0 1.5px var(--unit); transform:translateY(.5rem)}
+.th-you{font-size:1rem; font-weight:500; color:var(--ink); text-align:center; white-space:normal; margin-top:.3rem}
+.th-hand{font-size:1.3rem; font-weight:700; white-space:nowrap}
+.qz-prob .th{margin:0 0 .3rem}
+@media (max-width:350px){ .th{column-gap:.9rem} .th-c span{min-width:1.75rem; font-size:1.1rem} }
+</style>
+</head>
+<body>
+<div class="app">
+  <a class="top-home" href="./" data-home>← All bridge games</a>
+  <header>
+    <svg viewBox="0 0 64 40" aria-hidden="true">
+      <rect x="1" y="1" width="62" height="38" rx="9" fill="var(--rod)"/>
+      <text x="32" y="27" text-anchor="middle" font-size="18" font-weight="700" font-family="Lexend, sans-serif" fill="#ffffff">3rd</text>
+    </svg>
+    <div>
+      <h1>Third Hand Play</h1>
+      <p class="sub">Partner leads, dummy plays, and it’s your turn. Which card do you play?</p>
+    </div>
+  </header>
+
+  <details class="rules">
+    <summary>How to choose</summary>
+    <ul>
+      <li><strong>Third hand high:</strong> usually play your highest card. If you play a lower honor, such as the 10 from K-J-10-3 or the Q from A-Q-5, declarer may win a cheap trick with the card in between. That’s called finessing partner.</li>
+      <li><strong>Lowest of equals:</strong> if your high cards touch, play the lowest one. From Q-J-3, play the J. From K-Q-3, play the Q.</li>
+      <li><strong>Finesse dummy, not partner:</strong> if dummy still has an honor just under your high card, keep your high card over it and play your next one down, if it’s the 10 or higher. With A-J-5 behind dummy’s Q-6-3, play the J.</li>
+      <li><strong>No 10 or higher to play instead?</strong> Then play the high card. With A-8-5 behind dummy’s Q-6-3, play the A.</li>
+      <li><strong>Don’t waste a high card.</strong> If you can’t beat dummy’s card, or partner’s card already does the same job, play a small one. More than one small card can be right, but from touching cards it’s the lowest: the 7 from 8-7, not the 8.</li>
+      <li><strong>Sets of 10, no clock.</strong> If the 10th is right, keep going until your first miss, up to a streak of 50. After a miss you’ll see the cards, the right answer and why; press Next (or Enter) to go on. If you think an answer is wrong, tap ⚑ Flag and your teacher will check it.</li>
+      <li>Your current streak is in the upper right, with your all-time personal record below it. The current streak starts at 0 each time you open the page. 10 in a row turns the game silver on the menu, 25 turns it gold, and 50 turns it cherry. Only your record is saved; the percentage is just for this run. The class board shows everyone’s longest streak.</li>
+      <li>Click a card, or type its rank (A, K, Q, J, T or 0 for the 10, 9 to 2).</li>
+    </ul>
+  </details>
+
+  <div class="settings">
+    <div class="seg"><span class="seg-name" id="fmtLbl">Format</span>
+      <div class="seg-btns" role="group" aria-labelledby="fmtLbl" data-setting="fmt">
+        <button type="button" data-v="race" aria-pressed="true">Race to 10</button>
+        <button type="button" data-v="survival" aria-pressed="false">Survival</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><span class="big" id="time">60</span><span class="lbl" id="tlbl">seconds left</span></div>
+    <div class="stat right" aria-live="polite"><span class="big" id="right">0</span><span class="lbl" id="tried">current streak</span></div>
+  </div>
+  <div class="timebar"><div id="timefill"></div></div>
+
+  <main class="stage">
+    <section class="ready" id="readyView">
+      <p>Press <span class="kbd">Space</span> or <span class="kbd">Enter</span> to start</p>
+      <button type="button" class="primary" id="startBtn">Start</button>
+      <div class="cb-start" id="cbStart" hidden></div>
+      <div class="lb" id="lbReady"></div>
+    </section>
+
+    <section id="playView" hidden>
+      <div class="board" id="board"></div>
+    </section>
+
+    <section class="over" id="overView" hidden>
+      <h2 id="overTitle">Time’s up</h2>
+      <p class="final"><span id="fRight">0</span><small><span id="fTried"></span></small></p>
+      <p id="bestLine"></p>
+      <div class="lb cb" id="classBoard" hidden></div>
+      <div class="recap" id="recap"></div>
+      <div class="lb" id="lbOver"></div>
+      <div class="misses" id="missWrap" hidden>
+        <h3>Cards to review</h3>
+        <ul id="missList"></ul>
+      </div>
+      <p class="clean" id="cleanLine" hidden>No misses this round.</p>
+      <div class="actions"><button type="button" class="primary" id="againBtn">Play again</button><a class="home-link" href="./" data-home>All bridge games</a></div>
+      <p class="hint">or press <span class="kbd">Space</span>. Press <span class="kbd">Esc</span> to reset.</p>
+    </section>
+  </main>
+
+  <div class="pad" id="pad" aria-label="Number pad">
+    <button type="button" data-d="1">1</button><button type="button" data-d="2">2</button><button type="button" data-d="3">3</button>
+    <button type="button" data-d="4">4</button><button type="button" data-d="5">5</button><button type="button" data-d="6">6</button>
+    <button type="button" data-d="7">7</button><button type="button" data-d="8">8</button><button type="button" data-d="9">9</button>
+    <button type="button" data-d="" disabled aria-hidden="true"></button><button type="button" data-d="0">0</button><button type="button" data-d="back" aria-label="Delete">⌫</button>
+    <button type="button" class="enter" data-d="enter">Enter</button>
+  </div>
+
+  <footer>
+    <p>Click the card you’d play. <span class="kbd">Esc</span> resets.</p>
+  </footer>
+</div>
+
+<script src="quit-confirm.js?v=1"></script>
+<script src="scores-config.js"></script>
+<script src="sfx.js?v=8"></script>
+<script src="quiz.js?v=17"></script>
+<script>
+// a "+1" that floats up beside the score when an answer is right
+function plusOne(text, el){
+  el = el || document.getElementById("qzCur") || document.getElementById("right");
+  if (!el) return;
+  var par = el.parentNode;
+  if (getComputedStyle(par).position === "static") par.style.position = "relative";
+  var f = document.createElement("span");
+  f.className = "plus1"; f.textContent = text || "+1";
+  par.appendChild(f);
+  // put it to the left of the score, unless the score sits at the left edge of the screen
+  var left = el.getBoundingClientRect().left > f.offsetWidth + 12 ? el.offsetLeft - f.offsetWidth - 6 : el.offsetLeft + el.offsetWidth + 6;
+  f.style.left = left + "px"; f.style.top = (el.offsetTop - 4) + "px";
+  setTimeout(function(){ f.remove(); }, 900);
+}
+(function(){
+  // Problem generator: partner leads a spot card, dummy plays, and you choose third hand’s card.
+  var SUITS = [["♠\uFE0E","spades","blk"],["♥\uFE0E","hearts","red"],["♦\uFE0E","diamonds","org"],["♣\uFE0E","clubs","grn"]];
+  var RANKS = ["A","K","Q","J","10","9","8","7","6","5","4","3","2"];
+  var curSuit = 0;
+  function bidHTML(c){ return c; } // answers take the right/wrong colors, not the suit color
+  // ranks 2..14. D dummy, p the card dummy plays, H third hand, L partner's lead
+  function rule(D, p, H, L){
+    var U = [], r; for (r = 2; r <= 14; r++) if (D.indexOf(r) < 0 && H.indexOf(r) < 0 && r !== L) U.push(r);
+    var pw = L > p, cur = Math.max(L, p), gap = function(a, b){ return U.some(function(u){ return u > a && u < b; }); };
+    var cand = H.filter(function(c){ return c > cur && (!pw || gap(cur, c)); }).sort(function(a, b){ return b - a; });
+    var o = {pw: pw, cur: cur, U: U, d: 0};
+    if (!cand.length){ // nothing useful to play: a small card, lowest of touching cards
+      o.kind = "low"; o.acc = H.filter(function(c){ return c <= 9 && H.indexOf(c - 1) < 0; });
+      if (!o.acc.length) o.acc = [Math.min.apply(null, H)];
+      o.ans = Math.min.apply(null, o.acc); return o;
+    }
+    var top = o.top = cand[0], best = top;
+    D.filter(function(x){ return x !== p && x > cur && x < top && x >= 11; }).sort(function(a, b){ return b - a; }).some(function(x){
+      var i = cand.filter(function(c){ return c < x && c >= 10; })[0];
+      if (i && gap(i, top) && (x >= 12 || top === 13)){ best = i; o.d = x; return true; } });
+    o.kind = o.d ? "finesse" : "high"; o.best = best;
+    o.ans = cand.filter(function(c){ return c <= best && !gap(c, best); }).pop(); o.acc = [o.ans]; return o;
+  }
+  // Holdings: dummy|dummy's card|your cards|partner's lead|right answers. Grouped by what they test and by how many cards dummy has.
+  // Picked at random, then checked against every layout partner and declarer could have, so the right card never costs a trick.
+  var BANK = {equals: {1: "6|6|KQ4|7|Q 7|7|JT94|6|9 T|T|AK84|2|K 5|5|AK|7|K 8|8|KQ|7|Q 8|8|AK975|3|K 4|4|QJ98|7|J 7|7|JT2|3|T 8|8|JT642|7|T Q|Q|AK5|8|K 9|9|AKQT|6|Q 4|4|KQJ|6|J 5|5|JT98|4|8 5|5|AK|4|K 2|2|AKJT6|7|K T|T|QJ2|7|J 6|6|AKT74|2|K 6|6|T974|2|9 4|4|JT5|7|T 5|5|QJ743|2|J 2|2|AKQ53|7|Q 5|5|QJ762|8|J T|T|KQ62|5|Q 3|3|QJT85|6|T 6|6|AKT4|3|K 3|3|KQ98|4|Q T|T|AK872|3|K T|T|AK532|4|K 8|8|AKT6|2|K 9|9|AKT84|6|K 5|5|KQJ72|4|J 8|8|T93|6|9 J|J|KQT4|6|Q T|T|AK96|3|K 6|6|JT82|4|T 4|4|QJ|8|J 8|8|KQJ62|5|J Q|Q|AKJ98|2|K T|T|QJ974|8|J 8|8|QJ54|6|J 3|3|98|6|8 7|7|QJT96|2|9 2|2|AKQ85|3|Q 5|5|AKT76|8|K 4|4|T9|7|9 7|7|T962|3|9 4|4|QJ973|2|J T|T|KQ874|2|Q 3|3|KQ642|8|Q 9|9|QJ|8|J 4|4|KQ53|7|Q 3|3|KQJ98|6|J 8|8|QJT92|4|9 5|5|98|3|8 2|2|KQJT|7|T 6|6|QJ2|7|J J|J|AKT3|7|K 6|6|KQ53|8|Q 4|4|AKT72|6|K 2|2|T9|4|9 4|4|87|2|7 4|4|QJ|5|J 9|9|JT|5|T 9|9|AKT2|3|K 5|5|AK864|3|K 5|5|AK8|7|K 3|3|KQ2|5|Q 6|6|87|2|7 2|2|T987|3|7 8|8|T932|6|9 2|2|KQT6|5|Q 8|8|JT954|2|9 3|3|AKQT|7|Q T|T|AK874|3|K 4|4|T98|3|8 9|9|KQT53|4|Q 4|4|QJ2|3|J 8|8|AKJ2|7|K 2|2|AKT5|4|K 4|4|AKQT8|3|Q 7|7|9842|3|8 T|T|KQJ65|8|J 3|3|JT5|2|T 7|7|QJ985|3|J T|T|KQ8|7|Q 8|8|AK972|5|K T|T|AK|6|K 7|7|AKQ5|4|Q 9|9|AKJ62|7|K 6|6|AK982|7|K 8|8|AKT4|2|K 6|6|AKJ9|3|K T|T|QJ86|5|J 5|5|JT9|7|9 3|3|JT2|4|T T|T|QJ985|2|J 9|9|JT4|2|T 5|5|98|2|8 8|8|QJT6|4|T 2|2|JT865|3|T 9|9|KQJ|3|J 7|7|QJ98|4|J 9|9|KQ73|6|Q 2|2|AK6|4|K 7|7|AK6|4|K 4|4|QJ2|6|J 6|6|JT987|4|7 J|J|KQ8|2|Q 3|3|JT5|7|T Q|Q|AKJT7|4|K 3|3|98|4|8 7|7|AKQT5|3|Q 2|2|JT|7|T 2|2|QJ975|8|J 5|5|QJT8|4|T 3|3|AKJT2|5|K 8|8|KQJ5|6|J J|J|KQ2|7|Q 5|5|KQ|4|Q Q|Q|AKT2|4|K 6|6|AKQ2|3|Q 3|3|AK985|4|K 7|7|AKJ8|6|K J|J|AK3|2|K 5|5|QJ82|3|J 4|4|AK5|6|K 6|6|T9874|3|7 T|T|AKQ74|5|Q 6|6|KQJ93|5|J 3|3|T9|2|9",
+      2: "97|7|AKJT2|3|K 85|5|AKT74|2|K 86|6|AKJ4|2|K 43|3|JT876|2|T 87|7|AKT95|3|K AT|T|QJ6|5|J Q6|6|KJT83|2|T QJ|J|AK54|8|K J9|9|KQ72|3|Q KJ|J|AQT4|6|Q KJ|J|AQ85|4|Q T3|T|QJ95|2|J 74|4|JT|5|T A7|7|JT92|5|9 T4|T|AKJ52|6|K J7|7|KQ92|3|Q J8|8|AK962|5|K A8|8|KQT|5|Q J7|J|KQ|8|Q AT|T|KQ|5|Q A2|2|QJ984|3|J 96|6|AK42|3|K Q6|6|JT4|5|T Q7|7|KJ842|3|J K3|3|AQ|4|Q Q8|8|KJT97|6|9 J4|4|AKQT2|7|T 97|7|AK42|3|K 83|3|AKJ54|7|K 97|7|AKQ53|2|Q 62|2|KQJ9|3|J A9|9|KQJ43|7|J 87|7|JT|6|T Q4|4|KJ762|8|J 53|3|KQ6|8|Q 97|7|QJT4|6|T T7|7|KQ5|4|Q 95|5|AK7|6|K KT|T|AQ4|7|Q 86|6|QJ4|5|J 73|3|KQ|5|Q 72|2|KQJ9|5|J K8|8|QJT9|2|9 KJ|J|AQT86|4|Q A6|6|QJ874|5|J Q9|Q|AKT75|3|K 72|2|QJT4|6|T 92|2|KQ|8|Q J8|8|T96|5|9 52|2|KQJT8|3|T 65|5|QJT73|4|T 54|4|KQT7|6|Q T6|6|J972|3|9 Q8|8|JT742|3|T 72|2|KQ6|5|Q 52|2|AKQ7|4|Q 95|5|KQ3|2|Q J3|J|AK95|7|K Q3|3|T976|5|9 64|4|AKT|2|K AT|T|QJ532|6|J A4|4|JT7|2|T Q9|Q|AK54|2|K A3|3|T9|4|9 J6|6|QT92|3|9 94|4|T876|3|6 97|7|T85|2|8 92|2|KQ865|7|Q 43|3|AK98|7|K A7|7|QJ432|5|J 63|3|AK95|4|K 93|3|JT654|2|T 96|6|KQJT5|3|T 74|4|QJ9|2|J J9|9|AKQ32|7|Q T2|2|QJ96|5|9 K5|5|QJT87|4|T QT|T|KJ94|8|J J4|4|986|3|8 Q7|7|AK|8|K T9|T|AKJ7|6|K J2|J|AKQ84|3|Q A3|3|KQJ|2|J 86|6|QJ93|2|J A6|6|JT|5|T 43|3|KQ65|8|Q K5|5|QJ32|6|J KJ|J|AQ4|5|Q K9|9|AQ84|6|Q T8|T|AKJ5|3|K A7|7|JT852|6|T 95|5|AK864|2|K A4|4|KQT52|7|Q T2|2|AK|7|K 53|3|KQ864|2|Q 87|7|QJ42|3|J A6|6|QJT87|4|T Q6|6|AK|8|K 95|5|AK|7|K T4|4|KQ53|7|Q 74|4|QJT5|2|T Q7|7|AKJ54|8|J J8|J|KQT95|3|Q 42|2|QJ963|7|J A5|5|KQJ76|4|J K6|6|T9|7|9 K5|5|AQ72|8|Q 62|2|AKJ4|8|K K9|9|AQJ85|4|J 76|6|AKJT|8|K J2|2|KQT87|3|T K3|3|QJT2|4|T 54|4|JT9|7|9 85|5|KQ964|2|Q J5|5|QT96|7|9 J3|3|98654|2|8 63|3|AKQ8|5|Q A5|5|KQJ94|8|J 98|8|KQJ52|6|J J3|3|98|5|8 98|8|AK653|7|K 96|6|AKT82|4|K 95|5|QJT82|4|8 T5|5|QJ2|7|J 92|2|JT865|3|8 82|2|QJT3|6|T A4|4|QJT9|3|9 53|3|AK|4|K T7|T|QJ982|5|J J5|5|T9632|4|9",
+      3: "T54|4|AKQJ|8|J AT4|4|KQ865|2|Q 982|2|KQ4|7|Q 975|5|AK43|8|K KQ2|2|JT963|5|9 Q92|2|AKJ6|8|J 742|2|KQ95|3|Q A95|5|87|2|7 943|3|AKQT6|5|Q AK5|5|JT97|4|9 K97|7|AQJ84|6|J K92|2|JT|3|T AT2|2|J9|3|9 T75|5|AKJ92|8|K J95|5|AKQ74|3|Q KQ2|2|AJ653|7|J QJ9|9|KT2|3|T 863|3|AKQJ5|2|J KT3|3|J982|4|8 J54|J|AK32|6|K 852|2|KQ73|6|Q AT7|7|KQ96|2|Q K53|3|QJT76|2|T 865|5|KQ|3|Q Q75|5|986|2|6 974|4|JT3|5|T K42|2|QJ73|8|J QT7|7|J93|5|9 876|6|KQT5|4|Q JT5|J|AK976|3|K KT3|3|J97|2|9 K62|2|AQJ|8|J AT4|4|QJ65|2|J JT9|J|KQ42|3|Q AK7|7|QJ8|6|J 973|3|QJ2|5|J QT6|T|AK732|5|K Q74|4|AKJ5|8|J J95|5|AK3|6|K A87|7|JT62|5|T AT6|6|KQ|2|Q T95|5|AKQJ3|6|J 943|3|AKQ7|8|Q AT4|4|KQ3|5|Q A96|6|QJT|5|T Q96|6|KJT2|4|T T76|6|AKQ|8|Q Q96|6|AK2|4|K 865|5|T973|4|7 Q86|6|KJ952|4|J T76|6|AKJ|4|K T62|2|AKQ9|3|Q Q82|Q|AKT96|3|K AT9|9|KQJ|6|J Q75|5|KJT82|4|T 743|3|AKQT9|2|Q 972|2|JT|5|T KT2|2|QJ9|7|9 Q42|2|AK3|7|K AT5|5|QJ874|6|J KT7|7|J94|2|9 AK6|6|T987|5|7 QT3|T|AK852|6|K K32|2|AQ8|6|Q K93|3|76|4|6 Q82|2|JT5|4|T T96|6|AK82|3|K AT3|3|KQ987|2|Q AJ8|8|QT965|3|9 K95|5|AQT84|2|Q AJ8|8|QT97|6|9 T92|2|AK6|7|K JT8|8|AK7|2|K T95|5|KQ74|2|Q 987|7|AKQJT|6|T AJ4|4|KQ52|8|Q KJ9|9|AQ|2|Q Q98|Q|AK|4|K 543|3|KQJ8|2|J 863|3|AKQJ9|7|J A76|6|T932|5|9 964|4|AK|5|K K42|2|QJ93|7|J J74|J|KQ2|5|Q 542|2|AKQ86|7|Q A86|6|T95|2|9 K74|4|AQ3|5|Q K64|4|JT97|3|9 AJ2|2|KQ654|7|Q T54|T|QJ972|3|J AJ8|8|QT653|4|T QJ5|5|AKT3|8|T KQ4|4|AJ92|5|J A32|2|KQ94|7|Q A98|8|JT63|7|T Q42|2|AK|5|K QJ6|Q|AK752|4|K 762|2|QJ8|4|J AJ3|3|QT85|2|T K87|7|QJ96|4|J KJ9|9|QT54|8|T Q96|6|KJT74|5|T T94|4|87|3|7 A43|3|JT62|5|T 732|2|AKJ54|8|K A93|3|KQJ42|8|J T93|3|KQJ54|6|J T54|4|KQJ7|8|J KT4|T|QJ963|5|J T98|8|QJ53|6|J QT5|5|87|4|7 J87|7|QT3|6|T JT2|J|KQ6|4|Q J98|8|AKQ64|7|Q A75|5|KQT42|3|Q KJ4|J|AQ983|2|Q KQ6|6|AJ853|4|J T83|3|AK9|6|K JT8|J|KQ53|2|Q AT3|3|QJ864|2|J 975|5|KQ2|6|Q A85|5|KQ72|6|Q T86|T|AKQ|2|Q KJ4|4|9865|3|8 KJ5|5|98|3|8 AJ9|9|QT842|5|T Q42|2|KJ97|6|J 963|3|KQJT8|4|8 J83|3|AK|4|K QJ7|J|AK542|6|K",
+      4: "KQ98|8|AJ763|5|J AKJ8|8|T932|5|9 T643|3|QJ|2|J 8543|3|KQT96|2|Q KJT5|T|AQ3|7|Q K542|2|QJ98|6|J AKT3|3|QJ65|7|J AKQ6|6|JT82|5|T JT96|6|8753|4|7 T976|6|AKQ54|3|Q AQ93|3|KJ642|8|J AT95|5|KQJ8|6|8 QJ32|J|AK8|7|K KT87|7|QJ96|4|9 QJ75|5|KT9|3|9 T754|4|KQ2|6|Q A865|5|KQJ73|4|J KT75|5|AQ|3|Q A942|2|KQJ|5|J AQ87|7|JT962|4|9 Q752|2|KJT98|4|8 J963|J|AK75|4|K QJ43|3|KT|2|T J854|4|KQT97|2|7 KT72|T|QJ953|6|J QJT6|6|K95|3|9 KQ65|5|983|4|8 KJ65|5|984|2|8 QT32|2|J9|7|9 AT85|5|QJ6|7|J A862|2|JT|4|T KT94|4|J8652|3|8 JT86|J|AK43|7|K 8542|2|QJ|3|J 8532|2|AKJT7|4|K J875|J|KQT94|2|Q AT54|T|KQJ32|8|J T876|6|AK95|3|K 9752|2|KQJ8|4|J JT84|T|AK92|6|K A753|3|KQ962|4|Q AQ82|2|JT54|7|T JT87|7|Q94|3|9 AKT3|3|QJ82|7|J T983|3|QJ|4|J KJ64|4|98753|2|5 7542|2|KQJ8|6|J T876|T|AK|5|K 9432|2|AK|7|K AJ64|J|KQ2|5|Q T764|4|AKQ53|2|Q Q854|4|AK6|3|K QJ42|2|KT9|3|9 J983|J|AK752|6|K JT85|5|KQ93|4|9 QT75|Q|AKJ|4|K 9532|2|AKQT4|6|Q AQ52|2|KJ94|8|J AK94|4|QJ865|7|J JT86|6|975|2|7 KJ94|J|AQ765|3|Q T954|4|AK8|2|K T654|4|AK|7|K AJ98|8|KQT4|5|T KT72|2|J985|3|8 KQT5|5|876|3|6 Q872|2|JT|6|T K984|4|JT653|2|T JT87|7|KQ93|4|9 QJ84|4|KT9|6|9 AQJ5|5|9832|4|8 A982|2|JT54|3|T J975|J|AKQ2|8|Q AQ76|6|JT942|5|9 KJ54|4|QT63|7|T QJ73|3|KT62|5|T KQT2|2|AJ975|6|9 AK86|6|JT42|3|T T932|2|AKJ4|6|K J862|2|QT|4|T AJ32|2|QT9|5|9 KQ65|5|AJ72|3|J 9854|4|AK73|6|K AT95|5|J83|2|8 J972|2|AK|8|K KT83|3|J942|5|9 AQ74|4|JT863|2|T 8753|3|KQ94|6|Q 8743|3|AKQ65|2|Q J643|3|AKT7|2|K QJ53|3|KT6|8|T 8653|3|AKQ9|4|Q QJ64|Q|AK83|5|K AKQ2|2|98|4|8 T976|T|AKQJ|5|J T987|T|KQJ|6|J 8654|4|AKT|7|K JT64|4|KQ2|3|Q KQ32|2|AJT95|7|9 KT76|6|QJ|3|J 9864|4|AK|3|K QJT4|4|K983|5|8 Q864|4|KJ753|2|J 9853|3|QJT2|4|T KQ83|3|AJT42|7|T T873|3|AKQ4|5|Q J642|J|AK875|3|K K762|2|QJ98|4|J Q743|3|KJT6|2|T Q764|Q|AK98|5|K T743|T|KQJ92|6|J J752|2|AK|3|K AT32|2|QJ84|6|J KJ86|J|AQ743|2|Q KT93|3|J82|5|8 KJT6|6|AQ98|4|8 KQ54|4|AJ97|8|J T632|T|AK|8|K T732|2|AKJ85|4|K J853|3|T9|2|9 QT96|T|KJ854|2|J QJ86|6|KT97|4|7 T864|4|AK72|5|K J972|2|KQT3|5|T AT94|T|KQ86|7|Q J854|J|AK3|2|K 9743|3|KQ8|2|Q J943|3|QT8|6|8 AT83|T|KQ972|5|Q JT75|5|KQ98|3|8",
+      5: "A7654|4|KQT|8|Q A9863|3|QJ|2|J J8532|2|97|4|7 AK752|2|98|4|8 KQJT5|5|9872|3|7 98765|5|AKQ3|2|Q KQ754|4|AJ63|2|J AKJ93|3|T8|4|8 AKQT2|2|98765|3|5 KJ986|6|AQ3|4|Q KQ872|2|AJT9|5|9 AKT76|6|QJ982|5|8 KQJ52|2|T96|4|9 T9843|3|KQJ6|2|J AQJ32|2|T97|4|9 AQ643|3|JT7|5|T KQJ53|3|T9|4|9 Q7542|2|KJT|6|T AQT82|2|J976|3|6 JT852|J|KQ76|3|Q J8653|3|AKT|7|K AJ876|6|T92|3|9 QJ982|2|KT75|3|7 A9762|2|KQ43|5|Q J6543|3|AKQ7|2|Q AQJ43|3|KT8|7|T JT876|6|AK3|4|K AT865|5|QJ97|3|7 K9765|5|AQT2|8|Q QT542|2|AK|6|K T7654|4|KQJ9|3|9 K7532|2|AQ84|6|Q Q9764|Q|AK|8|K AJ542|2|KQT9|7|9 AKT63|3|J987|4|7 KJ965|5|T83|2|8 97642|2|AKQ8|3|Q QT763|3|AK|4|K AQT42|2|J983|5|8 J9865|J|AKT73|2|K KQ986|6|AJ4|2|J AKQJ5|5|98642|3|8 T9853|3|AK|4|K KJ865|5|QT74|2|T KJT74|4|863|2|6 98643|3|QJ|2|J K9743|3|QJ8|5|J KQJ53|3|AT|8|T QJ652|2|KT|8|T T9653|T|QJ4|7|J AQ764|4|JT9|3|9 KT982|2|J743|5|7 JT974|4|865|3|5 KQ987|7|JT42|3|T KJT54|4|98|6|8 J9832|J|KQ76|4|Q JT854|J|KQ7|3|Q AKQ32|2|JT4|7|T J9874|J|AK65|2|K AQ854|4|JT962|3|9 K6542|2|AQJ3|7|J AKT72|2|J9|3|9 QJ853|Q|AK76|2|K A9543|3|JT82|6|8 AQT65|5|KJ8|4|J QT765|T|KJ84|3|J AT976|6|KQ3|2|Q AKQ93|3|T8|6|8 A7543|3|KQ6|8|Q KT654|4|QJ7|3|J QJ982|2|KT7|3|7 KQ954|4|AJ63|8|J KJ643|3|AQT9|7|9 AK875|5|JT2|3|T KQ863|3|AJ9|7|J KQT87|7|AJ964|5|9 86542|2|KQ9|7|Q AJT98|8|KQ72|5|Q Q9832|2|AKT4|7|K AKJ98|8|QT2|6|T J7652|2|AK3|8|K KT964|4|AQ|7|Q QJ964|4|87|3|7 97532|2|KQ6|8|Q 87532|2|AK9|4|K JT642|J|KQ973|5|Q KQT96|6|87532|4|7 KQJT4|4|765|2|5 AQ843|3|JT|7|T KT863|3|QJ97|4|7 KQJ75|5|T96|3|9 AT763|3|98|2|8 AQ872|2|JT64|3|T A9652|2|QJ8|7|J AJ642|2|KQ9|7|Q A9765|5|KQ4|2|Q KT876|6|QJ43|5|J A6432|2|QJ7|8|J Q9643|Q|AK852|7|K K8762|2|QJ|5|J Q7632|Q|AKJ98|4|K AKT72|2|QJ3|8|J KJT86|6|Q9532|4|9 AKQJ7|7|T943|6|9 KJ654|4|QT972|3|9 AT953|3|76|2|6 AT962|T|KQ4|8|Q AJ872|2|96|4|6 KJ862|2|QT54|3|T 87654|4|AKJ9|2|K AKT52|2|984|6|8 T9752|T|KQ843|6|Q AK873|3|T96|2|6 JT986|T|AK54|3|K T9842|T|AKQ76|3|Q KJ532|2|T987|4|7 Q9653|3|T874|2|4 KT842|2|QJ9|3|9 Q7654|4|T9|3|9 Q9763|3|AKT8|5|K AJ874|J|KQ2|6|Q KT974|4|QJ865|2|5 T9743|3|AKQ|2|Q K9874|4|65|3|5 AT753|T|KQ|8|Q AQ765|5|KJT8|4|T AJT65|5|98|3|8 AK965|5|QJ843|2|J T8752|2|AK6|4|K QJT87|T|AK5|6|K"},
+    plain: {1: "2|2|Q96|5|Q Q|Q|K975|4|K Q|Q|AJT32|8|A Q|Q|A984|2|A 5|5|K9832|7|K 8|8|K73|4|K Q|Q|A7|4|A 7|7|Q53|6|Q 8|8|K7654|3|K K|K|A65|2|A K|K|AQT5|6|A 6|6|Q532|8|Q Q|Q|A93|8|A 3|3|T62|7|T K|K|AQJ4|3|A 3|3|J86|2|J 3|3|Q6|7|Q Q|Q|AT954|8|A 4|4|A2|7|A 6|6|Q9852|7|Q 4|4|K9|6|K 7|7|K5|6|K 7|7|Q9654|8|Q 9|9|K543|7|K 6|6|J7|4|J 5|5|Q932|8|Q T|T|J6|4|J 6|6|J9|7|J 6|6|K54|3|K 9|9|T3|4|T T|T|J32|8|J 8|8|J43|5|J J|J|AT763|4|A K|K|AT876|4|A Q|Q|A65|4|A J|J|K9854|6|K 9|9|K5|4|K 5|5|Q642|3|Q 6|6|K8|2|K J|J|K6|8|K 2|2|J63|8|J 4|4|J52|7|J 3|3|Q6|5|Q 2|2|T73|6|T J|J|Q863|4|Q T|T|A8432|7|A 9|9|A72|8|A 3|3|T4|6|T 9|9|A765|4|A J|J|AT754|2|A 5|5|K743|2|K J|J|QT|2|Q 3|3|A954|2|A 9|9|J62|4|J 5|5|K742|6|K K|K|A752|6|A 6|6|T72|3|T 8|8|T42|5|T K|K|AQJ72|4|A J|J|AT85|2|A 6|6|K84|7|K J|J|A96|3|A T|T|K87|2|K J|J|Q876|3|Q Q|Q|KJ9|8|K 8|8|Q54|3|Q K|K|A542|8|A T|T|A7|6|A 9|9|K2|3|K 3|3|T8|2|T J|J|AT|5|A 9|9|Q764|3|Q 4|4|T73|6|T 6|6|K42|3|K 7|7|T643|2|T 6|6|Q8|7|Q 7|7|K432|5|K 8|8|K3|7|K 9|9|Q752|3|Q 4|4|A5|7|A 8|8|K9|5|K 4|4|K92|7|K T|T|Q852|6|Q Q|Q|A2|5|A 8|8|T65|3|T T|T|Q97|4|Q 3|3|K954|6|K T|T|J864|2|J J|J|A942|5|A 2|2|J6|5|J 8|8|Q765|2|Q 7|7|Q543|6|Q 8|8|K43|6|K T|T|J53|4|J 9|9|K7|4|K 3|3|A865|7|A K|K|AT864|3|A 7|7|J8|4|J 6|6|J9742|5|J 8|8|T3|5|T Q|Q|KJ|8|K 9|9|J2|7|J 8|8|K9|7|K Q|Q|AJ83|6|A T|T|Q98|6|Q 2|2|J7|8|J 7|7|A962|4|A 6|6|K932|4|K Q|Q|KJ|4|K 4|4|T6|3|T J|J|Q93|5|Q 5|5|K72|3|K J|J|Q75|2|Q 8|8|K7543|2|K 4|4|A6|3|A T|T|J8|6|J 6|6|A532|4|A 6|6|T8542|3|T T|T|J5|8|J 4|4|Q2|7|Q Q|Q|K863|4|K T|T|J92|4|J K|K|AT6|2|A 7|7|A95|6|A 9|9|K865|2|K K|K|A82|6|A T|T|Q742|8|Q K|K|A842|7|A Q|Q|A432|6|A 6|6|K42|7|K",
+      2: "J3|3|A8642|7|A K4|K|AT8|7|A AT|T|K3|4|K Q6|6|J8|3|J K4|4|J9876|3|J AJ|J|KT63|5|K K8|8|J974|3|J T4|T|J2|3|J J3|3|T2|4|T J9|9|Q5|3|Q 65|5|Q984|2|Q Q9|9|J2|5|J K4|4|J8|5|J Q9|9|T3|5|T A9|9|J75|4|J K4|K|AT982|6|A T6|T|A75|2|A Q9|Q|AJ84|2|A K3|3|J97|5|J T4|T|A62|7|A Q3|3|J8752|6|J T5|T|Q3|2|Q J4|4|Q65|2|Q J3|J|AT984|5|A 84|4|A7632|5|A K6|K|AT973|4|A 95|5|T4|3|T K7|7|Q943|6|Q A9|9|K65|2|K 98|8|T762|4|T J9|9|K643|5|K 54|4|K9|7|K J9|9|K86|2|K 65|5|A943|7|A A6|6|K3|7|K 64|4|A7532|8|A K6|K|AT74|2|A A8|8|Q7|3|Q 65|5|K43|7|K K7|7|Q42|3|Q AQ|Q|K9642|5|K 65|5|Q7|8|Q KT|T|J87|6|J QT|T|J52|3|J 85|5|J96|4|J T8|8|J6|7|J AT|T|Q3|8|Q T3|T|K98|2|K QT|T|K8|4|K JT|T|K9862|4|K QJ|J|A9865|3|A K7|7|T85|4|T A7|7|Q84|2|Q T9|9|J752|6|J J7|J|Q8643|2|Q QT|T|K4|8|K Q7|Q|KT2|8|K 62|2|J9843|5|J QT|T|J92|6|J KT|T|J8764|5|J 82|2|K7|3|K J5|5|A4|7|A Q4|Q|KJ753|2|K AT|T|Q72|3|Q J6|6|Q873|5|Q KJ|J|QT76|8|Q A7|7|K4|8|K J7|J|A9|2|A T6|6|A7|2|A K3|3|J85|2|J Q6|6|J982|5|J Q8|Q|KJ643|7|K 92|2|J6|7|J Q2|2|A6|7|A KJ|J|Q984|7|Q A8|8|Q7|5|Q 74|4|A982|3|A 63|3|A84|2|A J6|6|A752|4|A 97|7|K3|2|K K5|5|J762|8|J A7|7|K3|2|K 73|3|J8|4|J A6|6|K32|8|K J7|7|K4|8|K J7|7|A9643|2|A J8|8|A7|2|A 54|4|J9762|3|J A2|2|T3|7|T KT|T|Q2|6|Q 86|6|T72|3|T J6|6|Q2|3|Q J6|J|A8754|3|A A7|7|T6|3|T AT|T|J63|4|J KJ|J|Q9832|6|Q K9|9|Q743|2|Q J5|J|K82|6|K 72|2|A9863|5|A AJ|J|KT753|8|K 98|8|K3|7|K T9|T|J2|5|J Q9|9|K865|3|K J9|9|K2|3|K Q4|Q|KJ92|7|K 53|3|Q86|4|Q 65|5|J3|8|J 92|2|A865|4|A 53|3|J4|7|J A8|8|J6532|7|J 63|3|A974|5|A 92|2|A8|4|A Q8|8|K63|5|K 75|5|K84|3|K QJ|Q|K965|3|K QJ|J|A875|6|A A7|7|J9|4|J 76|6|J9|3|J 74|4|J63|2|J A7|7|Q95|6|Q 76|6|A9853|4|A 96|6|T5|2|T KJ|J|QT32|7|Q J5|J|Q96|2|Q AJ|J|Q87|6|Q KT|T|J9865|2|J JT|T|A53|4|A K9|K|A8542|7|A 84|4|J632|5|J A6|6|Q7542|8|Q",
+      3: "AK4|4|J86|7|J 632|2|J5|8|J K75|5|Q632|8|Q K74|4|J6|5|J K83|3|J65|7|J T53|T|A2|4|A J54|4|A8732|6|A AQ6|6|J8752|4|J A52|2|J3|6|J QT5|Q|A943|7|A T75|5|Q63|4|Q T62|T|Q54|3|Q 953|3|A76|4|A Q42|2|J986|5|J 932|2|T5|4|T QT6|T|J854|3|J A73|3|Q4|6|Q T76|6|J54|2|J AQ9|Q|K754|3|K KQ9|9|J64|5|J K63|K|AJ7|5|A AT9|T|K852|3|K 872|2|J4|6|J J75|5|A92|8|A T52|2|J4|3|J T98|8|Q6|5|Q Q65|Q|KT983|2|K QT5|Q|AJ732|6|A K32|K|A865|7|A AT9|9|K732|4|K A96|6|Q4|5|Q J73|J|KT85|2|K A63|3|J982|5|J K96|K|AJ7|3|A K74|4|Q986|3|Q Q54|Q|K972|8|K AK4|4|Q9632|8|Q J74|J|K9862|3|K K83|3|Q94|5|Q J84|4|A975|2|A AK6|6|T82|5|T 963|3|J87|4|J 763|3|A5|8|A J43|3|A98|7|A J63|J|KT92|8|K J72|2|A4|6|A Q86|Q|A32|5|A K43|K|AQT82|6|A J84|J|K73|2|K KT2|K|A93|7|A J98|8|T743|2|T J62|2|K7|5|K 742|2|A9|8|A T98|T|K7|5|K J97|7|A654|2|A AQ4|4|J63|7|J K98|K|AT54|3|A T62|2|J873|4|J KJ4|K|AQT2|7|A KT7|T|Q832|4|Q KJ8|K|AT643|2|A AT5|5|K83|6|K T86|6|A5|7|A AK8|8|T7|3|T KQ9|9|T8632|7|T AQJ|J|KT|5|K K86|6|J3|2|J T72|T|J9|5|J 852|2|Q63|4|Q A92|2|J643|8|J JT8|8|A4|3|A J65|J|A9|2|A JT7|7|A3|5|A Q97|7|J8|4|J K73|K|A9|6|A K72|2|J8643|5|J AQ9|9|J654|8|J 742|2|Q98|3|Q A75|5|J932|8|J Q43|Q|KJ952|7|K AT4|T|Q753|6|Q AT2|T|K9|3|K J74|4|A2|8|A Q62|Q|AJ|8|A Q92|Q|AJ864|7|A AK2|2|Q987|5|Q AT4|T|K9863|2|K AQJ|J|K6|8|K T54|4|J7|3|J 942|2|A7|3|A KT5|K|AJ96|8|A Q82|Q|A9764|5|A K65|5|Q9|4|Q AK9|9|T54|8|T AT2|T|J874|5|J A86|6|J943|7|J T74|T|J63|8|J KJT|T|Q852|3|Q 986|6|A743|2|A J32|J|A8|6|A AQ2|2|J8763|4|J Q97|Q|KJ643|8|K J93|3|A74|8|A AQT|T|K4|8|K K42|2|Q3|7|Q 642|2|A93|8|A AT9|9|Q65|4|Q Q94|Q|KT87|2|K KT9|9|J73|5|J 986|6|A5|4|A 975|5|Q64|2|Q A85|5|J3|4|J A98|8|T2|6|T Q84|Q|K93|6|K 543|3|Q6|7|Q Q73|Q|AJT5|2|A 962|2|A8|4|A A64|4|K9752|8|K KQ2|2|J984|5|J Q76|Q|KT432|5|K A54|4|Q76|3|Q AJT|J|Q9842|3|Q AKJ|J|Q63|8|Q A42|2|T87|3|T J94|J|K732|8|K AK5|5|Q4|8|Q Q97|Q|A64|5|A J54|4|K2|3|K T86|6|Q43|5|Q T76|6|A854|3|A",
+      4: "AKQ4|4|J862|5|J AK95|5|Q8|4|Q KQJ2|2|T865|3|T T976|T|J84|5|J J632|2|A97|4|A 8743|3|A5|2|A AT32|T|Q8|6|Q J983|3|A2|6|A 9762|2|K5|3|K KQ42|2|J6|3|J T754|4|A92|3|A Q962|2|J4|5|J AQ98|8|T76|5|T T654|4|K98|7|K 9852|2|K76|4|K KQ32|2|A5|6|A QJ87|J|KT642|3|K QT53|Q|AJ72|6|A KJ73|3|T8652|4|T QT62|2|J7|4|J 9763|3|A8|4|A T642|T|J85|3|J KQ87|7|T5|6|T J432|J|AT|8|A 9843|3|K72|5|K AJ97|J|KT542|8|K AT42|2|K7653|8|K 9742|2|K65|8|K KQ87|7|A3|5|A A743|3|J8|6|J AJ94|4|K52|6|K 8762|2|A43|5|A AJ76|J|K9|3|K QT94|Q|KJ2|6|K K543|K|AJ862|7|A 8752|2|J964|3|J AK54|4|J62|7|J AKJT|T|Q7432|8|Q J862|J|Q9|3|Q KT64|T|A95|7|A JT54|T|A3|6|A QT75|T|A84|3|A T872|2|K54|6|K K762|2|J93|4|J 8753|3|K6|2|K QT74|Q|A865|3|A Q543|3|J7|2|J T542|2|Q6|3|Q AK52|2|Q63|4|Q K974|K|AQT32|5|A A985|5|Q7|6|Q Q742|2|K3|5|K AQJ4|4|T62|5|T K543|3|Q87|2|Q KQJ2|K|A5|6|A K532|2|Q86|7|Q AT95|T|K76|4|K T643|T|Q7|5|Q J965|5|T4|3|T AJ98|8|K52|4|K K532|K|AT984|7|A Q432|Q|AJ|5|A KQ75|5|J9|3|J T932|T|J4|6|J KQJ3|3|T6|4|T AJ95|J|Q8643|2|Q QT84|T|K9|2|K AJ94|4|T5|6|T K642|K|AQJ93|8|A Q753|3|T84|2|T 9864|4|A532|7|A KJ95|J|A8|3|A AJ42|2|K3|5|K KQ32|2|T5|6|T K763|3|Q8|4|Q Q743|Q|K92|5|K K432|K|AQT76|5|A J973|J|K5|2|K K984|K|A2|5|A Q632|Q|K974|8|K J653|3|T42|7|T 9632|2|A4|7|A AK87|7|Q4|3|Q QJ86|Q|K973|4|K 9872|2|A63|5|A AKT2|2|J763|4|J Q632|2|J75|4|J A963|3|Q4|7|Q 8654|4|J92|3|J T972|T|K5|4|K QJ75|Q|KT42|6|K KT96|T|J5|7|J K953|3|Q4|2|Q KQ85|5|J764|2|J KJ82|K|A9543|6|A A875|5|K6|2|K AT83|T|Q96|7|Q AKJ8|8|T643|5|T T963|3|A5|2|A JT65|5|A3|2|A AKJ7|J|Q4|5|Q AQJ5|5|K3|4|K A953|3|K72|8|K KT62|K|AQ|5|A QT72|T|J986|4|J K542|2|Q96|8|Q AK76|6|T5|4|T AJ83|3|T4|5|T 8754|4|K96|3|K AQT2|T|J763|4|J A653|3|J9872|4|J J765|5|T4|2|T J765|5|A43|2|A JT98|8|A73|6|A KJ52|2|Q7|4|Q K743|3|J8|6|J J762|J|A9|4|A AJ98|8|K54|6|K A643|3|J75|8|J 8742|2|J5|6|J K943|K|AQJ6|2|A AQ54|4|T3|2|T AQ85|5|J3|7|J AK54|4|Q7|2|Q Q752|Q|AT4|8|A J942|J|K5|8|K AK95|5|Q2|8|Q T763|3|A2|8|A AK64|4|Q83|5|Q K854|4|J6|7|J",
+      5: "AJ954|J|QT876|2|Q AQ853|3|T72|4|T AQJ72|2|T543|6|T J9532|J|AT764|8|A AKQT9|T|J62|8|J AK875|5|T63|4|T T9862|T|J3|7|J QJ763|3|K2|4|K QT865|Q|AJ|2|A J9863|J|KT54|7|K KJ654|K|A987|2|A KQ762|2|J85|3|J AT532|2|Q8|6|Q K9432|K|A6|7|A AK852|2|Q93|7|Q AKJ98|8|T654|2|T AT843|3|K5|2|K AJ984|J|QT763|2|Q AQT32|Q|K987|4|K AT974|T|J2|8|J AKJ86|6|T532|4|T QT852|T|A963|7|A KQ987|7|T642|5|T KQ854|4|J3|2|J AQ765|5|J94|3|J K9754|4|A6|8|A KQJ62|2|T3|4|T K9653|K|A84|2|A AQ653|3|J98|4|J A8532|2|Q9|6|Q 76542|2|Q9|3|Q KJ963|3|Q4|5|Q AJ543|3|T62|8|T AQ984|4|J2|3|J KJT42|T|Q8653|7|Q AQ986|6|K42|5|K KJ732|K|AQ95|6|A AQ632|2|J4|5|J 76532|2|Q9|8|Q AJT64|4|K8|5|K JT862|J|A5|7|A J9876|6|T5|3|T AK964|4|Q3|7|Q AKJ32|J|Q965|7|Q KQT54|4|J73|2|J Q9642|Q|KJ5|7|K QT985|Q|A42|3|A K8532|K|AT|7|A K7532|K|AQJ94|6|A KT873|T|J92|6|J AJ853|3|Q6|4|Q KQJ98|8|T64|2|T Q6532|2|J8|4|J QT943|Q|AJ876|2|A Q9643|Q|KJT8|2|K 98432|2|Q6|7|Q AQJ42|Q|K93|6|K AK732|2|Q4|6|Q AQ953|Q|KJ6|7|K KQ876|6|J954|3|J Q9643|Q|KJT7|2|K AKT98|8|Q6543|2|Q KQT93|3|J42|5|J AKT87|7|Q6|3|Q AQ762|Q|KT98|5|K AK985|5|Q2|4|Q AK653|3|Q4|7|Q J9842|2|A5|6|A KJT95|J|Q8|4|Q AKJ76|6|T832|4|T KQJ64|4|T852|3|T AK864|4|Q95|7|Q T8743|T|K52|6|K KT642|T|Q853|7|Q Q7652|Q|KJ983|4|K K7532|2|J98|4|J AKT87|T|J4|6|J AJT95|5|K3|7|K KQ432|2|J985|6|J 98632|2|J74|5|J AK765|5|J84|2|J T6532|2|A8|7|A AKQ86|6|J43|2|J A8753|3|K2|4|K KJ872|J|AT6|4|A AKQ84|4|J6|3|J AKQ76|6|J43|2|J A7654|4|Q8|2|Q T7532|2|K4|8|K AK987|7|J653|2|J QJ852|Q|AT974|3|A AK852|2|Q96|3|Q AKJ52|2|Q98|6|Q AKJ43|3|T86|5|T T8432|2|K96|7|K AQJ52|2|T7|4|T AQ984|Q|K63|5|K KQ542|Q|AT9|6|A KJT83|K|A9|6|A KQ753|3|T84|2|T Q7643|Q|AJ|5|A QJ865|Q|KT93|2|K QJT84|Q|K73|5|K AK765|5|Q4|3|Q A9762|2|K43|5|K AKJ92|J|Q85|3|Q AQT32|2|J8|5|J A9652|2|Q4|3|Q AQ854|Q|KT976|2|K J9872|J|KT63|4|K AJT64|J|K9873|2|K KQJ43|3|T87|5|T KQ543|K|AJ986|2|A AQJ95|Q|K84|3|K Q9865|Q|KT|7|K AK732|2|Q9|4|Q 97632|2|A4|8|A AQ984|Q|KJ53|6|K AT843|3|Q2|6|Q AKJ96|6|T752|3|T KT862|2|A43|5|A J7632|2|K5|4|K AKQ93|3|J654|2|J AQJ85|5|T6|2|T AJ984|4|K7|6|K AJ753|3|T862|4|T J9842|J|Q6|3|Q QJT64|Q|A5|2|A AJT94|T|Q873|5|Q KQ976|6|J5|4|J"},
+    trap: {1: "7|7|AQT9|4|A 9|9|KJT8|2|K 8|8|KJ943|7|K 3|3|KT|5|K 9|9|AT53|2|A 8|8|AJ63|7|A T|T|AJ54|2|A 7|7|AT6|3|A 5|5|AT86|7|A 5|5|AQT96|7|A 5|5|QT3|4|Q 3|3|KJ94|5|K 3|3|KJT62|7|K 9|9|AQ8|2|A 3|3|AQT75|2|A 7|7|AQ82|3|A 2|2|KT7|4|K 7|7|AJ4|8|A T|T|KJ63|7|K 2|2|AT863|7|A 6|6|QT83|5|Q 6|6|AQJ2|3|A T|T|AQ972|3|A 8|8|AT932|5|A 4|4|AQJT3|7|A 7|7|KT|3|K 9|9|KT|5|K 5|5|AQJ82|6|A 6|6|KJ754|3|K 3|3|AJ754|8|A 7|7|AQ4|8|A 7|7|AT|2|A T|T|AQ874|6|A 8|8|KJ7|2|K 9|9|AQJT2|8|A 9|9|AJ43|5|A T|T|AJ32|6|A 5|5|KT42|6|K 8|8|AT732|4|A 4|4|KT853|7|K 6|6|AT742|3|A 5|5|AQ7|6|A 7|7|QT865|3|Q 2|2|AT4|8|A 6|6|AT87|4|A 9|9|KJ863|5|K T|T|AQ732|8|A 3|3|KT8|6|K 4|4|QT98|5|Q 2|2|KT8|5|K 6|6|AQ954|7|A 4|4|AT|2|A 7|7|AJ6|3|A 5|5|QT|8|Q 7|7|KT8|3|K 5|5|QT962|3|Q 5|5|KJT96|2|K 5|5|AT92|6|A 6|6|AT43|7|A 5|5|AJ62|3|A 9|9|KJ842|7|K 4|4|AQ953|6|A 5|5|AJ87|6|A 8|8|AQJ62|5|A 2|2|KJ943|7|K 2|2|KJT93|6|K T|T|KJ98|5|K 8|8|KJ976|3|K 6|6|AJ954|3|A 5|5|KT7|6|K 6|6|AT73|5|A 9|9|KJ5|3|K 2|2|AJ94|3|A T|T|KJ763|2|K 6|6|AJ8|2|A J|J|AQ532|6|A 4|4|KJ82|7|K 2|2|AQJ93|4|A 4|4|KJ3|7|K 9|9|KJ6|5|K 9|9|AT4|5|A 2|2|AJ9|7|A J|J|AQ654|7|A 5|5|KJ42|3|K 9|9|AQJ65|2|A 7|7|AQT9|3|A 7|7|AQT62|4|A 2|2|QT5|8|Q 5|5|AT8|4|A 3|3|KT85|2|K 6|6|AJ752|4|A 3|3|AT8|7|A 7|7|KJT43|8|K 2|2|KJ94|3|K 4|4|AQJ2|3|A 3|3|AQJT2|4|A 7|7|KJ65|8|K 6|6|AJ74|3|A 5|5|AQ76|8|A 9|9|AQ73|6|A 9|9|AJ87|6|A 8|8|KT3|4|K 8|8|KJT6|5|K 9|9|AQJT5|2|A 3|3|AT54|7|A 2|2|KJ4|6|K 4|4|AT3|6|A 4|4|QT6|7|Q 3|3|AJ85|6|A 2|2|AJ84|3|A T|T|KJ72|3|K 5|5|QT92|3|Q 9|9|AT64|2|A 3|3|KT97|4|K 7|7|AT95|6|A 9|9|AQ83|2|A 4|4|AQ65|7|A 2|2|KJT8|5|K T|T|KJ84|3|K 9|9|AT5|3|A T|T|AJ|7|A 7|7|AJ86|3|A 4|4|QT5|2|Q 9|9|AJT2|5|A 3|3|KJ974|6|K 8|8|KJT74|2|K 2|2|AT76|3|A 4|4|KT852|3|K T|T|AJ76|4|A T|T|KJ976|8|K",
+      2: "96|6|AQT72|4|A 43|3|AQ72|6|A 98|8|KJ5|7|K 96|6|KJT|4|K 98|8|KT6|5|K 84|4|AQ963|5|A 64|4|AQ953|7|A 64|4|AJT75|8|A 96|6|AT4|2|A 53|3|KJ764|8|K A9|9|KT|5|K 96|6|KJ875|3|K Q3|3|A8652|7|A 62|2|AJT94|5|A 92|2|KT43|5|K 54|4|AT|3|A 82|2|AJ6|5|A 32|2|KT87|4|K A3|3|KT876|4|K T3|T|AQ96|5|A 65|5|AJ9|2|A 62|2|AJ73|5|A 97|7|QT82|3|Q 86|6|AJ74|5|A Q5|5|A9642|7|A 65|5|AQT42|8|A T7|7|AQ84|3|A T9|T|AJ875|6|A 86|6|KJT7|5|K 92|2|AJ64|7|A A8|8|QT64|5|Q 62|2|AQ9|4|A 65|5|AJ942|7|A 52|2|QT|3|Q 98|8|KT32|5|K A6|6|KT5|7|K A5|5|KT9|6|K 54|4|KT963|2|K K2|2|QT75|4|Q 72|2|AJT6|5|A 93|3|KT|2|K 93|3|QT54|2|Q 96|6|KJ742|3|K A8|8|QT92|6|Q 63|3|AQJ4|5|A 95|5|QT|3|Q A2|2|KJT75|8|K J4|4|AT983|5|A T2|2|AJ63|8|A T6|T|AQJ73|8|A Q7|7|A92|6|A 65|5|AT983|2|A 43|3|KJ7|2|K 75|5|AJ932|4|A 65|5|KJ32|7|K 32|2|KJ98|4|K J9|J|AQ84|6|A T5|T|AJ963|2|A 98|8|KJ75|2|K 74|4|AQ983|5|A T8|8|AJ4|6|A 87|7|KJT63|5|K A2|2|KJ87|6|K 43|3|AT986|7|A 86|6|KJ73|5|K 63|3|AQ4|8|A 93|3|AJ64|8|A 32|2|AQJ95|8|A 82|2|AQJ93|4|A 82|2|QT76|3|Q 86|6|AQ73|4|A 87|7|AJT63|5|A 98|8|QT765|3|Q A6|6|KT93|4|K 53|3|AQT2|6|A K4|4|QT976|3|Q T5|T|KJ942|7|K 74|4|QT92|6|Q T9|9|AJ72|6|A 98|8|AQJ4|5|A 54|4|KJ73|2|K 73|3|KJ54|8|K 72|2|AQ93|5|A A4|4|QT83|5|Q A6|6|KT743|8|K 72|2|AT83|6|A A9|9|KT83|5|K J5|5|AT432|6|A 74|4|AT|2|A 86|6|QT2|5|Q T2|T|KJ843|7|K 87|7|AT|2|A 94|4|KT652|3|K 87|7|AT93|4|A 97|7|AJ4|5|A 54|4|AJ862|3|A 94|4|AT|7|A 43|3|AJ96|2|A T3|3|AJ76|4|A 87|7|AT93|5|A 87|7|KJ|5|K 54|4|AQT87|3|A 98|8|AT2|7|A A5|5|QT96|2|Q JT|J|AQ9|7|A T3|3|KJ42|7|K 85|5|QT2|7|Q 85|5|QT32|4|Q 87|7|AT3|4|A T8|T|AJ|5|A 76|6|KJT93|2|K 76|6|KT8|4|K A7|7|KJT65|3|K 62|2|KJ983|4|K T7|T|AQJ6|5|A 75|5|AQ32|8|A T3|3|AJ2|5|A T3|3|KJ984|2|K 75|5|AJ6|8|A 43|3|AQ9|6|A 52|2|QT9|4|Q 52|2|AT964|7|A 74|4|KT2|6|K 32|2|QT|8|Q T3|3|AQ976|4|A 82|2|QT4|7|Q 96|6|KT854|3|K T9|9|AQ82|3|A 73|3|QT8|4|Q 94|4|AJT8|5|A",
+      3: "AT3|3|KJ764|2|K 862|2|AT753|4|A J95|5|AT763|2|A 532|2|KT9|4|K K74|4|A6|5|A 983|3|KT4|7|K 986|6|AQ742|5|A A62|2|QT743|8|Q AT8|8|KJ52|4|K 642|2|AQ875|3|A A42|2|KT6|3|K 987|7|KJ3|4|K 862|2|AQT5|7|A T43|3|KJ976|5|K 652|2|AQT73|8|A T82|2|AJ976|3|A Q42|2|A7|3|A 653|3|AQJ94|2|A 876|6|AJT9|4|A A75|5|KJ3|4|K 653|3|AT97|2|A 864|4|KT2|7|K A73|3|KT96|5|K T95|5|KJ4|3|K 853|3|KT94|7|K J98|8|AQ3|5|A T65|5|AJ98|3|A 987|7|AT|3|A 975|5|AQJ86|2|A J85|5|AQT7|6|A 753|3|AQ962|4|A T65|5|AQ7|3|A 543|3|AQ72|6|A 732|2|AQJ5|6|A 862|2|KT95|7|K 862|2|KJT4|3|K 975|5|AJ642|8|A T92|2|AJ6|3|A 943|3|KT7|8|K T53|3|AQ94|2|A T63|T|AQ52|8|A T76|6|AQJ85|2|A A52|2|QT7|3|Q 862|2|QT73|4|Q 754|4|AJ|6|A JT6|6|AQ75|4|A 962|2|KJT4|5|K 652|2|AQJ74|3|A 542|2|KJT87|3|K 742|2|AQJ9|6|A T72|2|AQ95|6|A 874|4|AQT95|2|A AQ2|2|K9|4|K A32|2|KJ875|4|K JT3|3|AQ72|6|A Q74|4|A9852|3|A T73|3|AQJ2|4|A 982|2|KT4|6|K 542|2|QT97|3|Q A64|4|KJT3|5|K T98|8|KJ4|6|K 742|2|QT83|6|Q K74|4|QT|5|Q T63|3|AQ97|2|A A43|3|KT982|5|K K86|6|QT942|5|Q 753|3|KJT8|6|K 973|3|KT86|2|K 964|4|AJ|7|A 654|4|AJT93|2|A 874|4|QT5|3|Q K92|2|QT53|4|Q 732|2|QT9|4|Q A97|7|QT42|6|Q 742|2|AJT63|5|A 962|2|AT5|7|A 963|3|KJT75|2|K 987|7|AQ3|6|A A62|2|KJ87|3|K T74|4|AJ652|3|A 543|3|KT2|8|K J96|J|AQT43|7|A 852|2|AQ64|3|A A98|8|KJT2|6|K 542|2|KT9|8|K 732|2|AJ984|5|A T43|3|KJ6|7|K K73|3|QT5|4|Q 642|2|KJT5|7|K T85|5|AJ32|6|A 632|2|AQJ7|8|A A43|3|QT965|2|Q T85|5|AQ72|3|A 854|4|QT763|2|Q 432|2|AQJ96|7|A 876|6|KJT92|5|K 765|5|AJ942|3|A A96|6|KT752|4|K K93|3|QT854|6|Q 652|2|QT7|4|Q T82|2|AJ3|5|A 876|6|AJ954|2|A 732|2|KJT86|4|K 943|3|AQJ75|2|A A74|4|KT632|5|K Q64|4|K7|3|K K83|3|QT64|5|Q T76|T|KJ|3|K T96|T|AQ72|3|A 832|2|KJT65|7|K 753|3|AJ9|8|A T82|T|AQJ4|6|A 954|4|KJ63|2|K A64|4|KJ98|2|K J85|5|AQ762|4|A 762|2|AQJT4|8|A 953|3|KJ742|6|K 965|5|KT|7|K A96|6|QT42|7|Q 962|2|AJ853|7|A T52|2|AJ643|7|A 982|2|QT6|5|Q AK4|4|QT93|6|Q J32|2|AQ8|4|A 954|4|AJT87|2|A T54|T|AQ732|8|A T75|T|AJ|3|A T74|T|AQ3|6|A 942|2|AJT3|6|A 964|4|AJ8|5|A",
+      4: "T764|T|KJ98|2|K T543|T|AQ96|2|A A752|2|QT4|8|Q J632|2|AQ97|5|A A862|2|KJT9|3|K A987|7|KJ654|2|K 8763|3|AJT54|2|A 7532|2|AQJT8|4|A A953|3|KJ62|7|K K743|3|QT652|8|Q J752|J|AQ4|6|A T763|3|KJ9|4|K A987|7|KJT2|4|K A842|2|KJT76|3|K AT82|2|KJ973|6|K J973|J|AQT65|2|A 9652|2|AJ3|7|A Q764|4|A93|5|A KQ63|3|A9|5|A J762|J|AQT3|5|A 8532|2|QT9|6|Q AK87|7|QT42|6|Q A983|3|QT754|2|Q T864|T|KJ973|5|K J932|2|AQ64|5|A JT64|4|AQ52|3|A 6542|2|AQJ87|3|A T872|2|AQJ6|5|A T985|5|AQJ64|7|A J974|4|AQT5|2|A AT32|2|KJ975|8|K 9754|4|AJT32|6|A 8754|4|QT9|2|Q T432|T|AQJ8|6|A AQ74|4|K9|2|K T852|2|AQJ63|4|A AT93|T|KJ754|8|K 9754|4|AT6|3|A 8642|2|AJT73|5|A 8752|2|AQ964|3|A 8642|2|AQ75|3|A T974|T|AJ532|6|A 8742|2|KJT96|3|K T732|2|KJ98|5|K J532|2|AQ8|6|A T542|2|AQ9|7|A 9874|4|KJT63|2|K 7642|2|QT5|3|Q T983|T|AQ42|7|A 8632|2|KT|7|K 7643|3|KJT8|5|K J972|2|AQ85|3|A 8654|4|AQT7|3|A JT96|J|AQ73|2|A T986|T|AQJ4|3|A 8743|3|AQ95|6|A 9876|6|AQ43|5|A 8632|2|AQT|4|A A643|3|KJT7|2|K 9754|4|AQ8|2|A J973|3|AQT64|8|A 9543|3|AQJ7|2|A JT98|8|AQ62|4|A T976|6|KJ3|2|K 9863|3|AQ54|7|A A982|2|KJ75|3|K AK86|6|QT532|4|Q KJ63|3|A7|2|A 8642|2|AQT95|3|A 9732|2|AQ54|6|A A974|4|KJ|8|K KT65|5|A8|3|A K943|3|A72|6|A J976|J|AQ843|5|A 9754|4|AQJ8|3|A A943|3|KJT82|7|K T964|T|AQ852|7|A 9876|6|AT|4|A 9763|3|AJ8|5|A A643|3|KT7|8|K 9742|2|AT53|8|A A742|2|QT5|3|Q 9652|2|KJT4|3|K J653|3|AQ8|2|A 9762|2|AT|3|A J875|J|AQ94|6|A 9762|2|KJT3|5|K A943|3|KJ8|5|K J765|5|AQ983|2|A 9743|3|AT|2|A A973|3|KT|2|K T986|T|AQJ32|5|A 9752|2|AJT6|4|A K863|3|A72|5|A J843|3|AQ97|5|A 7654|4|AQT2|3|A 9753|3|KJT42|6|K A932|2|KJ86|4|K A974|4|KJT53|8|K T952|T|AQ64|3|A T874|4|AJ65|3|A A753|3|KT|4|K 9862|2|AQT75|3|A 9432|2|AQT6|7|A 9843|3|KJ765|2|K K432|2|QT976|5|Q 9764|4|AJ8|5|A 8653|3|KJ9|2|K A965|5|KJ|4|K 6543|3|KJT97|2|K A853|3|KT92|4|K 9842|2|KJ5|3|K T873|3|AQ654|2|A 6532|2|KT4|7|K 8532|2|AQT76|4|A 9873|3|AT2|6|A 9762|2|QT43|5|Q 7642|2|AQ953|8|A JT85|T|AQ3|6|A 7654|4|AJ9|3|A AQ93|3|K72|4|K JT64|J|AQ72|3|A 7652|2|AQT8|4|A T865|T|AJ|7|A A543|3|KT97|6|K 9643|3|AJT75|2|A T762|T|AQJ53|4|A 9853|3|QT4|2|Q A762|2|KT854|3|K Q543|3|K7|2|K",
+      5: "JT954|J|AQ8|2|A AT743|T|KJ9|2|K JT843|J|AQ72|5|A AT643|3|KJ98|7|K A8642|2|QT7|5|Q T9875|T|AQ64|3|A T7532|T|KJ96|4|K J9654|4|AQT7|8|A K8753|3|A9|2|A 98654|4|KJ73|2|K A7632|2|KT9|4|K 98543|3|KJ2|7|K T9742|T|AJ6|3|A J9874|4|AQT5|6|A Q9432|2|K6|5|K J9843|3|AT6|2|A J8732|2|AQT9|6|A A7652|2|KJ8|4|K J9743|J|AQ6|8|A AQ753|3|K8|6|K KT532|2|A86|4|A A8532|2|KJ74|6|K T9652|T|AQJ84|3|A Q7642|2|A5|3|A J7642|J|AQ95|8|A K8652|2|A93|4|A T9862|T|AQ75|4|A KT652|2|A8|3|A AK654|4|QT973|2|Q T9542|2|AJ7|6|A KQ984|4|A5|3|A 97643|3|KJT8|2|K J9865|J|AQ43|7|A AQ943|3|K76|2|K JT985|J|AQ73|2|A T9743|3|AQJ|6|A A8754|4|KJT9|6|K Q7643|3|K8|2|K AQ976|6|K8|5|K A9854|4|KJT|2|K AK982|2|QT73|6|Q T8652|2|KJ9|3|K Q9843|3|A6|5|A 98752|2|KJ|4|K 86543|3|AQ9|7|A J8753|3|AQ94|2|A T7532|T|KJ84|6|K A9543|3|KJ|8|K A6543|3|KJT9|8|K 96532|2|AQJ|4|A T8632|2|AJ9|4|A AQT32|2|K6|4|K 97654|4|AQJ3|2|A 98532|2|KJ76|4|K K9742|2|QT85|3|Q T9763|3|AJ4|5|A AK764|4|QT95|2|Q T5432|2|AQ96|7|A 97642|2|KJ8|5|K 96543|3|AT|7|A 97542|2|AJ3|8|A AQ976|6|K8|4|K T9542|T|AQ86|3|A 87542|2|AT|3|A AT942|2|KJ|5|K 97543|3|AT2|8|A 97432|2|QT|6|Q JT975|T|AQ632|4|A 87652|2|AJT3|4|A T9874|4|AJ5|3|A A9842|2|KJT6|3|K 97643|3|AQ82|5|A T7632|2|AQ95|4|A T8543|3|AQJ6|2|A K9753|3|QT82|4|Q 97532|2|AQJ6|4|A 96543|3|KJT|7|K 97543|3|KJ8|6|K JT643|J|AQ82|5|A 87642|2|QT5|3|Q QT954|4|A62|3|A K9752|2|QT|3|Q AK982|2|QT4|7|Q AQ732|2|K84|5|K JT986|6|AQ543|2|A 98752|2|QT|4|Q J8632|J|AQT94|5|A J9652|J|AQ84|3|A AQJ92|2|K8|4|K 95432|2|AQJ8|6|A T9542|2|AJ6|3|A Q8642|2|A973|5|A 97632|2|AQT|4|A AQ932|2|K7|5|K AK873|3|QT54|2|Q A6542|2|KT9|3|K 95432|2|AJ|8|A K9872|2|QT|3|Q T8752|T|AJ6|3|A T8542|2|AQ6|7|A A7643|3|QT|8|Q T9842|T|KJ76|3|K Q7542|2|A8|6|A A8752|2|QT6|4|Q AK842|2|QT3|7|Q A9874|4|KT62|3|K A9853|3|QT4|2|Q Q5432|2|K9|7|K AT643|T|KJ82|7|K AT764|4|KJ82|3|K T9853|3|AQ76|2|A AT984|4|KJ|7|K A9832|2|KJ6|4|K T6542|2|KJ93|7|K 98765|5|AJ43|2|A K9542|2|A8|6|A KT873|3|A54|2|A 98763|3|AQ5|2|A T7432|2|AJ95|6|A T8765|5|AJ92|3|A J7632|2|AQ4|5|A AK765|5|QT82|4|Q A9432|2|KT7|5|K K9652|2|A8|3|A J8753|3|AQ9|4|A J9753|J|AQT86|2|A 98432|2|KJ|6|K AQT84|4|K9|7|K Q9872|2|A64|3|A K7652|2|A9|4|A"},
+    needless: {1: "6|6|943|8|93 5|5|976|8|96 3|3|T9752|8|9752 5|5|T962|8|962 3|3|854|7|84 2|2|87|6|7 5|5|872|6|72 6|6|93|8|3 6|6|843|7|83 6|6|94|8|4 7|7|94|8|4 7|7|95|8|5 4|4|873|6|73 3|3|92|8|2 4|4|T9753|8|9753 3|3|QJT96|8|96 6|6|QJT92|8|92 3|3|96|8|6 5|5|93|8|3 4|4|T982|7|82 3|3|QJT9|8|9 5|5|8742|6|742 5|5|JT94|8|4 2|2|8765|4|5 6|6|985|7|85 4|4|865|7|85 3|3|8652|7|852 7|7|QJT93|8|93 3|3|976|8|96 5|5|98742|6|742 7|7|T9654|8|94 6|6|T9542|8|942 4|4|9762|8|962 6|6|95432|8|2 4|4|T975|8|975 5|5|T98|7|8 5|5|87|6|7 6|6|T954|8|94 2|2|T9753|8|9753 6|6|9854|7|84 3|3|T954|8|94 6|6|T942|8|942 7|7|T93|8|93 2|2|95|8|5 5|5|98632|7|862 4|4|T932|8|92 4|4|T9873|6|73 5|5|T9843|7|83 4|4|93|8|3 4|4|JT976|8|96 2|2|JT96|8|6 3|3|97654|8|94 2|2|9873|6|73 7|7|96532|8|952 6|6|T92|8|92 3|3|65|4|5 3|3|985|7|85 3|3|87|6|7 7|7|9432|8|2 3|3|8542|7|842 5|5|9873|6|73 4|4|JT92|8|2 3|3|8762|5|62 4|4|95|8|5 6|6|T9743|8|973 5|5|96|8|6 5|5|9863|7|863 3|3|98764|5|64 2|2|QJT95|8|95 6|6|98432|7|82 2|2|JT97|8|97 2|2|T973|8|973 6|6|JT932|8|2 4|4|98|7|8 2|2|65|4|5 2|2|T954|8|94 6|6|954|8|94 2|2|763|5|63 2|2|T9863|7|863 4|4|97632|8|962 4|4|JT95|8|5 6|6|97543|8|973 2|2|8543|7|83 5|5|KQJT9|8|9 2|2|754|6|74 3|3|9654|8|4 3|3|95|8|5 7|7|954|8|94 5|5|98432|7|82 4|4|87|6|7 4|4|JT965|8|5 2|2|943|8|93 7|7|T965|8|95 6|6|JT985|7|85 3|3|94|8|4 2|2|98764|5|64 2|2|JT987|6|7 3|3|76|5|6 2|2|T97|8|97 2|2|T93|8|93 6|6|JT953|8|53 3|3|9754|8|974 5|5|T9732|8|972 4|4|96532|8|52 3|3|T9765|8|95 6|6|JT93|8|3 2|2|JT95|8|5 4|4|8632|7|862 4|4|JT9|8|9 3|3|T97|8|97 4|4|T9732|8|972 5|5|T92|8|92 5|5|QJT9|8|9 4|4|875|6|75 2|2|9653|8|53 5|5|98|7|8 2|2|JT983|7|83 2|2|875|6|75 7|7|9653|8|953 5|5|T97|8|97 5|5|92|8|2 2|2|9843|7|83 5|5|T9743|8|973 2|2|9853|7|853 5|5|JT964|8|64 3|3|98752|6|752 3|3|87652|4|52 3|3|865|7|85 4|4|872|6|72 4|4|T9763|8|963",
+      2: "K2|2|T9764|8|964 92|2|JT653|8|53 K7|7|QJT9|8|9 J3|3|8752|6|752 82|2|763|5|63 Q6|6|T93|8|93 T3|3|9652|8|52 Q2|2|843|7|83 92|2|T8543|7|83 Q3|3|JT974|8|974 97|7|T542|8|42 92|2|8543|7|3 74|4|QJT98|6|8 63|3|JT94|8|4 93|3|JT65|8|5 Q4|4|98|7|8 65|5|9832|7|82 K4|4|98652|7|852 J2|2|T9843|7|83 94|4|T7632|8|62 96|6|KQJT2|8|2 76|6|JT953|8|953 53|3|986|7|86 A4|4|JT9|8|9 Q3|3|T954|8|94 93|3|T875|6|75 93|3|JT865|7|85 95|5|T73|8|73 J4|4|T97|8|97 97|7|T653|8|53 93|3|QJT42|8|42 A3|3|JT952|8|952 Q7|7|KJT96|8|96 97|7|JT532|8|52 J2|2|QT965|8|95 Q6|6|KJT98|7|8 K2|2|T974|8|974 A4|4|965|8|95 94|4|QJT75|8|75 93|3|QJT75|8|75 T2|2|J973|8|3 J4|4|9765|8|95 Q2|2|T9|8|9 Q4|4|987|6|7 95|5|8432|7|2 J7|7|QT95|8|5 Q5|5|T987|6|7 84|4|T9652|7|952 K4|4|9853|7|853 J4|4|763|5|63 T5|5|QJ976|8|96 93|3|JT852|7|852 T6|6|98|7|8 95|5|T3|8|3 86|6|T9|7|9 T4|4|J9532|8|952 96|6|T85|7|85 A5|5|976|8|96 K2|2|JT95|8|95 54|4|T9|8|9 42|2|T973|8|973 65|5|T93|8|93 Q4|4|7632|5|62 85|5|9432|7|2 T2|2|8764|5|64 93|3|JT4|8|4 95|5|JT2|8|2 A5|5|T93|8|93 42|2|65|3|5 A3|3|T96|8|96 K4|4|T9876|5|6 T2|2|97643|8|963 A3|3|T95|8|95 93|3|T842|7|842 92|2|87654|3|4 62|2|JT95|8|5 93|3|T865|7|85 94|4|T8|7|8 97|7|JT65|8|5 A4|4|983|7|83 Q4|4|9876|5|6 K5|5|T9864|7|864 95|5|T32|8|2 A5|5|JT96|8|96 K4|4|986|7|86 A3|3|9754|8|974 94|4|JT763|8|63 A3|3|76|5|6 A3|3|T954|8|94 J2|2|97654|8|94 Q2|2|743|6|73 42|2|T975|8|975 Q4|4|96532|8|952 92|2|T3|8|3 J4|4|87|6|7 64|4|T9853|7|853 T2|2|986|7|86 93|3|T854|7|84 63|3|JT954|8|94 J5|5|9862|7|862 Q5|5|732|6|72 T5|5|QJ93|8|3 T3|3|J982|7|2 Q7|7|96532|8|952 64|4|T9752|8|9752 95|5|QJT74|8|74 92|2|T84|7|84 76|6|T9|8|9 84|4|T962|7|962 A5|5|T987|6|7 T3|3|J9|8|9 72|2|986|5|86 54|4|9872|6|72 96|6|T4|8|4 J7|7|T95|8|95 T3|3|865|7|85 97|7|QJT54|8|4 Q5|5|9642|8|642 Q5|5|T984|7|84 53|3|JT92|8|2 K2|2|T9873|6|73 75|5|932|8|92 94|4|JT872|6|72 Q6|6|T974|8|974 94|4|JT762|8|62 K4|4|T982|7|82 A7|7|T94|8|94 93|3|T64|8|64 A2|2|843|7|83 42|2|986|7|86",
+      3: "K72|2|54|3|4 752|2|T98|6|8 T96|6|KQJ4|8|4 953|3|76|4|6 T95|5|J742|8|742 965|5|AKQJT|8|T QT2|2|8765|4|5 A95|5|T872|6|72 K63|3|872|5|72 953|3|8762|4|62 AJ2|2|T9843|7|83 973|3|JT542|8|42 A95|5|JT87|6|7 KJ3|3|T972|8|972 K82|2|JT97|6|97 K43|3|JT9|8|9 852|2|KQJT9|7|9 K93|3|762|5|62 642|2|JT97|8|97 974|4|T2|8|2 632|2|JT9|8|9 K94|4|T82|7|82 AT5|5|QJ987|6|7 A85|5|JT93|7|93 Q94|4|T8632|7|862 Q63|3|T982|7|82 QT6|6|9543|8|93 952|2|T86|7|86 T73|3|KQJ94|8|94 K64|4|QJT97|8|97 KQ6|6|8543|7|83 A92|2|JT743|8|73 K62|2|QJT98|7|8 J92|2|T7654|8|4 KJ3|3|QT976|8|96 AT5|5|9632|8|962 Q96|6|JT4|8|4 765|5|T932|8|92 QJ2|2|KT96|8|96 K96|6|T53|8|53 K93|3|T85|7|85 KQ5|5|T9874|6|74 984|4|T752|6|752 982|2|T4|7|4 Q95|5|T6|8|6 Q93|3|T6|8|6 962|2|QJT54|8|4 AT5|5|J9|8|9 Q96|6|JT832|7|82 JT6|6|954|8|94 K74|4|T962|8|962 642|2|T93|8|93 T54|4|J9732|8|972 J92|2|QT3|8|3 KQ2|2|87543|6|73 Q72|2|65|4|5 J82|2|T96|7|96 AK6|6|T9854|7|84 QT4|4|J9652|8|952 964|4|832|7|82 A32|2|T95|8|95 A84|4|9532|7|952 Q94|4|7632|5|62 A93|3|76|5|6 AJ4|4|T95|8|95 A95|5|T732|8|72 JT6|6|Q954|8|94 952|2|T43|8|3 Q54|4|8632|7|862 K42|2|T976|8|96 754|4|JT932|8|92 983|3|T74|6|74 A74|4|T963|8|963 QT5|5|AKJ97|8|97 874|4|9632|5|962 Q82|2|JT975|6|975 872|2|JT963|5|963 K92|2|JT|8|T 652|2|98|7|8 A52|2|8764|3|64 972|2|843|6|83 AJ4|4|T92|8|92 982|2|76|5|6 JT6|6|Q9854|7|84 Q93|3|T876|5|6 K63|3|QJT92|8|92 K73|3|JT986|5|86 QT2|2|KJ987|6|7 642|2|T95|8|95 K93|3|T84|7|84 AJ2|2|97643|8|963 652|2|T94|8|94 JT6|6|Q9|8|9 AJ2|2|KQT98|7|8 K72|2|865|4|85 QT6|6|KJ943|8|93 Q92|2|KJT83|7|83 943|3|QJT2|8|2 T92|2|J864|7|864 J52|2|T964|8|964 QJ2|2|9754|8|974 J52|2|8764|3|64 J62|2|8543|7|83 AJ3|3|QT98|7|8 K96|6|JT72|8|72 Q94|4|T73|8|73 AJ7|7|T963|8|963 982|2|JT764|5|64 984|4|T7|6|7 QJ4|4|8762|5|62 Q52|2|843|7|83 J54|4|T932|8|92 K72|2|98|6|8 KQ7|7|T954|8|94 K83|3|9654|7|94 KT7|7|QJ96|8|96 Q96|6|T8|7|8 AT3|3|9764|8|964 652|2|943|8|93 KQ7|7|JT932|8|92 963|3|QJT52|8|52 965|5|T7|8|7 J92|2|76|5|6 985|5|T3|7|3 KT2|2|874|6|74 Q94|4|T3|8|3 J62|2|843|7|83 T32|2|76|5|6 AT7|7|KQJ92|8|92 Q92|2|8753|6|753",
+      4: "Q643|3|T972|8|972 A942|2|JT3|8|3 9875|5|JT|6|T KQ52|2|76|4|6 KQT6|6|AJ942|8|942 KJT2|2|Q93|8|93 QT82|2|KJ95|7|5 T983|3|76|5|6 KQ64|4|T975|8|975 AKJ5|5|743|6|73 KJT3|3|8764|5|64 QJ74|4|KT9|8|9 AK96|6|QJT53|8|53 QJ54|4|KT987|6|7 AQ52|2|T9876|4|6 KQJ5|5|AT94|8|94 AJ32|2|QT94|8|94 T985|5|QJ72|6|72 KQ97|7|T3|8|3 JT82|2|743|6|73 KT97|7|QJ653|8|53 T964|4|J32|8|2 A973|3|JT64|8|64 J653|3|KQT98|7|8 A954|4|8632|7|862 KJ73|3|T9542|8|942 K532|2|T9874|6|74 J976|6|QT5|8|5 AQT6|6|J9842|7|842 9653|3|QJT4|8|4 AQ54|4|JT962|8|962 QJ63|3|987|5|7 AJT2|2|86543|7|83 KJ64|4|AQT92|8|92 AQ43|3|JT9|8|9 AJ63|3|98752|4|752 Q752|2|KJT94|8|94 T865|5|9432|7|92 Q843|3|KJT96|7|96 JT32|2|9765|8|95 AQ92|2|JT865|7|85 AJ94|4|T7652|8|52 QT93|3|AKJ64|8|64 QT73|3|J986|5|86 KJT4|4|8652|7|852 AK85|5|743|6|73 T976|6|QJ2|8|2 QT52|2|AKJ98|7|8 AK43|3|T9|8|9 QJT5|5|K9864|7|864 9643|3|JT85|7|85 K932|2|T8|7|8 QJ92|2|KT654|8|4 T942|2|QJ75|8|75 KQT5|5|8632|7|862 AKJ6|6|QT942|8|942 9432|2|QJT|8|T A854|4|JT9|7|9 AKT4|4|865|7|85 AQJ2|2|T984|7|84 K974|4|832|6|82 AKT6|6|97542|8|9742 Q843|3|T9652|7|952 K954|4|872|6|72 Q963|3|T7|8|7 T852|2|J97|6|97 AKJ4|4|QT962|8|962 JT93|3|8652|7|852 T985|5|QJ43|7|3 KQT3|3|9754|8|974 5432|2|976|8|96 QJT3|3|K9652|8|952 9852|2|JT73|6|73 J965|5|T2|8|2 J832|2|KQT95|7|95 7652|2|JT9|8|9 KQ54|4|JT973|8|973 JT94|4|KQ832|7|82 AT42|2|QJ983|7|83 T864|4|J972|5|972 6532|2|JT97|8|97 T962|2|J753|8|753 JT54|4|Q98|7|8 KJ96|6|AQT53|8|53 A842|2|JT965|7|95 KJ63|3|854|7|84 AT76|6|KQJ94|8|94 A642|2|T97|8|97 AQJ3|3|T972|8|972 Q942|2|JT8|7|8 KQT4|4|AJ962|8|962 KT73|3|J9642|8|9642 AK92|2|JT654|8|4 QJ76|6|AKT93|8|93 KJ94|4|QT872|6|72 A986|6|T3|7|3 KQJ2|2|T9754|8|974 AT86|6|9432|7|92 AKJ4|4|9872|6|72 AK53|3|98642|7|8642 8654|4|KQJT9|7|9 QJ92|2|KT853|7|853 QJT3|3|K9754|8|974 AT32|2|98654|7|84 KQ43|3|AJT96|8|96 QT86|6|932|7|92 AQJ4|4|T986|7|86 KQ72|2|8654|3|84 QT96|6|KJ2|8|2 A842|2|T93|7|93 AQ32|2|JT975|8|975 T843|3|965|7|95 AT52|2|98|7|8 T872|2|9654|3|94 AQ96|6|JT5|8|5 AT96|6|QJ843|7|83 AJ53|3|T9742|8|9742 AQ92|2|87654|3|4 JT83|3|96542|7|942 AQJ7|7|KT9|8|9 AQ92|2|JT763|8|63 T983|3|J764|5|64 A653|3|JT987|4|7 Q852|2|T9743|6|973 KT64|4|98|7|8 KQ62|2|98|7|8 KT62|2|J985|7|85 J983|3|76|5|6 KQT4|4|97632|8|962 KT65|5|QJ94|8|94",
+      5: "J9873|3|KQT|6|T KT973|3|QJ65|8|5 KQ973|3|T542|8|42 76543|3|T9|8|9 AQT43|3|9865|7|85 KQJ93|3|AT654|8|4 AT942|2|J8653|7|853 Q8754|4|KJT9|6|9 AQJT2|2|643|5|63 AKJ83|3|76|5|6 KQT63|3|8742|5|742 AJ873|3|T92|6|92 AJ652|2|T984|7|84 JT932|2|KQ|8|Q AT752|2|J9864|3|864 KQJ63|3|AT975|8|975 AKJ95|5|QT873|6|73 AKT75|5|J982|6|82 AJ875|5|QT92|6|92 JT643|3|Q92|8|92 AT986|6|J53|7|53 KJT65|5|Q984|7|84 AKQ97|7|JT632|8|62 KJT95|5|Q732|8|72 QT983|3|AKJ54|7|4 AQJT5|5|K932|8|92 AT984|4|J7532|6|752 AQ863|3|T975|4|975 KT963|3|AQJ4|8|4 AQJ95|5|872|6|72 A9863|3|KQJT2|7|2 AT764|4|832|5|82 JT954|4|KQ76|8|6 K8543|3|JT9|7|9 QJT93|3|762|5|62 AJT73|3|9842|6|842 AK852|2|T9764|3|64 AT754|4|J9|8|9 KT832|2|9754|6|974 AQJT3|3|K985|7|85 AK962|2|T43|8|3 KQT96|6|J853|7|853 J9875|5|QT4|6|4 AK732|2|JT94|8|94 KQT95|5|843|7|83 QJ432|2|T9|8|9 AKT96|6|J843|7|83 AKJT3|3|9854|7|84 Q7643|3|T9|8|9 AT762|2|54|3|4 KQ963|3|8542|7|842 AQT43|3|KJ985|7|85 KQ532|2|98|7|8 AT974|4|QJ62|8|62 AKQJ2|2|9754|8|974 K9652|2|QJT8|7|8 KJT96|6|AQ843|7|83 AJ543|3|T9762|8|962 A9875|5|JT2|6|2 QT654|4|J93|8|93 98542|2|AKQJT|7|T QJT62|2|K953|8|953 KT632|2|875|4|75 KT542|2|J9873|6|73 KT874|4|J9532|6|952 A8753|3|JT962|4|962 A7654|4|JT92|8|92 A9532|2|T7|8|7 AKJ96|6|QT5|8|5 KJT42|2|8753|6|753 JT842|2|9765|3|95 AK964|4|T3|8|3 QT932|2|865|7|85 AQ632|2|874|5|74 KQ652|2|T984|7|84 KJ432|2|T9765|8|95 KQJ92|2|843|7|83 KJ943|3|QT87|6|7 AKQ96|6|JT54|8|4 AQ982|2|KJT7|6|7 QJ873|3|T9|6|9 AJ973|3|8542|6|842 A9863|3|JT75|4|75 KQJ82|2|943|7|93 AKJT2|2|Q9763|8|963 A9732|2|T5|8|5 KQJ73|3|98542|6|842 AQT92|2|76|5|6 AKQ52|2|JT974|8|974 KQT63|3|875|4|75 AKJ95|5|T843|7|83 QJT84|4|7532|6|752 97654|4|AKQJT|8|T AJ974|4|QT|8|T AQ984|4|KJT5|7|5 AKQ84|4|T9|7|9 AQ762|2|T983|5|83 AKJ94|4|QT82|7|82 KJ983|3|762|5|62 AKQT7|7|J932|8|92 AQJ73|3|954|8|94 KQT94|4|AJ62|8|62 AT952|2|KQJ84|7|4 KJ863|3|QT9|7|9 KT863|3|AQJ92|7|2 AT943|3|QJ85|7|85 AJT83|3|KQ964|7|64 QT942|2|J87|6|7 KT532|2|J94|8|94 AQ643|3|KJT9|8|9 AKJ72|2|654|3|4 KJ983|3|7652|4|52 QT964|4|732|5|72 AJ962|2|T753|8|753 AJ862|2|KQT95|7|5 AKJ82|2|54|3|4 AJ853|3|T942|7|942 AJ743|3|85|6|5 QT764|4|AKJ95|8|5 AKJ53|3|QT964|8|964 AJT64|4|KQ985|7|85 AKJ86|6|QT93|7|93 T8654|4|J9|7|9 AQJ52|2|987|6|7 AQJ53|3|KT98|7|8 AK982|2|T7|6|7 AT932|2|J8|7|8 J9652|2|KQT3|8|3 KQJ74|4|985|6|85 A8532|2|T9|7|9"},
+    beaten: {1: "Q|Q|J95|2|5 A|A|QJT8|6|8 J|J|T2|7|2 K|K|T8632|5|862 K|K|JT653|8|53 A|A|QT3|8|3 K|K|QJ|6|J A|A|K8|7|8 A|A|KQT97|8|97 K|K|T643|7|63 K|K|T4|8|4 A|A|QT987|3|7 K|K|QT53|6|53 Q|Q|J52|4|52 Q|Q|J654|8|4 K|K|J9843|7|83 A|A|JT954|8|4 Q|Q|J953|7|953 K|K|T4|3|4 K|K|T9873|6|73 J|J|T7|4|7 Q|Q|JT64|5|64 A|A|KQ73|2|73 A|A|KT964|5|964 K|K|T982|4|2 A|A|QJ4|6|4 Q|Q|JT642|3|642 K|K|T8632|7|862 K|K|JT76|3|6 A|A|JT852|4|852 A|A|J32|7|2 A|A|T864|5|864 A|A|KQ86|3|86 K|K|T32|6|2 K|K|JT863|2|863 A|A|KQT7|3|7 Q|Q|T53|4|53 A|A|K32|5|2 K|K|J4|6|4 K|K|Q642|8|642 A|A|J84|6|84 A|A|K72|6|72 A|A|T83|6|83 K|K|T6|4|6 A|A|J9864|3|864 K|K|T62|7|62 Q|Q|J5|3|5 K|K|JT87|3|7 K|K|QT876|4|6 A|A|KJ832|4|82 A|A|KT654|8|4 J|J|T7432|5|72 A|A|J9|2|9 A|A|T7532|8|752 A|A|KT87|2|7 A|A|J9753|2|9753 A|A|Q984|6|84 A|A|KQJT6|8|6 K|K|J9854|2|84 K|K|J9864|7|864 A|A|Q9853|4|853 J|J|T7|8|7 Q|Q|J3|4|3 Q|Q|T9|5|9 A|A|JT2|5|2 A|A|QT4|2|4 A|A|Q942|6|942 K|K|Q843|7|83 K|K|Q932|4|2 A|A|K87|3|7 A|A|KJT74|8|74 K|K|Q7653|4|53 K|K|Q8432|5|82 J|J|T83|6|83 A|A|T8|3|8 A|A|K2|4|2 Q|Q|J96|7|96 Q|Q|JT94|5|4 A|A|T7|4|7 A|A|Q8763|2|63 A|A|JT2|8|2 A|A|T9|5|9 K|K|QJ6|7|6 Q|Q|T8|6|8 A|A|JT65|8|5 A|A|Q9|5|9 K|K|T9753|4|9753 J|J|T54|7|4 J|J|T65|3|5 A|A|KJ|8|J J|J|T9864|3|864 K|K|QJT52|3|52 A|A|QJ76|5|6 K|K|J9863|4|863 K|K|J54|3|4 A|A|J832|5|82 A|A|J643|2|63 J|J|T8765|4|5 Q|Q|J9654|2|94 A|A|Q8765|3|5 Q|Q|J973|2|73 K|K|QJT|4|T A|A|QJT73|8|73 A|A|KQT6|8|6 K|K|J8753|6|753 A|A|QT72|5|72 K|K|Q6|8|6 A|A|T74|8|74 K|K|QT965|3|95 A|A|JT975|8|975 K|K|T9|4|9 K|K|T6|5|6 A|A|T7432|8|72 K|K|Q843|6|83 K|K|T9|5|9 A|A|K754|3|74 A|A|J643|5|63 A|A|K86|4|86 K|K|T7|8|7 K|K|JT875|3|75 A|A|Q85|4|85 K|K|QJ832|4|82 A|A|KJ4|8|4 J|J|T9|7|9 J|J|T73|5|73 Q|Q|J7|6|7 A|A|T952|3|52 J|J|T86|4|86 K|K|QJ976|5|96 Q|Q|J983|7|83",
+      2: "A6|A|KQJ32|7|2 J2|J|T8|4|8 A9|A|T2|5|2 K8|K|JT753|2|753 A9|A|KT3|4|3 QJ|Q|T5432|8|2 AJ|A|T98|5|8 A8|A|QJ965|2|95 AK|K|QT43|6|3 AJ|J|T863|4|863 K9|K|J83|6|83 A9|A|KJT2|6|2 A3|A|KJ8|2|8 AK|K|T96|7|96 AK|K|J53|2|53 A2|A|QJT43|7|3 QJ|J|T953|6|953 A4|A|QJ83|2|83 AQ|Q|J543|6|3 A5|A|KQ96|4|96 K8|K|Q9532|7|952 QJ|J|T943|2|3 A4|A|QT8|7|8 A5|A|Q743|8|73 A2|A|K63|7|63 QJ|J|T7653|4|53 KQ|Q|J2|7|2 K9|K|Q3|5|3 A9|A|K87|2|7 K9|K|T73|5|73 A3|A|Q6|5|6 Q8|Q|JT543|7|3 A9|A|JT862|5|862 KQ|Q|T874|6|74 K4|K|Q86|5|86 J5|J|T983|4|83 AK|K|QJ652|3|52 AT|A|KJ842|6|842 K8|K|QJ64|5|64 AJ|A|KT965|4|95 AK|A|QJ952|8|952 KQ|Q|T8|7|8 KQ|Q|T5|7|5 KT|K|QJ974|2|974 AT|A|KJ2|3|2 AQ|A|KJ54|6|4 AJ|J|T52|3|52 A7|A|K63|4|63 A2|A|J543|7|3 A3|A|QJ762|5|62 A5|A|K42|8|42 AK|K|QJ5|8|5 A8|A|QT974|2|974 Q5|Q|T986|7|86 J9|J|T75|8|75 K2|K|T97|8|97 Q9|Q|T752|3|752 A4|A|T6|5|6 AT|A|KQ63|8|63 A6|A|QJ9|7|9 K4|K|JT3|8|3 A6|A|T842|3|842 A3|A|Q5|2|5 KQ|Q|J42|6|42 AQ|A|JT|4|T KQ|Q|J98|2|8 A7|A|JT842|3|842 K8|K|T9764|3|964 A9|A|JT865|4|85 QJ|Q|T532|7|52 K3|K|J9842|6|842 K2|K|QT965|4|95 Q2|Q|J7|5|7 A3|A|KT82|6|82 AT|A|K43|5|3 A6|A|K7432|8|72 A6|A|T732|8|72 A7|A|JT82|6|82 A8|A|JT92|6|2 Q5|Q|T8742|3|742 K7|K|J9832|6|82 A4|A|KJ2|5|2 A4|A|Q82|6|82 AQ|Q|T3|7|3 K9|K|JT763|5|63 AJ|J|T73|8|73 KJ|J|T9765|3|95 K7|K|Q6|2|6 KQ|Q|JT8|2|8 J3|J|T965|7|95 K6|K|QJ873|4|73 J9|J|T875|6|75 Q4|Q|T95|8|95 A6|A|Q7|2|7 Q5|Q|J92|8|92 A4|A|JT|5|T Q6|Q|J987|4|7 KQ|Q|J974|6|974 A5|A|Q97|6|97 Q8|Q|J62|5|62 AK|K|Q7|2|7 AQ|Q|JT4|2|4 K7|K|J98|3|8 AK|K|T3|7|3 KQ|Q|T65|8|5 KJ|J|T83|4|83 A9|A|JT54|6|4 K6|K|Q843|7|83 AQ|Q|J9654|7|94 K5|K|QT73|2|73 A8|A|K4|2|4 QJ|J|T864|7|864 K5|K|JT7|8|7 A7|A|KQJ5|8|5 K8|K|QJ964|3|964 A4|A|T7|8|7 A5|A|QJ982|7|82 KJ|K|QT532|8|52 A2|A|KQT53|7|53 J9|J|T854|6|84 A8|A|QJ7|2|7 J8|J|T975|2|975 AK|K|T975|3|975 AK|K|JT62|5|62 A8|A|J6|2|6 K9|K|J642|5|642 AK|K|T642|7|642 A8|A|QJT95|4|95 A2|A|KJ4|5|4 A5|A|KJ732|4|72",
+      3: "A87|A|KQ92|6|92 A54|A|KJT32|8|2 K43|K|J9|5|9 KJ4|K|T9652|8|952 A76|A|J85|3|85 QJ3|J|T65|2|5 Q87|Q|T9432|5|92 K85|K|QT93|4|93 A87|A|JT942|6|942 AJT|A|K73|8|73 AJ5|J|T76|3|6 KQ9|K|T73|5|73 AQ2|A|J7|3|7 A54|A|T63|7|63 Q63|Q|J974|8|974 AJ4|A|Q92|7|92 Q75|Q|JT6|8|6 A74|A|KJT83|5|83 AKQ|Q|J83|7|83 AQ3|A|K876|4|6 A97|A|J65|4|5 J93|J|T7642|5|642 K84|K|QT|6|T AT4|A|Q83|7|83 QJ2|J|T7|3|7 K76|K|T54|2|4 A43|A|KQ|2|Q AKQ|Q|J742|8|742 A54|A|JT732|6|72 AK4|K|QJ987|3|7 AT4|A|QJ5|3|5 AJ6|A|QT2|7|2 AQ3|A|KT95|2|95 AK5|K|J98|4|8 A53|A|QJ62|4|62 AKJ|J|T8764|5|64 A82|A|T9|7|9 A93|A|J742|8|742 AQJ|J|T8765|2|5 Q87|Q|JT942|6|942 AKQ|Q|J8752|3|752 K42|K|JT76|8|6 Q85|Q|J7643|2|63 A92|A|QJ754|3|74 A93|A|QT5|7|5 AJ7|J|T4|3|4 K84|K|JT962|7|962 A82|A|QT976|4|96 KQ3|Q|JT|4|T KQ3|K|J9642|8|9642 K63|K|J4|7|4 A62|A|QJ84|5|84 A85|A|KJ92|7|92 K72|K|T9864|5|864 KQ8|Q|T54|6|4 QT9|Q|J7|5|7 AQJ|J|T9432|7|92 A93|A|Q7|8|7 AQJ|J|T9762|4|962 A62|A|K954|3|94 K76|K|QJ2|3|2 A64|A|Q932|5|92 AK5|A|QJT92|7|92 K93|K|QJ|6|J A93|A|T8764|2|64 K96|K|QT742|8|742 Q43|Q|T52|7|52 AKT|A|J975|6|975 AK8|A|JT643|5|63 Q52|Q|T8|4|8 AK7|K|Q9543|8|93 KQ7|K|T643|2|63 J92|J|T73|8|73 AQ6|Q|T7|5|7 AQ8|A|JT742|6|742 K95|K|Q64|3|64 AKQ|Q|JT3|6|3 KJ7|K|T986|3|86 AQ3|A|T5|4|5 QJ2|Q|T7|8|7 Q92|Q|J653|7|53 AJ8|A|KQ76|3|6 AQ3|A|T96|2|96 AKQ|Q|J9873|4|73 KT3|K|J7652|8|52 A73|A|KQJ|8|J AT3|A|Q94|8|94 QT2|Q|J85|7|85 KJ4|K|T7|2|7 AKJ|J|T72|8|72 KQ6|Q|JT54|8|4 J97|J|T5|4|5 K64|K|T98|3|8 AQ6|A|T2|4|2 Q82|Q|J975|4|975 AK2|A|QT987|3|7 A96|A|Q4|2|4 KJ3|K|T54|2|4 AQ3|A|J9864|7|864 KQJ|J|T852|6|852 AK7|K|Q5432|6|2 A93|A|KT7|4|7 AJ4|A|QT86|7|86 A84|A|J973|6|973 AK9|A|J7|3|7 K95|K|J2|6|2 A72|A|KQ953|6|953 AKQ|Q|T752|8|752 AJ6|J|T97|3|7 KJ4|K|T852|3|852 AT8|A|Q3|5|3 A64|A|Q72|8|72 A93|A|JT654|7|4 AQ4|Q|T653|2|53 A72|A|KJ65|3|5 A98|A|Q75|4|75 Q32|Q|JT964|7|964 AQ5|A|K92|3|2 A72|A|KQ86|5|86 J52|J|T9643|8|963 A75|A|Q63|8|63 A54|A|Q9732|6|972 K93|K|T72|8|72 K42|K|QJT83|7|83 AKQ|K|T6|2|6 AQJ|J|T74|5|74 AK3|K|J862|4|862 A32|A|K7|6|7 AK7|A|QJ95|8|95 K63|K|QJT7|8|7",
+      4: "A765|A|KT32|4|2 KJ98|J|T2|5|2 A874|A|T92|6|92 A875|A|J94|2|94 AQ95|A|K8643|7|863 KQ93|Q|JT5|2|5 A854|A|QJ2|6|2 A642|A|KJT9|7|9 AQ73|Q|J965|4|95 AK97|K|J632|5|62 AQ43|A|T2|6|2 AT83|A|KJ2|7|2 AK73|A|J4|5|4 Q642|Q|T7|5|7 K873|K|T92|6|92 AT94|A|QJ5|3|5 K876|K|JT|5|T J987|J|T6|3|6 KJ85|K|QT962|4|962 K983|K|QT62|4|62 K972|K|J84|3|84 A732|A|Q985|6|85 A643|A|KQJ95|8|95 AJ74|A|T652|8|52 AQ76|A|K943|2|3 AQJ6|A|K73|5|73 A953|A|J84|2|84 KQ94|K|J8765|3|5 KJ82|K|QT976|3|96 AKQ6|K|T852|3|852 AQJ2|Q|T9763|8|963 AK72|A|J9843|6|83 AJ83|A|KQ72|6|72 AKT7|A|Q5|6|5 Q832|Q|J64|5|64 KJ65|K|T43|7|3 AT62|A|K93|5|93 AQJ7|A|T85|2|85 AK42|A|QT|8|T K653|K|QJ982|4|82 J932|J|T8|5|8 KQ93|Q|JT762|8|62 A976|A|KQT53|8|53 A742|A|KJ93|5|93 Q964|Q|T72|5|72 A982|A|KJ5|6|5 A863|A|JT7|2|7 AK85|K|Q92|6|92 AK74|A|J93|5|93 A652|A|KQJ9|3|9 AT92|A|J54|7|4 AK42|A|J96|7|96 K986|K|QJ742|3|742 AQ92|A|K8743|6|73 KQ97|Q|T3|2|3 KQ94|Q|T63|2|63 K932|K|QJT86|5|86 AT54|A|J9|6|9 AKJ2|K|Q74|5|74 A432|A|KQT8|5|8 AK64|A|JT95|8|95 AK53|A|QJ97|6|97 AK82|K|T9|5|9 K942|K|T8|3|8 AK54|A|T62|3|62 A942|A|Q6|5|6 A742|A|KJT53|6|53 A753|A|K964|2|64 AT74|A|Q9|6|9 AT74|A|J9862|3|862 AJ75|A|Q4|6|4 K973|K|QT64|8|64 AKT3|K|QJ87|5|7 A853|A|K7|2|7 AK84|A|J963|5|963 AK75|K|JT64|2|64 A943|A|J5|7|5 AT97|A|K652|8|52 A976|A|Q82|4|82 AJ95|A|K843|2|83 AT72|A|KQ98|3|8 AKQ2|Q|T9|3|9 KJ62|K|T7543|8|73 A985|A|QJ7|2|7 AQT8|Q|J9754|2|74 J963|J|T875|4|75 KJ84|K|Q653|7|53 Q862|Q|J7|3|7 AQ93|Q|T642|5|642 AQT9|Q|J7654|8|4 AK43|K|T5|8|5 A742|A|KJ3|6|3 A972|A|JT6|4|6 Q962|Q|J753|8|753 AQ87|Q|JT53|6|53 AJ94|A|Q832|6|82 Q943|Q|JT52|6|52 KT73|K|J5|2|5 A764|A|QJT92|5|92 AKQ3|A|J876|5|6 AT94|A|KJ32|5|2 KQJ3|K|T64|5|64 KT98|K|QJ732|6|72 AK83|A|T754|2|74 K743|K|QJ852|6|852 KQ92|K|J6|3|6 AQT4|A|K93|8|93 A432|A|KT85|7|85 AK52|K|J7|6|7 AQT3|A|J8|5|8 AKT2|A|Q73|6|73 J986|J|T732|5|72 AT86|A|Q9543|2|3 AQJ4|J|T72|8|72 A975|A|QT43|8|3 AKQ6|A|T532|4|52 A852|A|KJ73|6|73 KT63|K|QJ8|2|8 KQ43|K|JT962|7|962 A865|A|QT942|7|942 AKJ7|J|T86|4|86 K987|K|J32|4|2 A842|A|T93|6|93 A987|A|KT43|5|3 A876|A|J9|4|9 A987|A|J6|3|6 A852|A|JT|4|T AKJ7|A|T9432|6|92 K986|K|J43|5|3 AT97|A|QJ64|2|64",
+      5: "K9852|K|T43|6|3 AKJ87|K|Q953|4|53 KQT64|Q|J9|8|9 AK763|K|Q4|8|4 Q9752|Q|J84|3|84 AJT87|A|Q642|5|642 A8743|A|JT5|6|5 AK876|A|T952|4|952 A9832|A|KQJT7|6|7 J9832|J|T7|5|7 AQJ97|J|T842|3|842 AKT83|A|Q54|6|4 AT654|A|J92|8|92 A9743|A|KQ6|8|6 AQ974|A|J3|6|3 AQ865|A|K974|3|74 AJ874|A|KT963|2|963 A9853|A|KJT64|2|64 KQ865|Q|J9|7|9 KQ842|Q|JT|7|T K7643|K|T95|8|95 AKQ32|Q|JT987|6|7 AKQ52|A|T9764|3|964 AJT32|A|K976|4|96 AKT92|A|QJ765|8|5 AK962|K|T4|3|4 AJ963|A|K2|7|2 AKQ74|A|J6532|8|52 AK875|K|Q9643|2|63 AJ432|A|KT876|5|6 AK873|K|Q4|6|4 AQ764|Q|JT|5|T AK942|K|JT873|5|73 AT982|A|QJ653|4|53 AT942|A|KJ87|6|7 A8752|A|KJ964|3|964 AQ752|Q|J84|6|84 K8763|K|T94|2|94 A9543|A|KQ8|2|8 AJ843|A|Q7|2|7 AT764|A|K852|3|52 KQ764|Q|J9|2|9 Q9762|Q|J853|4|853 AQJ74|A|T95|6|95 AQT85|Q|J76|4|6 AK654|A|QJ72|8|72 AQT96|Q|J2|8|2 K7542|K|QJT8|3|8 AK974|A|QJT65|8|5 AQ742|Q|T93|8|93 KQ987|Q|JT64|2|64 AKJ84|K|T3|2|3 AK762|K|QJ94|5|94 A9742|A|KJT65|3|5 AQ952|A|KJ8|6|8 AKT94|K|QJ752|8|752 AK875|K|J2|6|2 AQ842|A|K96|3|6 K8652|K|QJ94|7|94 AQ965|Q|JT82|7|82 AK875|K|Q64|3|64 A8765|A|J93|4|93 KQ963|K|J75|4|5 KJ654|K|T9|3|9 AKT85|A|Q7|2|7 Q9652|Q|T8|7|8 AKQ54|K|JT98|7|8 A9642|A|KJT7|8|7 Q9642|Q|JT|7|T A7652|A|QT83|4|83 A9832|A|K76|5|6 AJT42|A|Q83|5|83 A9863|A|QT42|5|42 A9876|A|K52|4|52 K9743|K|QT|5|T AKT76|K|J842|5|42 K8642|K|QJ7|3|7 AJT54|A|K97|2|97 AK963|K|T75|2|5 KQJ95|J|T83|2|83 AK864|A|Q95|3|5 AKJ64|K|T85|7|85 AKT85|K|Q9|7|9 A9762|A|QT85|4|85 AJ972|A|T853|4|853 KJ962|K|T7|5|7 QT865|Q|J432|7|2 AK963|K|JT84|2|84 KQ754|Q|T9862|3|862 AT943|A|KQ6|2|6 AQ963|A|T5|8|5 AKQ94|A|T8652|3|852 AKQ76|A|J2|3|2 AQJT8|A|K32|7|2 AKJ92|K|T8|5|8 Q7432|Q|T96|8|96 AKQ93|Q|T542|7|42 AQJ94|J|T8632|5|862 AQ987|A|JT52|3|52 AT965|A|QJ42|3|42 AKJ72|A|Q3|6|3 AQT53|A|K876|4|6 AQ965|A|J4|3|4 K9763|K|JT842|5|842 A7643|A|KQ95|2|95 AQ987|A|K5|6|5 AJ642|J|T3|8|3 Q9632|Q|J5|8|5 A9652|A|KJ73|4|73 AK654|K|J92|3|92 AQT42|A|J9|8|9 QJ752|Q|T8|4|8 AK962|A|QJ8|5|8 AKQ42|A|JT93|7|93 AQ874|A|JT653|2|53 AQ642|Q|JT|3|T AQ876|A|KJ3|2|3 QJ972|J|T653|4|53 AKT42|A|J95|6|95 AT532|A|Q9874|6|74 AK875|A|QT|6|T AKJ53|A|Q42|8|42 AT953|A|KQ74|8|4 K9654|K|QJ|3|J KQ952|Q|T76|4|6 A9832|A|KJT|5|T Q7643|Q|T92|8|92 QJ974|Q|T83|5|83 KT873|K|QJ6|4|6 AQ874|Q|T9|3|9"},
+    finesse: {2: "Q2|2|AT43|6|T J3|3|KT9|6|9 Q9|9|KT8|4|T K8|8|AJ62|5|J Q7|7|AT86|5|T J9|9|KT52|8|T Q3|3|AT974|6|9 J4|4|KT62|3|T Q2|2|KT73|4|T K9|9|AJ4|6|J Q8|8|AJ2|6|J K9|9|AT5|2|T Q4|4|AT92|6|9 K7|7|AT92|4|9 QT|T|AJ753|4|J K9|9|AT8|3|T K5|5|AJT94|6|9 Q9|9|AJ864|7|J QT|T|AJ96|8|J K2|2|AJ543|8|J Q3|3|AJ|8|J K6|6|AJ973|5|J KT|T|AJ932|8|J J8|8|KT2|6|T J9|9|KT853|6|T K2|2|AJ74|3|J K9|9|AT5|4|T Q3|3|KT82|4|T J9|9|KT|7|T J9|9|KT654|7|T Q6|6|AJT5|3|T J4|4|KT8|2|T K4|4|AJ86|2|J K2|2|AT85|3|T Q8|8|AJ762|5|J Q2|2|AJT4|6|T Q9|9|KT32|5|T K6|6|AJ72|4|J Q8|8|AJT94|7|9 Q9|9|AJ64|7|J K5|5|AJT43|2|T J3|3|KT|4|T K8|8|AJ965|2|J K4|4|AT5|2|T J3|3|KT94|6|9 K9|9|AJ|7|J K7|7|AJT5|2|T K9|9|AT32|7|T Q3|3|KT2|6|T K2|2|AT9|3|9 Q6|6|KT72|4|T K3|3|AT642|8|T Q3|3|KT54|7|T K2|2|AJ963|7|J K6|6|AJ5|4|J K8|8|AJ92|3|J K8|8|AJ653|2|J Q3|3|AJT62|8|T Q8|8|KT6|4|T K3|3|AT|2|T K3|3|AJ|6|J K7|7|AJ983|2|J Q7|7|AJ|2|J K3|3|AT97|4|9 Q3|3|KT874|2|T Q4|4|AJ86|5|J Q4|4|AJT93|7|9 K4|4|AT82|5|T QT|T|AJ743|6|J Q6|6|KT53|4|T Q9|9|AJ|8|J K6|6|AJ7|4|J K3|3|AJ974|5|J Q9|9|KT76|2|T Q7|7|AJ954|2|J K8|8|AJT94|3|9 J5|5|KT982|6|8 Q7|7|KT953|6|9 Q8|8|AJT9|6|9 Q4|4|AJ83|5|J K3|3|AJ7|4|J K9|9|AJT73|5|T Q6|6|AT|2|T K3|3|AJ82|6|J Q8|8|AT962|5|9 Q6|6|AJ8|2|J K2|2|AT53|7|T Q7|7|AT63|2|T Q3|3|KT9|4|9 Q3|3|AJ5|6|J Q2|2|KT43|5|T Q8|8|AJ732|6|J Q7|7|AJ42|8|J KT|T|AJ743|2|J K7|7|AT985|6|8 Q2|2|KT9|6|9 K6|6|AT|4|T K5|5|AJ97|3|J Q8|8|AT54|2|T Q9|9|KT643|2|T Q6|6|AKT5|2|T K3|3|AJT82|6|T Q8|8|AJ2|5|J Q3|3|AJT72|4|T K5|5|AJT87|4|T Q9|9|KT|2|T Q4|4|AJ95|3|J Q4|4|AJ63|8|J K6|6|AJ2|4|J K9|9|AJ875|2|J K7|7|AJ54|6|J Q6|6|AJ53|4|J J8|8|KT3|5|T Q8|8|AJT75|6|T Q2|2|AJT74|5|T Q4|4|AJT3|6|T K3|3|AJ96|5|J J6|6|KT95|7|9 K7|7|AJT93|4|9 K6|6|AT954|3|9 Q3|3|AJ42|8|J Q9|9|AJ3|5|J Q8|8|AJ962|7|J J3|3|KT965|7|9 Q6|6|AT|7|T K3|3|AJ642|8|J KT|T|AJ764|2|J QT|T|AJ76|5|J K2|2|AJ864|3|J Q4|4|KT853|6|T",
+      3: "KJ6|6|AT|5|T KT4|T|AJ763|2|J Q94|4|AJT76|3|T K82|2|AT4|6|T Q83|3|AJ|5|J K65|5|AT872|3|T KJ7|7|AT865|3|T Q87|7|AJT3|5|T Q53|3|AJ2|8|J Q82|2|AJT76|5|T K32|2|AT5|4|T J95|5|KT742|6|T J92|2|KT87|4|7 J87|7|KT953|4|9 Q85|5|KT972|4|7 K76|6|AJT32|8|T Q62|2|KT87|4|T Q87|7|AT53|4|T Q43|3|AT95|7|9 K82|2|AT43|7|T Q65|5|AJ983|2|J J63|3|KT87|2|T K97|7|AT864|3|8 Q43|3|AT852|6|T K43|3|AJ2|6|J QJ4|4|AT76|2|T Q85|5|KT|6|T J54|4|KT763|8|T KT6|6|AJ974|5|9 QT3|3|AJ852|4|J J65|5|KT72|3|T Q65|5|AT87|3|T AQ5|5|KT984|2|8 K98|8|AJT65|7|T K53|3|AT972|6|9 Q32|2|AJ|5|J K42|2|AT65|7|T Q95|5|AJ62|3|J K72|2|AT8|5|T K64|4|AT872|3|T K42|2|AJ83|7|J K76|6|AJT95|2|9 Q42|2|AJT9|7|9 Q85|5|AJ974|3|J Q43|3|AJT86|5|T K64|4|AT973|5|9 K97|7|AJT4|3|T QT5|T|AJ32|6|J Q54|4|AJT62|8|T Q65|5|AJ843|7|J QJ6|6|AT987|4|7 KQ2|2|AT|5|T KJ5|5|AT8|3|T QT4|4|AJ76|2|J KT8|8|AJ|4|J KJ3|3|AT5|6|T AJ4|4|KT9|2|9 AQ9|9|KT852|3|T K83|3|AJT95|6|9 QT6|6|AJ|8|J Q64|4|AT72|8|T QT3|3|AJ9|5|9 Q42|2|KT983|5|8 K82|2|AJT5|4|T KQ9|9|AT62|4|T K72|2|AJT43|6|T Q54|4|AKT|3|T Q85|5|AT9|6|9 K83|3|AT952|4|9 Q63|3|AT|5|T Q72|2|AJT93|4|9 Q95|5|KT874|3|7 Q43|3|AJ5|2|J QJ3|3|AT76|4|T K98|8|AJ643|5|J Q86|6|KT94|3|9 Q97|7|AJ42|5|J KT5|T|AJ962|7|J QJ3|3|AT65|2|T Q85|5|KT932|4|9 QT2|T|AJ|8|J QT9|9|AJ5|3|J J64|4|KT53|7|T Q42|2|AJ97|6|J KJ5|5|AT732|6|T KQ3|3|AT875|4|T K52|2|AJ83|4|J Q95|5|AJT74|3|T QT8|8|AJ96|2|9 AQ5|5|KT3|2|T K75|5|AJ|3|J Q75|5|AJT9|4|9 K32|2|AT65|8|T K98|8|AT762|5|T K92|2|AJ643|5|J AJ6|6|KT92|4|9 KJ4|4|AT975|2|9 J84|4|KT762|3|T Q97|7|KT2|5|T Q86|6|AT|3|T Q74|4|AJ982|3|J K96|6|AJ|3|J QJ3|3|AT84|2|T Q97|7|AKT54|3|T QT5|5|AJ92|3|9 K96|6|AJT42|3|T KJ7|7|AT5|6|T Q94|4|AT863|2|8 QJ9|9|AT|2|T J75|5|KT94|6|9 K98|8|AJ764|3|J KJ4|4|AT965|3|9 K64|4|AJ|2|J Q83|3|AJ|4|J QT9|9|AJ875|2|J J73|3|KT6|5|T KJ3|3|AT6|7|T Q93|3|KT872|5|7 Q87|7|AKT64|3|T Q53|3|KT6|7|T Q85|5|AJ73|6|J J96|6|KT4|5|T KJ9|9|AT75|4|T K96|6|AT87|5|7 J98|8|KT542|3|T Q43|3|AT752|8|T QT3|3|AJ|5|J Q87|7|AJ2|3|J Q98|8|AJ65|7|J K74|4|AJ9|5|J",
+      4: "Q832|2|AJT|7|T K874|4|AJ|6|J Q752|2|AKT98|4|8 QT75|5|AJ98|2|8 QJ96|6|AT853|2|8 Q975|5|AJT86|4|6 KJ83|3|AT96|2|9 KJ65|5|AT4|3|T QT87|7|AJ943|5|9 QT53|T|AJ642|8|J KT97|7|AJ85|3|8 AQ85|5|KT42|3|T Q642|2|AT7|3|T K972|2|AJ|8|J KJ52|2|AT9|4|9 J964|4|KT7|3|T K632|2|AJ974|5|J K987|7|AJ|6|J Q762|2|AT85|3|T QT64|4|AJ932|5|9 K984|4|AT|2|T Q964|4|AT83|2|8 Q854|4|KT963|2|9 KT93|T|AJ874|5|J AJ87|7|KT32|5|T Q876|6|AJ532|4|J AQ62|2|KT8|4|T K986|6|AJT4|3|T K642|2|AJ7|5|J J532|2|KT74|8|T KQ97|7|AT842|5|8 J973|3|KT8|4|8 KT76|6|AJ952|4|9 J875|5|KT942|3|9 KQ72|2|AT9|4|9 K765|5|AJ83|4|J Q632|2|AJ|5|J K632|2|AJT8|4|T KT32|2|AJ65|4|J AQ82|2|KT953|4|9 Q876|6|AT95|4|9 Q754|4|AT96|3|9 K984|4|AT72|3|7 KQ85|5|AT6|2|T J862|2|KT943|5|9 Q762|2|AJ9|5|J J985|5|KT|3|T AJ53|3|KT87|4|T AJ75|5|KT94|6|9 QJ95|5|AT7|2|T QT98|8|AJ752|4|J K973|3|AT|4|T Q754|4|AKT93|2|9 K943|3|AJT7|5|T AQ75|5|KT98|3|8 K984|4|AT765|3|5 K854|4|AJ93|2|J Q987|7|AT3|5|T AQ54|4|KT972|3|9 K982|2|AJ|7|J Q653|3|AT87|4|T Q965|5|AJT32|4|T Q973|3|AT5|4|T Q843|3|AJT|5|T KJ87|7|AT542|6|T Q653|3|AJ|7|J KJ97|7|AT432|6|T Q532|2|AJ|8|J K842|2|AJT5|3|T K643|3|AT75|8|T KQ75|5|AT983|2|8 QT94|4|AJ|6|J AQ42|2|KT6|3|T AJ72|2|KT94|6|9 AJ84|4|KT2|5|T Q732|2|AKT65|4|T K965|5|AT872|3|7 QJ75|5|AT93|6|9 Q932|2|KT8|4|8 QJ73|3|AT82|4|T Q652|2|AKT94|3|9 J942|2|KT83|5|8 QT94|T|AJ852|3|J AQ63|3|KT985|2|8 KT92|2|AJ86|4|8 QT94|T|AJ75|3|J K963|3|AT87|2|7 QJ42|2|AT96|3|9 J962|2|KT|3|T Q532|2|AJT86|4|T QJ85|5|AT3|4|T K985|5|AJT7|4|7 AJ74|4|KT|2|T K863|3|AJ954|2|J Q974|4|AT|3|T Q754|4|AKT62|3|T Q432|2|AT87|5|T QT93|T|AJ64|5|J K653|3|AJ92|4|J QJ84|4|AT532|6|T K875|5|AJT92|4|9 Q853|3|KT|6|T KJ53|3|AT76|4|T Q986|6|KT7|3|7 KJ94|4|AT85|2|8 AQ72|2|KT84|3|T AJ63|3|KT852|4|T KQ87|7|AT954|2|9 Q854|4|AJ732|6|J Q872|2|KT965|3|5 QJ82|2|AT65|4|T AQ86|6|KT952|4|9 AQ54|4|KT8|3|T K742|2|AT986|3|6 K962|2|AJT|4|T Q853|3|AJ6|2|J K864|4|AJ2|5|J KJ87|7|AT93|2|9 KJ52|2|AT86|3|T Q942|2|AJT75|3|T J965|5|KT832|4|8 QJ87|7|AT4|6|T K654|4|AJ9|2|J AQ84|4|KT97|3|7 KT96|6|AJ|3|J AQ76|6|KT85|4|T K984|4|AT|6|T Q986|6|KT5|2|T AQ65|5|KT92|3|9 Q543|3|AJ986|2|J",
+      5: "Q8742|2|KT9|5|9 K9872|2|AJT|5|T K9863|3|AT|5|T KT973|3|AJ8|4|8 K8432|2|AJ6|5|J QJ952|2|AT3|6|T QT874|4|AJ5|2|J AQ754|4|KT3|2|T KJ876|6|AT952|3|9 Q8765|5|AJT|3|T KQ984|4|AT7|5|7 KJ765|5|AT942|3|9 QT932|2|AJ|4|J QT986|6|AJ42|5|J KQ543|3|AT|7|T K7642|2|AT5|8|T QJ852|2|AT976|3|6 QT973|3|AJ4|2|J QJ752|2|AT93|4|9 AJ654|4|KT83|2|T AJ763|3|KT42|5|T K6532|2|AT97|4|9 J8543|3|KT9|2|9 K8754|4|AJT|2|T Q7654|4|AKT93|2|9 J8732|2|KT9|5|9 QT962|T|AJ54|3|J J9863|3|KT4|2|T Q6543|3|AKT8|2|T QJ987|7|AT632|4|T AQ952|2|KT4|3|T Q9742|2|KT|6|T AJ742|2|KT6|5|T QT532|2|AJ9|4|9 KT852|T|AJ76|4|J K6543|3|AJ87|2|J Q9752|2|AJT3|4|T QJ965|5|AT874|2|7 AQ853|3|KT94|2|9 KJ765|5|AT8|3|T KJ963|3|AT87|4|7 J9865|5|KT42|3|T KJ854|4|AT96|2|9 K8763|3|AJT|2|T AQ974|4|KT86|3|6 K7653|3|AJ2|8|J AQ752|2|KT98|3|8 QT974|4|AJ|5|J AJ954|4|KT86|2|8 J5432|2|KT86|7|T KT943|3|AJ|5|J QJ532|2|AT8|6|T QJ975|5|AT863|2|6 Q7642|2|AJT5|3|T KJ986|6|AT532|4|T AQ832|2|KT94|5|9 QT974|4|AJ863|2|6 Q9532|2|KT8|6|8 KT752|T|AJ3|4|J Q8543|3|AT97|2|7 K9865|5|AJT|2|T AQ765|5|KT942|3|9 QJ642|2|AT|7|T K7643|3|AJ9|2|J QT852|T|AJ963|4|J Q8432|2|AJ|7|J Q9642|2|AT85|3|8 KQ986|6|AT754|2|7 K9854|4|AJT7|2|7 Q9864|4|AT72|3|7 AQ876|6|KT52|4|T Q8742|2|AJ5|3|J AJ763|3|KT52|4|T AJ962|2|KT875|3|5 AQ832|2|KT95|4|9 KQ987|7|AT4|5|T AJ976|6|KT432|5|T QT432|2|AJ5|7|J Q8632|2|AJ7|5|J QT764|T|AJ|2|J AJ987|7|KT62|3|T J9753|3|KT8|2|8 Q9873|3|AJ|4|J K8653|3|AT2|7|T Q8742|2|AT9|5|9 KT976|T|AJ2|3|J J6543|3|KT72|8|T KQ764|4|AT9|5|9 QJ964|4|AT|7|T AQ852|2|KT9|6|9 Q7542|2|AT9|6|9 Q7652|2|KT93|4|9 Q8542|2|AJ|3|J KJ986|6|AT743|2|7 KQ943|3|AT|5|T KJ632|2|AT|4|T KT874|T|AJ5|3|J QT762|T|AJ98|3|J K7432|2|AJT|6|T QJ865|5|AT2|3|T K9764|4|AT|2|T Q8543|3|AJ96|2|J AQ763|3|KT82|4|T AJ865|5|KT942|3|9 K9875|5|AJT|3|T J7432|2|KT85|6|T KQ876|6|AT9|4|9 Q6542|2|KT93|7|9 QT853|3|AJ|6|J J9854|4|KT|3|T QJ854|4|AT3|6|T AJ542|2|KT|3|T QJ542|2|AT86|3|T Q9875|5|AJT2|4|T KJ642|2|AT73|5|T QT974|4|AJ|3|J QT854|4|AJ9|3|9 KT532|2|AJ|7|J K9652|2|AJT8|4|8 KQ765|5|AT843|2|T AJ842|2|KT|5|T AQ754|4|KT983|2|8 KQ973|3|AT2|4|T Q9532|2|AJ|6|J Q9432|2|KT|7|T QT975|T|AJ2|4|J K9752|2|AJ|8|J QT872|2|AJ9|3|9 QT542|T|AJ873|6|J AQ976|6|KT5|2|T"}};
+  var MIX = [["trap", 27], ["finesse", 23], ["equals", 17], ["needless", 13], ["beaten", 10], ["plain", 10]];
+  function nm(r){ return r === 10 ? "10" : r > 10 ? "JQKA".charAt(r - 11) : String(r); }
+  function num(c){ return "23456789TJQKA".indexOf(c) + 2; }
+  function list(a, w){ a = a.map(nm); return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " " + w + " " + a[a.length - 1]; }
+  // why the right card is right, and what's wrong with the card that was played
+  function explain(D, p, H, L, r, g){
+    var t = "", above = r.U.filter(function(u){ return u > r.ans; }).reverse(), bad = r.acc.indexOf(g) < 0, a = nm(r.ans);
+    var eq = r.kind === "low" ? [] : H.filter(function(c){ return c > r.ans && c <= r.best && !r.U.some(function(u){ return u > r.ans && u < c; }); });
+    if (r.kind === "low"){
+      var small = list(r.acc, "or");
+      if (!r.pw) t = "You can’t beat dummy’s " + nm(p) + ", so don’t waste a high card. Play a small one: the " + small + ".";
+      else {
+        var over = r.U.filter(function(u){ return u > L; }).reverse(), hi = H.filter(function(c){ return c > L; });
+        t = (over.length ? "Only the " + list(over, "or") + " can beat partner’s " + nm(L) + ", and " + (over.length > 1 ? "those beat" : "that beats") + " your " + list(hi, "and") + " too." : "Declarer can’t beat partner’s " + nm(L) + ".") +
+          " Playing high gains nothing and wastes a card you may need later. Play a small one: the " + small + ".";
+      }
+      if (bad && g <= 9 && H.indexOf(g - 1) >= 0) t += " Your " + nm(g) + " and " + nm(g - 1) + " are equal, so the signal is the lower one.";
+      return t;
+    }
+    if (r.kind === "finesse"){
+      t = "Dummy still has the " + nm(r.d) + ". Keep your " + nm(r.top) + " to beat it later, and play the " + a + " now." +
+        (above.length ? " Declarer needs the " + list(above, "or") + " to beat it." : " Declarer can’t beat it.");
+      if (eq.length) t += " Your " + list(eq.concat(r.ans), "and") + " do the same job, so play the lowest.";
+      if (bad && g >= r.top) t += " If you play the " + nm(g) + " now, dummy’s " + nm(r.d) + " gets stronger.";
+      if (bad && g < r.ans) t += " The " + nm(g) + " is too low. Make declarer spend a high card.";
+      return t;
+    }
+    var split = eq.length && eq[0] - r.ans > eq.length; // dummy holds a card between them
+    if (eq.length) t = "Your " + list(eq.concat(r.ans), "and") + " do the same job" + (split ? ", because dummy has the cards in between" : "") + ". Play the lowest of equals: the " + a + ".";
+    else t = "Third hand high: play the " + a + ".";
+    var next = H.filter(function(c){ return c < r.ans && c > r.cur; })[0], shown = bad && g < r.ans && g > r.cur ? g : next;
+    var mid = shown ? r.U.filter(function(u){ return u > shown && u < r.ans; }).reverse() : [];
+    var left = D.filter(function(x){ return x !== p && x > r.cur && x < r.top && x >= 12; });
+    if (left.length && r.ans < left[0]) t += " That also keeps your " + nm(r.top) + " to beat dummy’s " + nm(left[0]) + " later.";
+    else if (left.length) t += " Dummy still has the " + nm(left[0]) + ", but you don’t have a 10 or higher below it to play instead.";
+    if (mid.length) t += " If you play the " + nm(shown) + ", declarer could win with the " + list(mid, "or") + "." + (shown >= 10 && !left.length ? " That’s finessing partner, not dummy." : "");
+    else if (bad && g < r.ans) t += " The " + nm(g) + " doesn’t beat " + (r.pw ? "anything partner’s " + nm(L) + " doesn’t already beat." : "dummy’s " + nm(p) + ".");
+    return t;
+  }
+  function makeProblem(){
+    var x = Math.random() * 100, cat = "", i; for (i = 0; i < MIX.length && !cat; i++){ x -= MIX[i][1]; if (x < 0) cat = MIX[i][0]; }
+    var by = BANK[cat], lens = Object.keys(by), pool = by[lens[Math.floor(Math.random() * lens.length)]].split(" ");
+    var f = pool[Math.floor(Math.random() * pool.length)].split("|"), D = f[0].split("").map(num), p = num(f[1]), H = f[2].split("").map(num), L = num(f[3]);
+    var r = rule(D, p, H, L); r.acc = f[4].split("").map(num);
+    var suit = Math.floor(Math.random() * 4), sy = "<span class=\"" + SUITS[suit][2] + "\">" + SUITS[suit][0] + "</span>", cards = H.map(nm);
+    var tile = function(c, on){ return "<span" + (on ? " class=\"on\"" : "") + ">" + nm(c) + "</span>"; };
+    var big = "<div class=\"th\"><div class=\"th-w\"><small>Partner leads</small><div class=\"th-c\">" + tile(L, true) + "</div></div><div class=\"th-n\"><small>Dummy plays the " + nm(p) + "</small><div class=\"th-c\">" +
+      D.map(function(c){ return tile(c, c === p); }).join(" ") + "</div></div></div><div class=\"th-you\">You’re third to play. Your " + SUITS[suit][1] + ": <span class=\"th-hand\">" + sy + " " + cards.join(" ") + "</span></div>";
+    var line = sy + nm(L) + " led, dummy " + D.map(nm).join("\u2009") + " plays " + nm(p) + ", you have " + cards.join("\u2009"), acc = r.acc.map(nm);
+    return {q: line + " →", big: big, cards: cards, suit: suit, cat: cat, ans: acc.join(" or "), acc: acc, val: acc[0], key: line, why: explain(D, p, H, L, r, r.ans),
+      whyFor: function(c){ return explain(D, p, H, L, r, c === "10" ? 10 : num(c)); }};
+  }
+  function allowChar(){ return false; }
+  function inputReady(t){ return t.length > 0; }
+  function checkAnswer(t, cur){ return cur.acc.indexOf(t) >= 0; }
+  var DUR_NAMES = {60:"60 seconds", 0:"Untimed"};
+  var MODE_NAMES = {all:"Third hand play"};
+
+  var mode = "all", fmt = "race", dur = 0, state = "ready";
+  function surv(){ return fmt === "survival"; }
+  var deck = [], queue = [], done = [], typed = "", correct = 0, attempted = 0;
+  var misses = new Map(), endAt = 0, raf = 0, overAt = 0;
+  var roundLog = [];
+
+  var $ = function(id){ return document.getElementById(id); };
+  var els = {
+    time:$("time"), right:$("right"), tried:$("tried"), fill:$("timefill"),
+    ready:$("readyView"), play:$("playView"), over:$("overView"), board:$("board"),
+    fRight:$("fRight"), fTried:$("fTried"), best:$("bestLine"),
+    tlbl:$("tlbl"), lbReady:$("lbReady"), lbOver:$("lbOver"), classBoard:$("classBoard"),
+    missWrap:$("missWrap"), missList:$("missList"), clean:$("cleanLine"), pad:$("pad")
+  };
+
+  function shuffle(arr){
+    for (var i = arr.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = arr[i]; arr[i] = arr[j]; arr[j] = t; }
+    return arr;
+  }
+  function draw(){
+    if (!deck.length) deck = [0, 0, 0, 0, 0];
+    var last = queue.length ? queue[queue.length - 1].q : "", p;
+    do { p = makeProblem(deck[deck.length - 1]); } while (p.q === last);
+    deck.pop();
+    return p;
+  }
+
+  var QN = 10, startedAt = 0;
+  function lbKey(){ return "thirdhand:" + (surv() ? "survival" : "race"); }
+  function lbLabel(){ return "Third hand" + (surv() ? ", survival" : ", race to 10"); }
+  function score(){ return dur ? 2 * correct - attempted : correct; }
+  // Race scoring: the most right answers wins; ties go to the faster time.
+  function raceSecs(){ return Math.max(1, Math.round(((overAt || performance.now()) - startedAt) / 1000)); }
+  function fmtTime(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ":" + String(sec % 60).padStart(2, "0"); }
+  function fmtScore(n){ return n < 0 ? "−" + (-n) : String(n); }
+  function tally(){ return correct + " right · " + (attempted - correct) + " wrong"; }
+  function lbEsc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function lbGet(){ try { var a = JSON.parse(localStorage.getItem(lbKey()) || "[]"); return Array.isArray(a) ? a : []; } catch(e){ return []; } }
+  function lbSet(a){ try { localStorage.setItem(lbKey(), JSON.stringify(a)); return true; } catch(e){ return false; } }
+  function lbCmp(x, y){ return ((y.c || 0) - (x.c || 0)) || (x.s - y.s) || (y.t - x.t); }
+  function lbQualifies(s, a){
+    if (surv() && correct < 1) return false;
+    var l = lbGet();
+    return l.length < 10 || lbCmp({s: s, c: correct, t: Date.now()}, l[l.length - 1]) < 0;
+  }
+  function lbDate(t){ try { return new Date(t).toLocaleDateString(undefined, {month: "short", day: "numeric"}); } catch(e){ return ""; } }
+  // ----- Class leaderboard on the start screen -----
+  var startReq = 0;
+  function startBoard(){
+    var box = document.getElementById("cbStart");
+    if (!box) return;
+    var url = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+    var setting = surv() ? "surv-all" + ":" + QN : "time-all" + ":" + QN;
+    if (!url || /:0$/.test(setting)){ box.hidden = true; return; }
+    var my = ++startReq, race = /^time-/.test(setting), me = "";
+    try { me = (localStorage.getItem("trivia:name") || "").toLowerCase().replace(/\s+/g, " ").trim(); } catch(e){}
+    var q = "action=top&sheet=bridge&game=" + encodeURIComponent(GAME_ID) + "&setting=" + encodeURIComponent(setting);
+    fetch(url + "?" + q).then(function(r){ return r.json(); }).then(function(d){
+      if (my !== startReq) return;
+      if (!d || !d.ok){ box.hidden = true; return; }
+      box.hidden = false;
+      if (!d.top.length){ box.innerHTML = "<h3>Class top 5</h3><p class=\"lb-note\">No class scores yet. Be the first!</p>"; return; }
+      box.innerHTML = "<h3>Class top 5</h3><ol>" + d.top.slice(0, 5).map(function(r){
+        var sc = race ? (r.right == null ? "" : r.right + "/" + QN + " ") + "in " + Math.floor(r.score / 60) + ":" + String(r.score % 60).padStart(2, "0") : surv() ? r.score + " in a row" : r.score + " pts";
+        var mine = me && String(r.name).toLowerCase().replace(/\s+/g, " ").trim() === me;
+        return "<li" + (mine ? " class=\"me\"" : "") + "><span class=\"n\">" + lbEsc(r.name) + "</span><span class=\"s\">" + sc + "</span></li>";
+      }).join("") + "</ol>";
+    }).catch(function(){ box.hidden = true; });
+  }
+  function renderLB(box, hi){
+    if (box === els.lbReady) startBoard();
+    var l = lbGet();
+    var h = "<h3>Your best scores · " + lbEsc(lbLabel()) + "</h3>";
+    if (!l.length) h += "<p class=\"lb-note\">No scores yet. Play a round to set one.</p>";
+    else {
+      h += "<ol>" + l.map(function(r, i){
+        return "<li" + (i === hi ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbDate(r.t) + "</span><span class=\"lb-s\">" + (surv() ? (r.c || 0) + " <small>in a row</small>" : (r.c || 0) + "/" + QN + " <small>in " + fmtTime(r.s) + "</small>") + "</span></li>";
+      }).join("") + "</ol>" + "<button type=\"button\" class=\"lb-clear\">Clear my scores</button>";
+    }
+    box.innerHTML = h;
+    var c = box.querySelector(".lb-clear");
+    if (c) c.addEventListener("click", function(){
+      if (c.getAttribute("data-armed")){ lbSet([]); renderLB(els.lbReady, -1); renderLB(els.lbOver, -1); }
+      else { c.setAttribute("data-armed", "1"); c.textContent = "Click again to clear"; }
+    });
+  }
+  // ----- Class leaderboard (shared online, via a Google Sheet) -----
+  // The web address comes from scores-config.js in the same folder. Without it, only personal bests are shown.
+  var GAME_ID = "third-hand";
+  var SCORE_URL = (typeof window.TRIVIA_SCORE_URL === "string") ? window.TRIVIA_SCORE_URL.trim() : "";
+  function cbName(){ try { return localStorage.getItem("trivia:name") || ""; } catch(e){ return ""; } }
+  function cbSaveName(n){ try { localStorage.setItem("trivia:name", n); } catch(e){} }
+  function cbCall(params){
+    var q = Object.keys(params).map(function(k){ return encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); }).join("&");
+    return fetch(SCORE_URL + "?" + q).then(function(r){ return r.json(); });
+  }
+  // After posting: show who it was posted as, with a way to change the saved name for the next round
+  // After posting: "Posted as X · Change name". Changing the name renames the score that was just posted
+  // (for when a student plays on a computer that has someone else's name saved), and is used for later rounds too.
+  function nameChanger(msg, name, posted, onRenamed){
+    var wrap = document.createElement("div"); wrap.className = "cb-who";
+    wrap.innerHTML = "Posted as <b></b> · <button type=\"button\" class=\"cb-tbtn\">Change name</button>";
+    wrap.querySelector("b").textContent = name;
+    msg.parentNode.insertBefore(wrap, msg.nextSibling);
+    wrap.querySelector("button").addEventListener("click", function(){
+      wrap.innerHTML = "<div class=\"save-row\"><input type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\">Save</button></div><p class=\"cb-note\"></p>";
+      var inp = wrap.querySelector("input"), b = wrap.querySelector("button"), note = wrap.querySelector(".cb-note");
+      inp.value = name; inp.focus(); inp.select();
+      function remember(n){ try { if (n) localStorage.setItem("trivia:name", n); else localStorage.removeItem("trivia:name"); } catch(e){} }
+      function save(){
+        var n = inp.value.trim().slice(0, 15);
+        var canRename = n && n !== name && posted && posted.posted && posted.key;
+        if (!canRename){
+          remember(n);
+          wrap.innerHTML = n ? "Next round will post as <b></b>." : "Name cleared. You’ll be asked for a name next time.";
+          if (n) wrap.querySelector("b").textContent = n;
+          return;
+        }
+        b.disabled = true; inp.disabled = true; note.textContent = "Changing the name…";
+        cbCall({action: "rename", sheet: posted.sheet || "", id: posted.posted, key: posted.key, name: n})
+          .then(function(d){
+            if (!d || !d.ok){ b.disabled = false; inp.disabled = false; note.textContent = (d && d.error) || "That didn’t work. Try again."; return; }
+            remember(n);
+            wrap.remove();
+            msg.textContent = d.rank > 0 ? "Changed to " + n + ". You’re #" + d.rank + " in the class." : "Changed to " + n + ".";
+            nameChanger(msg, n, d, onRenamed);
+            if (onRenamed) onRenamed(d);
+          })
+          .catch(function(){ b.disabled = false; inp.disabled = false; note.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+      }
+      b.addEventListener("click", save);
+      inp.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); save(); } });
+    });
+  }
+  function classBoard(){
+    var box = els.classBoard;
+    if (!SCORE_URL){ box.hidden = true; box.innerHTML = ""; return; }
+    box.hidden = false;
+    var setting = surv() ? "surv-all" + ":" + QN : "time-all" + ":" + QN,
+        round = surv() ? {score: correct, right: correct, wrong: attempted - correct} : {score: raceSecs(), right: correct, wrong: attempted - correct}, posted = false;
+    box.innerHTML = "<h3>Class top 5 · " + lbEsc(lbLabel()) + "</h3>" +
+      (round.score > 0 ? "<div class=\"save-row\"><input id=\"cbName\" type=\"text\" maxlength=\"15\" autocomplete=\"off\" placeholder=\"First name + last initial\"><button type=\"button\" class=\"primary small\" id=\"cbPost\">Post score</button></div>" +
+        "<p class=\"cb-note\">Anyone with the game link can see names on this list.</p>" : "") +
+      "<div class=\"cb-msg\" id=\"cbMsg\"></div><div class=\"cb-list\"><p class=\"lb-note\">Loading the class list…</p></div>";
+    var list = box.querySelector(".cb-list"), msg = box.querySelector("#cbMsg");
+    // Teacher scores are hidden by default; a button below the list shows them.
+    var cbData = null, cbMine = null, cbAll = false;
+    function cbRender(){
+      show(cbData ? (cbAll && cbData.topAll ? cbData.topAll : cbData.top).slice(0, 5) : null, cbMine); // show the top 5
+      if (cbData && cbData.teachers > 0){
+        var p = document.createElement("p"); p.className = "cb-toggle";
+        p.innerHTML = "<button type=\"button\" class=\"cb-tbtn\">" + (cbAll ? "Hide teacher scores" : "Show teacher scores") + "</button>";
+        list.appendChild(p);
+        p.firstChild.addEventListener("click", function(){ cbAll = !cbAll; cbRender(); });
+      }
+    }
+    function show(top, myId){
+      if (!top){ list.innerHTML = "<p class=\"lb-note\">Couldn’t reach the class leaderboard right now.</p>"; return; }
+      if (!top.length){ list.innerHTML = "<p class=\"lb-note\">No class scores yet. Post yours to be first!</p>"; return; }
+      list.innerHTML = "<ol>" + top.map(function(r){
+        return "<li" + (myId && r.id === myId ? " class=\"me\"" : "") + "><span class=\"lb-n\">" + lbEsc(r.name) + "</span><span class=\"lb-s\">" + (surv() ? r.score + " <small>in a row</small>" : (r.right == null ? "" : r.right + "/" + QN + " ") + "<small>in " + fmtTime(r.score) + "</small>") + "</span></li>";
+      }).join("") + "</ol>";
+    }
+    cbCall({action: "top", sheet: "bridge", game: GAME_ID, setting: setting})
+      .then(function(d){ if (posted) return; cbData = d && d.ok ? d : null; cbRender(); })
+      .catch(function(){ show(null); });
+    var input = box.querySelector("#cbName"), btn = box.querySelector("#cbPost");
+    if (!input) return;
+    input.value = cbName();
+    function post(){
+      if (posted) return;
+      var name = input.value.trim();
+      if (!name){ input.focus(); return; }
+      btn.disabled = true; msg.className = "cb-msg"; msg.textContent = "Posting…";
+      cbCall({action: "add", sheet: "bridge", game: GAME_ID, setting: setting, name: name, score: round.score, right: round.right, wrong: round.wrong})
+        .then(function(d){
+          if (d && d.ok){
+            posted = true; cbSaveName(name);
+            box.querySelector(".save-row").remove(); box.querySelector(".cb-note").remove();
+            msg.className = "cb-msg okm"; msg.textContent = d.rank > 0 ? "Posted! You’re #" + d.rank + " in the class." : "Posted!"; nameChanger(msg, name, d, function(r){ cbData = r; cbMine = r.id; cbRender(); });
+            cbData = d; cbMine = d.id; cbRender();
+          } else {
+            btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = (d && d.error) || "That didn’t work. Try again.";
+          }
+        })
+        .catch(function(){ btn.disabled = false; msg.className = "cb-msg err"; msg.textContent = "Couldn’t reach the class leaderboard. Try again."; });
+    }
+    btn.addEventListener("click", post);
+    input.addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); post(); } });
+    if (input.value.trim()) post(); // auto-submit with the saved name
+  }
+  function afterRound(){
+    classBoard();
+    var title = document.getElementById("overTitle");
+    title.textContent = "Done!";
+    var secs = surv() ? 0 : raceSecs();
+    els.best.className = "";
+    els.best.textContent = surv() ? "Streak: " + correct + " in a row." : correct + " of " + QN + " right in " + fmtTime(secs) + ".";
+    if (surv()) title.textContent = correct >= 10 ? "What a run!" : "Streak over";
+    var entry = {s: secs, c: correct, a: attempted, t: Date.now()};
+    if (lbQualifies(secs, attempted)){
+      var l = lbGet(); l.push(entry); l.sort(lbCmp); l = l.slice(0, 10);
+      lbSet(l);
+      var rank = l.indexOf(entry);
+      els.best.textContent += rank === 0 ? " New personal best!" : " That’s #" + (rank + 1) + " on your list.";
+      els.best.className = "new";
+      renderLB(els.lbOver, rank);
+      return;
+    }
+    renderLB(els.lbOver, -1);
+  }
+
+  window.addEventListener("hashchange", function(){ if (state !== "playing") renderLB(els.lbReady, -1); });
+
+  function show(which){
+    els.ready.hidden = which !== "ready";
+    els.play.hidden = which !== "play";
+    els.over.hidden = which !== "over";
+    els.pad.classList.toggle("on", which === "play");
+    document.querySelectorAll(".seg-btns button").forEach(function(b){ b.disabled = which === "play"; });
+  }
+
+  function setTimeDisplay(ms){
+    if (!dur && surv()){
+      els.time.textContent = correct; els.tlbl.textContent = "in a row";
+      els.fill.style.transform = "scaleX(0)"; els.fill.classList.remove("low");
+      return;
+    }
+    if (!dur){
+      els.time.textContent = attempted >= QN ? (attempted + 1) + "/" + QN + "+" : (attempted + 1) + "/" + QN; els.tlbl.textContent = "question";
+      els.fill.style.transform = "scaleX(" + Math.min(1, attempted / QN) + ")"; els.fill.classList.remove("low");
+      return;
+    }
+    els.tlbl.textContent = "seconds left";
+    els.time.textContent = Math.ceil(ms / 1000);
+    var frac = Math.max(0, ms / (dur * 1000));
+    els.fill.style.transform = "scaleX(" + frac + ")";
+    els.fill.classList.toggle("low", ms <= 10000 && state === "playing");
+  }
+  function updateScore(){ if (window.Quiz) Quiz.refresh(); if (!dur) setTimeDisplay(0); }
+
+  // ----- restart guard -----
+  // Restarting a race twice within 2 minutes pauses this game for 2 minutes
+  // (leaving a race by reloading or closing the page counts as a restart too).
+  // Missing the first question and then playing again, twice within 2 minutes, pauses it for 1 minute,
+  // so guessing on the first question and starting over until it works doesn't pay off.
+  // Starting more than 2 races in one minute, in any of the race games, pauses all of them for 2 minutes
+  // (this catches leaving through "All games" and coming back). Finishing a race with 9/10 or better clears that count.
+  var RaceGuard = (function(){
+    var KEY = "raceguard:" + (location.pathname.split("/").pop() || "game"), WINDOW = 120000, LOCK = 120000, timer = 0, note = null;
+    function get(){ try { return JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch(e){ return {}; } }
+    function put(o){ try { localStorage.setItem(KEY, JSON.stringify(o)); } catch(e){} }
+    var ALL = "raceguard:all"; // shared by every race game on this site
+    function getAll(){ try { return JSON.parse(localStorage.getItem(ALL) || "{}") || {}; } catch(e){ return {}; } }
+    function putAll(o){ try { localStorage.setItem(ALL, JSON.stringify(o)); } catch(e){} }
+    function left(){ return Math.max(0, Math.max(get().until || 0, getAll().until || 0) - Date.now()); }
+    function why(){ var o = get(), a = getAll(); return (a.until || 0) > (o.until || 0) ? "starts" : o.why; }
+    function paint(){
+      var ms = left();
+      ["startBtn", "againBtn"].forEach(function(id){ var b = document.getElementById(id); if (b) b.disabled = ms > 0; });
+      if (!note){
+        note = document.createElement("p"); note.setAttribute("role", "status");
+        note.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:50;margin:0;padding:.7rem 1rem;text-align:center;font-weight:700;background:var(--bad,#c9403a);color:#fff";
+      }
+      clearTimeout(timer);
+      if (ms > 0){
+        var s = Math.ceil(ms / 1000);
+        var w = why();
+        note.textContent = (w === "starts" ? "You started 3 races in one minute" : w === "first" ? "You missed the first question and started over twice in 2 minutes" : "You restarted twice in 2 minutes") +
+          (w === "starts" ? ", so the race games are paused" : ", so this game is paused") + ". You can play again in " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + ".";
+        if (!note.parentNode) document.body.appendChild(note);
+        timer = setTimeout(paint, (ms % 1000) + 30);
+      } else if (note.parentNode) note.remove();
+    }
+    function pause(o, ms, why){ if (Date.now() + ms > (o.until || 0)){ o.until = Date.now() + ms; o.why = why; } }
+    // a race that began with a missed first question and was then abandoned (restarted or left) counts toward the 1-minute pause;
+    // a race that is played to the end never counts
+    function closeRound(o, now, quit){
+      if (quit && o.first === true){
+        o.fails = (o.fails || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
+        if (o.fails.length >= 2){ pause(o, 60000, "first"); o.fails = []; }
+      }
+      o.first = null; o.active = false;
+    }
+    function abandon(){
+      var o = get();
+      if (!o.active) return;
+      var now = Date.now();
+      // a race left unfinished long ago (closed tab, earlier day) is just cleared, not counted as a restart
+      if (!o.t || now - o.t >= WINDOW){ o.first = null; o.active = false; put(o); paint(); return; }
+      closeRound(o, now, true);
+      o.resets = (o.resets || []).filter(function(t){ return now - t < WINDOW; }).concat(now);
+      if (o.resets.length >= 2){ pause(o, LOCK, "restart"); o.resets = []; }
+      put(o); paint();
+    }
+    abandon(); paint();
+    return {
+      abandon: abandon,
+      // called when Start is pressed; counts race starts across all the race games
+      locked: function(isRace){
+        paint();
+        if (left() > 0) return true;
+        if (!isRace) return false;
+        var a = getAll(), now = Date.now();
+        a.starts = (a.starts || []).filter(function(t){ return now - t < 60000; }).concat(now);
+        if (a.starts.length > 2){ a.until = now + LOCK; a.starts = []; putAll(a); paint(); return true; }
+        putAll(a); return false;
+      },
+      begin: function(isRace){ var o = get(); o.active = !!isRace; o.first = null; o.t = Date.now(); put(o); },
+      // called with the counts so far; the first time an answer has been counted, remember whether it was missed
+      note: function(att, cor){ var o = get(); if (o.active && o.first == null && att > 0){ o.first = cor < att; put(o); } },
+      end: function(att, cor){
+        var o = get();
+        if (!o.active) return;
+        closeRound(o, Date.now(), false); put(o);
+        if (att > 0 && cor >= 0.9 * att){ var a = getAll(); a.starts = []; putAll(a); } // a 9/10 or better race clears the start count
+        paint();
+      }
+    };
+  })();
+
+  function reset(){
+    RaceGuard.note(attempted, correct); RaceGuard.abandon();
+    cancelAnimationFrame(raf);
+    state = "ready"; deck = []; queue = []; done = []; typed = ""; overAt = 0; selLevel = ""; selStrain = "";
+    correct = 0; attempted = 0; misses = new Map(); roundLog = [];
+    updateScore(); setTimeDisplay(dur * 1000); show("ready"); renderLB(els.lbReady, -1);
+  }
+
+  function start(){
+    if (RaceGuard.locked(!surv())) return;
+    reset();
+    if (window.Quiz) Quiz.newSet();
+    for (var i = 0; i < 3; i++) queue.push(draw());
+    state = "playing";
+    startedAt = performance.now(); endAt = startedAt + dur * 1000;
+    show("play"); render(false);
+    if (dur) raf = requestAnimationFrame(tick);
+    RaceGuard.begin(!surv());
+  }
+
+  function tick(now){
+    var left = endAt - now;
+    if (left <= 0) { setTimeDisplay(0); finish(); return; }
+    setTimeDisplay(left);
+    raf = requestAnimationFrame(tick);
+  }
+
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+
+  function render(fresh){
+    var html = "";
+    var shown = done.slice(-2);
+    shown.forEach(function(d, i){
+      var isFresh = fresh && i === shown.length - 1;
+      var cls = "row done " + (d.ok ? "good" : "bad") + (isFresh ? " fresh" : "");
+      var a = d.ok ? bidHTML(d.given) : "<s>" + bidHTML(d.given) + "</s><span class=\"fix\">" + bidHTML(d.ans) + "</span>";
+      html += "<div class=\"" + cls + "\"><span class=\"q\">" + d.q + "</span><span class=\"a\">" + a + "</span></div>";
+    });
+    for (var k = shown.length; k < 2; k++) html += "<div class=\"row done\" aria-hidden=\"true\"><span class=\"q\">&nbsp;</span><span class=\"a\"></span></div>";
+    var cur = queue[0];
+    if (state !== "finishing") html += "<div class=\"row cur\"><span class=\"q\">" + (cur.big || cur.q) + "</span><span class=\"a\">" + bidBox() + "</span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[1].q + "</span><span class=\"a\"></span></div>";
+    html += "<div class=\"row next\"><span class=\"q\">" + queue[2].q + "</span><span class=\"a\"></span></div>";
+    els.board.innerHTML = html;
+  }
+
+  function submit(){
+    if (state !== "playing" || !typed || !inputReady(typed)) return;
+    var cur = queue[0];
+    var ok = checkAnswer(typed, cur);
+    if (window.Sfx) Sfx.play(ok);
+    if (window.Quiz) Quiz.answered(ok, {q: cur.big || cur.q, why: ok ? cur.why : cur.whyFor(typed)});
+    RaceGuard.note(attempted, correct);
+    attempted++;
+    if (ok){ correct++; plusOne(); }
+    else {
+      var m = misses.get(cur.key) || {q: cur.q, ans: cur.ans, why: cur.whyFor(typed), n: 0};
+      m.n++; misses.set(cur.key, m);
+    }
+    curSuit = cur.suit; done.push({q: cur.q, ans: cur.ans, given: typed, ok: ok});
+    roundLog.push(done[done.length - 1]);
+    if (done.length > 4) done.shift();
+    queue.shift(); queue.push(draw());
+    typed = "";
+    updateScore(); render(true);
+    if (!dur && (surv() ? !ok : attempted >= QN && (!ok || (window.Quiz && Quiz.capped())))){
+      // the round ends (race: 10 answers; survival: the first miss); the clock stops now; show the last answer for 2 seconds before the results
+      overAt = performance.now(); state = "finishing";
+      render(false);
+      setTimeout(function(){ if (state === "finishing") finish(); }, 2000);
+    }
+  }
+
+  var selLevel = "", selStrain = "";
+  function bidBox(){
+    var p = queue[0]; curSuit = p.suit;
+    return "<div class=\"bidbox\"><div class=\"bb-row\">" + p.cards.map(function(c){
+      return "<button type=\"button\" class=\"bb card\" data-card=\"" + c + "\">" + c + "</button>";
+    }).join("") + "</div></div>";
+  }
+  function bid(b){
+    if (state !== "playing") return;
+    selLevel = ""; selStrain = "";
+    typed = b; submit();
+  }
+  function pickLevel(l){ if (state !== "playing") return; selLevel = String(l); if (selStrain) bid(selLevel + selStrain); else render(false); }
+  function pickStrain(st){ if (state !== "playing") return; selStrain = st; if (selLevel) bid(selLevel + selStrain); else render(false); }
+  els.board.addEventListener("click", function(e){
+    var b = e.target.closest(".bb"); if (!b) return;
+    if (b.dataset.card) bid(b.dataset.card);
+  });
+  document.addEventListener("keydown", function(e){
+    if (state !== "playing" || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.target && e.target.tagName === "INPUT") return;
+    var k = e.key.toLowerCase();
+    var map = {a:"A", k:"K", q:"Q", j:"J", t:"10", "0":"10", "9":"9", "8":"8", "7":"7", "6":"6", "5":"5", "4":"4", "3":"3", "2":"2"};
+    if (map[k] && queue[0] && queue[0].cards.indexOf(map[k]) >= 0) bid(map[k]);
+  });
+  function digit(d){
+    if (state !== "playing") return;
+    if (d === "-") d = "−";
+    if (!allowChar(d, typed)) return;
+    typed += d;
+    render(false);
+  }
+  function back(){
+    if (state !== "playing" || !typed) return;
+    typed = typed.slice(0, -1); render(false);
+  }
+
+  function renderRecap(){
+    var box = document.getElementById("recap"); if (!box) return;
+    var fmt = typeof pairHTML === "function" ? pairHTML : bidHTML;
+    box.innerHTML = "<h3>Your round</h3><ol class=\"recap-list\">" + roundLog.map(function(d){
+      return "<li><span class=\"rc-q\">" + d.q + "</span> " + (d.ok ? "<span class=\"rc-ok\">✓ " + fmt(d.given) + "</span>"
+        : "<span class=\"rc-bad\">✗ <s>" + fmt(d.given) + "</s></span> <span class=\"rc-fix\">" + fmt(d.ans) + "</span>" + (d.half ? " <small>(½)</small>" : "")) + "</li>";
+    }).join("") + "</ol>";
+  }
+  function finish(){
+    RaceGuard.note(attempted, correct); RaceGuard.end(attempted, correct);
+    state = "over"; overAt = overAt || performance.now();
+    renderRecap();
+    cancelAnimationFrame(raf);
+    els.fRight.textContent = surv() ? correct : correct + "/" + attempted;
+    els.fTried.textContent = tally();
+    afterRound();
+    var list = Array.from(misses.values()).sort(function(x, y){ return y.n - x.n; });
+    els.missList.innerHTML = list.map(function(m){
+      return "<li><div class=\"mq\">" + m.q + " <b>" + m.ans + "</b>" + (m.n > 1 ? "<span class=\"n\">×" + m.n + "</span>" : "") + "</div><div class=\"mw\">" + m.why + "</div></li>";
+    }).join("");
+    els.missWrap.hidden = list.length === 0;
+    els.clean.hidden = !(list.length === 0 && attempted > 0);
+    show("over");
+  }
+
+  // Settings
+  document.querySelectorAll(".seg-btns").forEach(function(group){
+    group.addEventListener("click", function(e){
+      var btn = e.target.closest("button"); if (!btn || btn.disabled) return;
+      var setting = group.getAttribute("data-setting");
+      var v = btn.getAttribute("data-v");
+      if (setting === "mode") mode = v; else if (setting === "fmt") fmt = v; else dur = parseInt(v, 10);
+      group.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", b === btn ? "true" : "false"); });
+      btn.blur();
+      reset();
+    });
+  });
+
+  $("startBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+  $("againBtn").addEventListener("click", function(e){ e.currentTarget.blur(); start(); });
+
+  els.pad.addEventListener("pointerdown", function(e){
+    var btn = e.target.closest("button"); if (!btn) return;
+    e.preventDefault();
+    var d = btn.getAttribute("data-d");
+    if (d === "back") back(); else if (d === "enter") submit(); else digit(d);
+  });
+
+  document.addEventListener("keydown", function(e){
+    if (e.target && e.target.tagName === "INPUT") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    var k = e.key;
+    if (state === "playing") {
+      if (/^[0-9]$/.test(k) || k === "/" || k === "-") { e.preventDefault(); digit(k); }
+      else if (k === "Backspace") { e.preventDefault(); back(); }
+      else if (k === "Enter") { e.preventDefault(); submit(); }
+      else if (k === "Escape") { e.preventDefault(); askQuit(reset, function(){ return state === "playing"; }); }
+      else if (k === " ") { e.preventDefault(); }
+      return;
+    }
+    if (k === " " || k === "Enter") {
+      e.preventDefault();
+      if (state === "finishing" || (state === "over" && performance.now() - overAt < 800)) return;
+      start();
+    } else if (k === "Escape") {
+      e.preventDefault(); reset();
+    }
+  });
+
+  window.__third = {make: makeProblem, bank: BANK, rule: rule, explain: explain, num: num};
+  reset();
+
+  // ----- sets of 10, no clock: review after a miss, percentage and streaks (quiz.js) -----
+  if (window.Quiz) Quiz.init({game: GAME_ID, sheet: "bridge", mode: function(){ return "all"; }});
+  RaceGuard = {note: function(){}, abandon: function(){}, begin: function(){}, end: function(){}, locked: function(){ return false; }};
+  function renderLB(box){
+    if (!window.Quiz) return;
+    if (box === els.lbReady){ Quiz.renderMine(box); Quiz.startBoard(document.getElementById("cbStart")); }
+    else box.innerHTML = "";
+  }
+  function afterRound(){
+    if (window.Quiz) Quiz.endSet({best: els.best, lbOver: els.lbOver, title: document.getElementById("overTitle"), classBoard: els.classBoard});
+  }
+  renderLB(els.lbReady);
+})();
+</script>
+<script>if (/claude/.test(location.hostname) || location.protocol === "blob:") document.querySelectorAll("[data-home]").forEach(function(a){ a.hidden = true; });</script>
+</body>
+</html>
